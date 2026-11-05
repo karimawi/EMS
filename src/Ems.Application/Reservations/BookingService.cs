@@ -1,0 +1,261 @@
+using Ems.Application.Abstractions;
+using Ems.Application.Common;
+using Ems.Application.Scheduling;
+using Ems.Domain.Hotels;
+using Ems.Domain.Matchmaking;
+using Ems.Domain.Participants;
+using Ems.Domain.Reservations;
+using Ems.Domain.Scheduling;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Ems.Application.Reservations;
+
+/// <summary>Matches investors with presenters and rooms, and books the meetings.</summary>
+public interface IBookingService
+{
+    /// <summary>
+    /// The hours at which the investor can meet a presenter about the sector, each with the presenters who fit and
+    /// the free rooms per hotel. Everything shown is bookable at the time of the call.
+    /// </summary>
+    Task<Result<IReadOnlyList<TimeOption>>> FindOptionsAsync(int investorId, int sectorId, CancellationToken cancellationToken = default);
+
+    /// <summary>Re-checks every rule against the current data, then confirms the meeting.</summary>
+    Task<Result<int>> BookAsync(BookingRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>Books several meetings in one transaction. Requests that break a rule are skipped and explained.</summary>
+    Task<BatchBookingResult> BookManyAsync(IReadOnlyCollection<BookingRequest> requests, CancellationToken cancellationToken = default);
+
+    /// <summary>The meetings the auto-scheduler would add to the current schedule. Nothing is saved.</summary>
+    Task<IReadOnlyList<ProposedMeeting>> ProposeScheduleAsync(CancellationToken cancellationToken = default);
+}
+
+internal sealed class BookingService(
+    IEmsDbContextFactory dbFactory,
+    IChangeNotifier notifier,
+    TimeProvider clock,
+    ILogger<BookingService> logger) : IBookingService
+{
+    public async Task<Result<IReadOnlyList<TimeOption>>> FindOptionsAsync(
+        int investorId, int sectorId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateAsync(cancellationToken);
+
+        var investor = (await AgendaQueries.LoadAsync(db.Investors.Where(investor => investor.Id == investorId), cancellationToken))
+            .SingleOrDefault();
+        if (investor is null)
+        {
+            return Error.NotFound("The investor");
+        }
+
+        var windows = investor.Windows.Where(window => window.SectorId == sectorId).ToList();
+        if (windows.Count == 0)
+        {
+            return Error.Validation("The investor is not interested in this sector any more. Refresh and choose again.");
+        }
+
+        var presenters = await AgendaQueries.LoadAsync(
+            db.Presenters.Where(presenter => presenter.Availability.Any(window => window.SectorId == sectorId)), cancellationToken);
+        var openSlots = await SlotQueries.OpenSlotsAsync(
+            db, cancellationToken, from: windows.Min(window => window.Time.Start), to: windows.Max(window => window.Time.End));
+
+        var options = MatchFinder.FindOptions(investor, sectorId, presenters, openSlots.Select(slot => slot.ToOpenSlot()));
+
+        var matchedIds = options.SelectMany(option => option.PresenterIds).Distinct().ToList();
+        var contacts = await db.Presenters
+            .Where(presenter => matchedIds.Contains(presenter.Id))
+            .Select(presenter => new { presenter.Id, presenter.Name, presenter.Mobile })
+            .ToDictionaryAsync(presenter => presenter.Id, cancellationToken);
+        var meetingCounts = presenters.ToDictionary(agenda => agenda.ParticipantId, agenda => agenda.Meetings.Count);
+        var slots = openSlots.ToDictionary(slot => slot.SlotId);
+
+        IReadOnlyList<TimeOption> times =
+        [
+            .. options.Select(option => new TimeOption(
+                option.Time,
+                [
+                    .. option.PresenterIds
+                        .Select(id => new PresenterOption(id, contacts[id].Name, contacts[id].Mobile, meetingCounts[id]))
+                        .OrderBy(presenter => presenter.MeetingCount)
+                        .ThenBy(presenter => presenter.Name),
+                ],
+                [
+                    .. option.SlotIds
+                        .Select(id => slots[id])
+                        .GroupBy(slot => slot.HotelId)
+                        .Select(hotel => new HotelOption(
+                            hotel.Key,
+                            hotel.First().HotelName,
+                            hotel.First().City,
+                            [.. hotel.OrderBy(slot => slot.RoomName).Select(slot => new RoomOption(slot.SlotId, slot.RoomId, slot.RoomName, slot.Capacity))]))
+                        .OrderBy(hotel => hotel.Name),
+                ])),
+        ];
+        return Result.Success(times);
+    }
+
+    public async Task<Result<int>> BookAsync(BookingRequest request, CancellationToken cancellationToken = default)
+    {
+        var outcome = await BookManyAsync([request], cancellationToken);
+        return outcome.Failures.Count == 0 ? outcome.ReservationIds[0] : Error.Conflict(outcome.Failures[0].Reason);
+    }
+
+    public async Task<BatchBookingResult> BookManyAsync(IReadOnlyCollection<BookingRequest> requests, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(requests);
+        if (requests.Count == 0)
+        {
+            return new BatchBookingResult([], []);
+        }
+
+        await using var db = await dbFactory.CreateAsync(cancellationToken);
+        var desk = await BookingDesk.OpenAsync(db, requests, cancellationToken);
+        var nowUtc = clock.GetUtcNow().UtcDateTime;
+
+        var booked = new List<(BookingRequest Request, Reservation Reservation)>();
+        var failures = new List<BookingFailure>();
+        foreach (var request in requests)
+        {
+            if (desk.FindProblem(request) is { } problem)
+            {
+                failures.Add(new BookingFailure(request, problem));
+            }
+            else
+            {
+                booked.Add((request, desk.Book(request, nowUtc)));
+            }
+        }
+
+        if (booked.Count == 0)
+        {
+            return new BatchBookingResult([], failures);
+        }
+
+        var saved = await db.TrySaveAsync(logger, cancellationToken);
+        if (!saved.IsSuccess)
+        {
+            return new BatchBookingResult([], [.. failures, .. booked.Select(entry => new BookingFailure(entry.Request, saved.Error.Message))]);
+        }
+
+        notifier.Publish(DataArea.Reservations);
+        return new BatchBookingResult([.. booked.Select(entry => entry.Reservation.Id)], failures);
+    }
+
+    public async Task<IReadOnlyList<ProposedMeeting>> ProposeScheduleAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateAsync(cancellationToken);
+
+        var investors = await AgendaQueries.LoadAsync(db.Investors, cancellationToken);
+        var presenters = await AgendaQueries.LoadAsync(db.Presenters, cancellationToken);
+        var openSlots = await SlotQueries.OpenSlotsAsync(db, cancellationToken);
+
+        var plan = AutoScheduler.Plan(investors, presenters, openSlots.Select(slot => slot.ToOpenSlot()));
+        if (plan.Count == 0)
+        {
+            return [];
+        }
+
+        var investorNames = await db.Investors.ToDictionaryAsync(investor => investor.Id, investor => investor.Name, cancellationToken);
+        var presenterNames = await db.Presenters.ToDictionaryAsync(presenter => presenter.Id, presenter => presenter.Name, cancellationToken);
+        var sectorNames = await db.Sectors.ToDictionaryAsync(sector => sector.Id, sector => sector.Name, cancellationToken);
+        var slots = openSlots.ToDictionary(slot => slot.SlotId);
+
+        return
+        [
+            .. plan.Select(meeting => new ProposedMeeting(
+                new BookingRequest(meeting.InvestorId, meeting.PresenterId, meeting.SectorId, meeting.SlotId),
+                meeting.Time,
+                investorNames[meeting.InvestorId],
+                presenterNames[meeting.PresenterId],
+                sectorNames[meeting.SectorId],
+                slots[meeting.SlotId].HotelName,
+                slots[meeting.SlotId].RoomName)),
+        ];
+    }
+
+    private static string Describe(MeetingConflict conflict, string investor, string presenter, string sector, TimeRange time) =>
+        conflict switch
+        {
+            MeetingConflict.InvestorUnavailable => $"{investor} is not available for {sector} at {time}.",
+            MeetingConflict.PresenterUnavailable => $"{presenter} is not available for {sector} at {time}.",
+            MeetingConflict.InvestorBusy => $"{investor} already has a meeting that overlaps {time}.",
+            MeetingConflict.PresenterBusy => $"{presenter} already has a meeting that overlaps {time}.",
+            MeetingConflict.AlreadyMeeting => $"{investor} and {presenter} already have a meeting together.",
+            _ => throw new ArgumentOutOfRangeException(nameof(conflict), conflict, "Unknown meeting conflict."),
+        };
+
+    /// <summary>
+    /// The current state of everyone and everything a batch touches. It is updated as each request is booked, so
+    /// later requests in the same batch are checked against earlier ones.
+    /// </summary>
+    private sealed class BookingDesk(
+        IEmsDbContext db,
+        Dictionary<int, Investor> investors,
+        Dictionary<int, Presenter> presenters,
+        Dictionary<int, RoomSlot> slots,
+        HashSet<int> occupiedSlots,
+        Dictionary<int, string> sectors,
+        Dictionary<int, ParticipantAgenda> investorAgendas,
+        Dictionary<int, ParticipantAgenda> presenterAgendas)
+    {
+        public static async Task<BookingDesk> OpenAsync(IEmsDbContext db, IReadOnlyCollection<BookingRequest> requests, CancellationToken cancellationToken)
+        {
+            var investorIds = requests.Select(request => request.InvestorId).Distinct().ToList();
+            var presenterIds = requests.Select(request => request.PresenterId).Distinct().ToList();
+            var slotIds = requests.Select(request => request.SlotId).Distinct().ToList();
+            var sectorIds = requests.Select(request => request.SectorId).Distinct().ToList();
+
+            // Tracked: confirming a reservation renews both participants' concurrency stamps.
+            var investors = await db.Investors.Where(investor => investorIds.Contains(investor.Id)).ToDictionaryAsync(investor => investor.Id, cancellationToken);
+            var presenters = await db.Presenters.Where(presenter => presenterIds.Contains(presenter.Id)).ToDictionaryAsync(presenter => presenter.Id, cancellationToken);
+            var slots = await db.RoomSlots
+                .Include(slot => slot.ConferenceRoom)
+                .Where(slot => slotIds.Contains(slot.Id))
+                .ToDictionaryAsync(slot => slot.Id, cancellationToken);
+            var occupied = await db.Reservations
+                .Where(reservation => slotIds.Contains(reservation.RoomSlotId) && reservation.Status == ReservationStatus.Confirmed)
+                .Select(reservation => reservation.RoomSlotId)
+                .ToListAsync(cancellationToken);
+            var sectors = await db.Sectors.Where(sector => sectorIds.Contains(sector.Id)).ToDictionaryAsync(sector => sector.Id, sector => sector.Name, cancellationToken);
+            var investorAgendas = await AgendaQueries.LoadAsync(db.Investors.Where(investor => investorIds.Contains(investor.Id)), cancellationToken);
+            var presenterAgendas = await AgendaQueries.LoadAsync(db.Presenters.Where(presenter => presenterIds.Contains(presenter.Id)), cancellationToken);
+
+            return new BookingDesk(
+                db,
+                investors,
+                presenters,
+                slots,
+                [.. occupied],
+                sectors,
+                investorAgendas.ToDictionary(agenda => agenda.ParticipantId),
+                presenterAgendas.ToDictionary(agenda => agenda.ParticipantId));
+        }
+
+        /// <summary>Why the request cannot be booked right now, or <see langword="null"/> if it can.</summary>
+        public string? FindProblem(BookingRequest request)
+        {
+            if (!investors.TryGetValue(request.InvestorId, out var investor)) return "The investor no longer exists.";
+            if (!presenters.TryGetValue(request.PresenterId, out var presenter)) return "The presenter no longer exists.";
+            if (!slots.TryGetValue(request.SlotId, out var slot)) return "The room slot no longer exists.";
+            if (!sectors.TryGetValue(request.SectorId, out var sector)) return "The sector no longer exists.";
+            if (occupiedSlots.Contains(slot.Id)) return $"{slot.ConferenceRoom.Name} is already booked at {slot.Time}.";
+
+            var conflict = MeetingRules.FindConflict(
+                investorAgendas[investor.Id], presenterAgendas[presenter.Id], request.SectorId, slot.Time);
+            return conflict is { } reason ? Describe(reason, investor.Name, presenter.Name, sector, slot.Time) : null;
+        }
+
+        public Reservation Book(BookingRequest request, DateTime nowUtc)
+        {
+            var slot = slots[request.SlotId];
+            investorAgendas[request.InvestorId].Add(new BookedMeeting(request.PresenterId, request.SectorId, slot.Time));
+            presenterAgendas[request.PresenterId].Add(new BookedMeeting(request.InvestorId, request.SectorId, slot.Time));
+            occupiedSlots.Add(slot.Id);
+
+            var reservation = Reservation.Confirm(
+                investors[request.InvestorId], presenters[request.PresenterId], slot, request.SectorId, request.Notes, nowUtc);
+            db.Reservations.Add(reservation);
+            return reservation;
+        }
+    }
+}

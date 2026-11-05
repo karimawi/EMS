@@ -1,0 +1,435 @@
+﻿IF OBJECT_ID(N'[__EFMigrationsHistory]') IS NULL
+BEGIN
+    CREATE TABLE [__EFMigrationsHistory] (
+        [MigrationId] nvarchar(150) NOT NULL,
+        [ProductVersion] nvarchar(32) NOT NULL,
+        CONSTRAINT [PK___EFMigrationsHistory] PRIMARY KEY ([MigrationId])
+    );
+END;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE TABLE [Hotels] (
+        [Id] int NOT NULL IDENTITY,
+        [Name] nvarchar(150) NOT NULL,
+        [City] nvarchar(80) NOT NULL,
+        [Address] nvarchar(250) NULL,
+        [Phone] varchar(20) NULL,
+        [Email] nvarchar(254) NULL,
+        [StarRating] int NULL,
+        CONSTRAINT [PK_Hotels] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_Hotels_StarRating] CHECK ([StarRating] BETWEEN 1 AND 5)
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE TABLE [Investors] (
+        [Id] int NOT NULL IDENTITY,
+        [Name] nvarchar(150) NOT NULL,
+        [Mobile] varchar(20) NOT NULL,
+        [Email] nvarchar(254) NULL,
+        [ConcurrencyStamp] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Investors] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE TABLE [Presenters] (
+        [Id] int NOT NULL IDENTITY,
+        [Name] nvarchar(150) NOT NULL,
+        [Mobile] varchar(20) NOT NULL,
+        [Email] nvarchar(254) NULL,
+        [ConcurrencyStamp] uniqueidentifier NOT NULL,
+        CONSTRAINT [PK_Presenters] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE TABLE [Sectors] (
+        [Id] int NOT NULL IDENTITY,
+        [Name] nvarchar(60) NOT NULL,
+        CONSTRAINT [PK_Sectors] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE TABLE [ConferenceRooms] (
+        [Id] int NOT NULL IDENTITY,
+        [HotelId] int NOT NULL,
+        [Name] nvarchar(100) NOT NULL,
+        [Capacity] int NOT NULL,
+        CONSTRAINT [PK_ConferenceRooms] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_ConferenceRooms_Capacity] CHECK ([Capacity] BETWEEN 2 AND 2000),
+        CONSTRAINT [FK_ConferenceRooms_Hotels_HotelId] FOREIGN KEY ([HotelId]) REFERENCES [Hotels] ([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE TABLE [InvestorAvailability] (
+        [Id] int NOT NULL IDENTITY,
+        [SectorId] int NOT NULL,
+        [StartTime] time(0) NOT NULL,
+        [EndTime] time(0) NOT NULL,
+        [InvestorId] int NOT NULL,
+        CONSTRAINT [PK_InvestorAvailability] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_InvestorAvailability_TimeRange] CHECK ([StartTime] < [EndTime]),
+        CONSTRAINT [FK_InvestorAvailability_Investors_InvestorId] FOREIGN KEY ([InvestorId]) REFERENCES [Investors] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_InvestorAvailability_Sectors_SectorId] FOREIGN KEY ([SectorId]) REFERENCES [Sectors] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE TABLE [PresenterAvailability] (
+        [Id] int NOT NULL IDENTITY,
+        [SectorId] int NOT NULL,
+        [StartTime] time(0) NOT NULL,
+        [EndTime] time(0) NOT NULL,
+        [PresenterId] int NOT NULL,
+        CONSTRAINT [PK_PresenterAvailability] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_PresenterAvailability_TimeRange] CHECK ([StartTime] < [EndTime]),
+        CONSTRAINT [FK_PresenterAvailability_Presenters_PresenterId] FOREIGN KEY ([PresenterId]) REFERENCES [Presenters] ([Id]) ON DELETE CASCADE,
+        CONSTRAINT [FK_PresenterAvailability_Sectors_SectorId] FOREIGN KEY ([SectorId]) REFERENCES [Sectors] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE TABLE [RoomSlots] (
+        [Id] int NOT NULL IDENTITY,
+        [ConferenceRoomId] int NOT NULL,
+        [StartTime] time(0) NOT NULL,
+        [EndTime] time(0) NOT NULL,
+        CONSTRAINT [PK_RoomSlots] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_RoomSlots_TimeRange] CHECK ([StartTime] < [EndTime]),
+        CONSTRAINT [FK_RoomSlots_ConferenceRooms_ConferenceRoomId] FOREIGN KEY ([ConferenceRoomId]) REFERENCES [ConferenceRooms] ([Id]) ON DELETE CASCADE
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE TABLE [Reservations] (
+        [Id] int NOT NULL IDENTITY,
+        [InvestorId] int NOT NULL,
+        [PresenterId] int NOT NULL,
+        [RoomSlotId] int NOT NULL,
+        [SectorId] int NOT NULL,
+        [Status] nvarchar(16) NOT NULL,
+        [Notes] nvarchar(500) NULL,
+        [CreatedAtUtc] datetime2(3) NOT NULL,
+        [CancelledAtUtc] datetime2(3) NULL,
+        [CancellationReason] nvarchar(250) NULL,
+        CONSTRAINT [PK_Reservations] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_Reservations_Status] CHECK ([Status] IN ('Confirmed', 'Cancelled')),
+        CONSTRAINT [FK_Reservations_Investors_InvestorId] FOREIGN KEY ([InvestorId]) REFERENCES [Investors] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_Reservations_Presenters_PresenterId] FOREIGN KEY ([PresenterId]) REFERENCES [Presenters] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_Reservations_RoomSlots_RoomSlotId] FOREIGN KEY ([RoomSlotId]) REFERENCES [RoomSlots] ([Id]) ON DELETE NO ACTION,
+        CONSTRAINT [FK_Reservations_Sectors_SectorId] FOREIGN KEY ([SectorId]) REFERENCES [Sectors] ([Id]) ON DELETE NO ACTION
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'Name') AND [object_id] = OBJECT_ID(N'[Sectors]'))
+        SET IDENTITY_INSERT [Sectors] ON;
+    EXEC(N'INSERT INTO [Sectors] ([Id], [Name])
+    VALUES (1, N''Agriculture''),
+    (2, N''Education''),
+    (3, N''Energy''),
+    (4, N''Finance''),
+    (5, N''FinTech''),
+    (6, N''Healthcare''),
+    (7, N''IT''),
+    (8, N''Logistics''),
+    (9, N''Manufacturing''),
+    (10, N''Real Estate''),
+    (11, N''Restaurants''),
+    (12, N''Retail''),
+    (13, N''Telecom''),
+    (14, N''Tourism'')');
+    IF EXISTS (SELECT * FROM [sys].[identity_columns] WHERE [name] IN (N'Id', N'Name') AND [object_id] = OBJECT_ID(N'[Sectors]'))
+        SET IDENTITY_INSERT [Sectors] OFF;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_ConferenceRooms_HotelId_Name] ON [ConferenceRooms] ([HotelId], [Name]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Hotels_Name] ON [Hotels] ([Name]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE INDEX [IX_InvestorAvailability_InvestorId] ON [InvestorAvailability] ([InvestorId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE INDEX [IX_InvestorAvailability_SectorId] ON [InvestorAvailability] ([SectorId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Investors_Name] ON [Investors] ([Name]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE INDEX [IX_PresenterAvailability_PresenterId] ON [PresenterAvailability] ([PresenterId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE INDEX [IX_PresenterAvailability_SectorId] ON [PresenterAvailability] ([SectorId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Presenters_Name] ON [Presenters] ([Name]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE INDEX [IX_Reservations_InvestorId_Status] ON [Reservations] ([InvestorId], [Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE INDEX [IX_Reservations_PresenterId_Status] ON [Reservations] ([PresenterId], [Status]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE INDEX [IX_Reservations_SectorId] ON [Reservations] ([SectorId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    EXEC(N'CREATE UNIQUE INDEX [UX_Reservations_ConfirmedSlot] ON [Reservations] ([RoomSlotId]) WHERE [Status] = ''Confirmed''');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_RoomSlots_ConferenceRoomId_StartTime] ON [RoomSlots] ([ConferenceRoomId], [StartTime]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    CREATE UNIQUE INDEX [IX_Sectors_Name] ON [Sectors] ([Name]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112630_InitialSchema'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261105112630_InitialSchema', N'10.0.14');
+END;
+
+COMMIT;
+GO
+
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112707_ReportingObjects'
+)
+BEGIN
+    IF SCHEMA_ID(N'rpt') IS NULL EXEC(N'CREATE SCHEMA [rpt];');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112707_ReportingObjects'
+)
+BEGIN
+    EXEC(N'CREATE OR ALTER VIEW rpt.vw_MeetingSchedule
+    AS
+    SELECT
+        r.Id         AS ReservationId,
+        h.Id         AS HotelId,
+        h.Name       AS HotelName,
+        h.City       AS HotelCity,
+        cr.Id        AS ConferenceRoomId,
+        cr.Name      AS ConferenceRoomName,
+        rs.StartTime,
+        rs.EndTime,
+        s.Id         AS SectorId,
+        s.Name       AS SectorName,
+        i.Id         AS InvestorId,
+        i.Name       AS InvestorName,
+        i.Mobile     AS InvestorMobile,
+        p.Id         AS PresenterId,
+        p.Name       AS PresenterName,
+        p.Mobile     AS PresenterMobile,
+        r.Notes,
+        r.CreatedAtUtc
+    FROM dbo.Reservations    AS r
+    JOIN dbo.RoomSlots       AS rs ON rs.Id = r.RoomSlotId
+    JOIN dbo.ConferenceRooms AS cr ON cr.Id = rs.ConferenceRoomId
+    JOIN dbo.Hotels          AS h  ON h.Id  = cr.HotelId
+    JOIN dbo.Sectors         AS s  ON s.Id  = r.SectorId
+    JOIN dbo.Investors       AS i  ON i.Id  = r.InvestorId
+    JOIN dbo.Presenters      AS p  ON p.Id  = r.PresenterId
+    WHERE r.Status = N''Confirmed'';');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112707_ReportingObjects'
+)
+BEGIN
+    EXEC(N'CREATE OR ALTER PROCEDURE rpt.usp_MeetingSchedule
+        @HotelId  INT = NULL,
+        @SectorId INT = NULL
+    AS
+    BEGIN
+        SET NOCOUNT ON;
+
+        SELECT
+            ReservationId, HotelId, HotelName, HotelCity, ConferenceRoomId, ConferenceRoomName,
+            StartTime, EndTime, SectorName,
+            InvestorName, InvestorMobile, PresenterName, PresenterMobile, Notes
+        FROM rpt.vw_MeetingSchedule
+        WHERE (@HotelId IS NULL OR HotelId = @HotelId)
+          AND (@SectorId IS NULL OR SectorId = @SectorId)
+        ORDER BY HotelName, ConferenceRoomName, StartTime
+        OPTION (RECOMPILE); -- optional filters: plan for the values actually passed
+    END;');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112707_ReportingObjects'
+)
+BEGIN
+    EXEC(N'CREATE OR ALTER PROCEDURE rpt.usp_HotelOptions
+    AS
+    BEGIN
+        SET NOCOUNT ON;
+
+        SELECT HotelId, HotelName
+        FROM (
+            SELECT CAST(NULL AS INT) AS HotelId, N''(All hotels)'' AS HotelName, 0 AS SortGroup
+            UNION ALL
+            SELECT Id, Name, 1 FROM dbo.Hotels
+        ) AS options
+        ORDER BY SortGroup, HotelName;
+    END;');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112707_ReportingObjects'
+)
+BEGIN
+    EXEC(N'CREATE OR ALTER PROCEDURE rpt.usp_SectorOptions
+    AS
+    BEGIN
+        SET NOCOUNT ON;
+
+        SELECT SectorId, SectorName
+        FROM (
+            SELECT CAST(NULL AS INT) AS SectorId, N''(All sectors)'' AS SectorName, 0 AS SortGroup
+            UNION ALL
+            SELECT Id, Name, 1 FROM dbo.Sectors
+        ) AS options
+        ORDER BY SortGroup, SectorName;
+    END;');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261105112707_ReportingObjects'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261105112707_ReportingObjects', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

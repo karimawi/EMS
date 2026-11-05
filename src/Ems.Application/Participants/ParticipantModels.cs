@@ -1,0 +1,73 @@
+using Ems.Application.Common;
+using Ems.Domain.Participants;
+using Ems.Domain.Scheduling;
+using FluentValidation;
+
+namespace Ems.Application.Participants;
+
+public sealed record AvailabilitySummary(int SectorId, string SectorName, TimeRange Time);
+
+public sealed record ParticipantSummary(
+    int Id, string Name, string Mobile, string? Email, IReadOnlyList<AvailabilitySummary> Availability, int MeetingCount)
+{
+    public IEnumerable<string> SectorNames => Availability.Select(window => window.SectorName).Distinct();
+}
+
+/// <summary>The investor or presenter form.</summary>
+public sealed class ParticipantInput
+{
+    public string Name { get; set; } = string.Empty;
+
+    public string Mobile { get; set; } = string.Empty;
+
+    public string? Email { get; set; }
+
+    public List<AvailabilityInput> Availability { get; } = [];
+
+    /// <summary>The version the form was loaded from; saving fails if someone changed the participant since.</summary>
+    public Guid? ConcurrencyStamp { get; set; }
+}
+
+/// <summary>One "interested in this sector between these times" row of the form.</summary>
+public sealed class AvailabilityInput
+{
+    public int? SectorId { get; set; }
+
+    public TimeOnly? Start { get; set; }
+
+    public TimeOnly? End { get; set; }
+}
+
+public sealed class ParticipantInputValidator : AbstractValidator<ParticipantInput>
+{
+    public ParticipantInputValidator()
+    {
+        RuleFor(input => input.Name).NotEmpty().MaximumLength(Participant.NameMaxLength);
+        RuleFor(input => input.Mobile)
+            .NotEmpty()
+            .Must(ContactRules.IsValidPhone).WithMessage(ContactRules.PhoneHint);
+        RuleFor(input => input.Email)
+            .EmailAddress().MaximumLength(Participant.EmailMaxLength)
+            .When(input => !string.IsNullOrWhiteSpace(input.Email));
+        RuleFor(input => input.Availability)
+            .NotEmpty().WithMessage("Add at least one sector together with the times to meet about it.");
+        RuleForEach(input => input.Availability).SetValidator(new AvailabilityInputValidator());
+    }
+}
+
+public sealed class AvailabilityInputValidator : AbstractValidator<AvailabilityInput>
+{
+    public AvailabilityInputValidator()
+    {
+        RuleFor(window => window.SectorId).NotNull().WithMessage("Choose a sector.");
+        RuleFor(window => window.Start).NotNull().WithMessage("Choose a start time.");
+        RuleFor(window => window.End)
+            .Cascade(CascadeMode.Stop)
+            .NotNull().WithMessage("Choose an end time.")
+            .GreaterThan(window => window.Start).WithMessage("The end time must be after the start time.")
+            .When(window => window.Start.HasValue, ApplyConditionTo.CurrentValidator)
+            .Must((window, end) => end!.Value - window.Start!.Value >= MeetingPolicy.Duration)
+            .WithMessage($"Allow at least {MeetingPolicy.Duration.TotalMinutes:0} minutes: the length of one meeting.")
+            .When(window => window.Start.HasValue, ApplyConditionTo.CurrentValidator);
+    }
+}

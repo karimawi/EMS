@@ -1,0 +1,65 @@
+using Ems.Domain.Reservations;
+using Ems.Domain.Scheduling;
+
+namespace Ems.Application.Reservations;
+
+/// <summary>A meeting with everything a schedule, an itinerary or the report needs to show.</summary>
+public sealed record MeetingSummary(
+    int Id,
+    TimeRange Time,
+    int HotelId,
+    string HotelName,
+    int RoomId,
+    string RoomName,
+    int SectorId,
+    string SectorName,
+    int InvestorId,
+    string InvestorName,
+    string InvestorMobile,
+    int PresenterId,
+    string PresenterName,
+    string PresenterMobile,
+    ReservationStatus Status,
+    string? Notes,
+    DateTime CreatedAtUtc,
+    DateTime? CancelledAtUtc,
+    string? CancellationReason);
+
+/// <summary>Filters for listing meetings; unset criteria match everything.</summary>
+public sealed record MeetingQuery
+{
+    public static readonly MeetingQuery Confirmed = new();
+
+    public ReservationStatus? Status { get; init; } = ReservationStatus.Confirmed;
+
+    public int? HotelId { get; init; }
+
+    public int? SectorId { get; init; }
+
+    public int? InvestorId { get; init; }
+
+    public int? PresenterId { get; init; }
+}
+
+public sealed record BookingRequest(int InvestorId, int PresenterId, int SectorId, int SlotId, string? Notes = null);
+
+/// <summary>A bookable hour for the chosen investor and sector: who could present and where.</summary>
+public sealed record TimeOption(TimeRange Time, IReadOnlyList<PresenterOption> Presenters, IReadOnlyList<HotelOption> Hotels)
+{
+    public int RoomCount => Hotels.Sum(hotel => hotel.Rooms.Count);
+}
+
+/// <summary>A presenter who fits the hour; <see cref="MeetingCount"/> helps spread meetings fairly.</summary>
+public sealed record PresenterOption(int Id, string Name, string Mobile, int MeetingCount);
+
+public sealed record HotelOption(int Id, string Name, string City, IReadOnlyList<RoomOption> Rooms);
+
+public sealed record RoomOption(int SlotId, int RoomId, string Name, int Capacity);
+
+public sealed record BookingFailure(BookingRequest Request, string Reason);
+
+public sealed record BatchBookingResult(IReadOnlyList<int> ReservationIds, IReadOnlyList<BookingFailure> Failures);
+
+/// <summary>A meeting the auto-scheduler suggests, ready to be confirmed as a <see cref="BookingRequest"/>.</summary>
+public sealed record ProposedMeeting(
+    BookingRequest Request, TimeRange Time, string InvestorName, string PresenterName, string SectorName, string HotelName, string RoomName);

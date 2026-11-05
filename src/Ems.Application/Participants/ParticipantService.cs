@@ -1,0 +1,199 @@
+using Ems.Application.Abstractions;
+using Ems.Application.Common;
+using Ems.Application.Scheduling;
+using Ems.Domain.Participants;
+using Ems.Domain.Reservations;
+using Ems.Domain.Scheduling;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
+
+namespace Ems.Application.Participants;
+
+/// <summary>Registers and maintains investors or presenters; one implementation serves both roles.</summary>
+public interface IParticipantService<TParticipant>
+    where TParticipant : Participant
+{
+    Task<IReadOnlyList<ParticipantSummary>> ListAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>The participant as an editable form, or <see langword="null"/> if it does not exist.</summary>
+    Task<ParticipantInput?> GetForEditAsync(int participantId, CancellationToken cancellationToken = default);
+
+    Task<Result<int>> CreateAsync(ParticipantInput input, CancellationToken cancellationToken = default);
+
+    /// <summary>Saves the form; fails if the participant changed since the form was loaded or if a confirmed meeting would fall outside the new availability.</summary>
+    Task<Result> UpdateAsync(int participantId, ParticipantInput input, CancellationToken cancellationToken = default);
+
+    /// <summary>Deletes the participant. Refused while they have confirmed meetings.</summary>
+    Task<Result> DeleteAsync(int participantId, CancellationToken cancellationToken = default);
+}
+
+internal sealed class ParticipantService<TParticipant>(
+    IEmsDbContextFactory dbFactory,
+    IValidator<ParticipantInput> validator,
+    IChangeNotifier notifier,
+    ILogger<ParticipantService<TParticipant>> logger) : IParticipantService<TParticipant>
+    where TParticipant : Participant, IParticipantRole<TParticipant>
+{
+    private static readonly string Role = typeof(TParticipant).Name;
+
+    public async Task<IReadOnlyList<ParticipantSummary>> ListAsync(CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateAsync(cancellationToken);
+        return await db.Set<TParticipant>()
+            .OrderBy(participant => participant.Name)
+            .Select(participant => new ParticipantSummary(
+                participant.Id,
+                participant.Name,
+                participant.Mobile,
+                participant.Email,
+                participant.Availability
+                    .OrderBy(window => window.Sector.Name)
+                    .ThenBy(window => window.StartTime)
+                    .Select(window => new AvailabilitySummary(window.SectorId, window.Sector.Name, new TimeRange(window.StartTime, window.EndTime)))
+                    .ToList(),
+                participant.Reservations.Count(reservation => reservation.Status == ReservationStatus.Confirmed)))
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<ParticipantInput?> GetForEditAsync(int participantId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateAsync(cancellationToken);
+        var participant = await db.Set<TParticipant>()
+            .AsNoTracking()
+            .SingleOrDefaultAsync(participant => participant.Id == participantId, cancellationToken);
+        if (participant is null)
+        {
+            return null;
+        }
+
+        var input = new ParticipantInput
+        {
+            Name = participant.Name,
+            Mobile = participant.Mobile,
+            Email = participant.Email,
+            ConcurrencyStamp = participant.ConcurrencyStamp,
+        };
+        input.Availability.AddRange(participant.Availability
+            .OrderBy(window => window.StartTime)
+            .Select(window => new AvailabilityInput { SectorId = window.SectorId, Start = window.StartTime, End = window.EndTime }));
+        return input;
+    }
+
+    public async Task<Result<int>> CreateAsync(ParticipantInput input, CancellationToken cancellationToken = default)
+    {
+        var validation = await validator.ValidateAsync(input, cancellationToken);
+        if (!validation.IsValid)
+        {
+            return validation.ToError();
+        }
+
+        await using var db = await dbFactory.CreateAsync(cancellationToken);
+        var participant = TParticipant.Create(input.Name, input.Mobile, input.Email);
+
+        var checkedInput = await CheckReferencesAsync(db, participant, participantId: null, input, cancellationToken);
+        if (!checkedInput.IsSuccess)
+        {
+            return checkedInput.Error;
+        }
+
+        var applied = UnitOfWork.Apply(() => participant.SetAvailability(ToWindows(input), confirmedMeetings: []));
+        if (!applied.IsSuccess)
+        {
+            return applied.Error;
+        }
+
+        db.Set<TParticipant>().Add(participant);
+        var saved = await SaveAsync(db, DataArea.Participants, cancellationToken);
+        return saved.IsSuccess ? participant.Id : saved.Error;
+    }
+
+    public async Task<Result> UpdateAsync(int participantId, ParticipantInput input, CancellationToken cancellationToken = default)
+    {
+        var validation = await validator.ValidateAsync(input, cancellationToken);
+        if (!validation.IsValid)
+        {
+            return validation.ToError();
+        }
+
+        await using var db = await dbFactory.CreateAsync(cancellationToken);
+        var participants = db.Set<TParticipant>();
+        var participant = await participants.SingleOrDefaultAsync(participant => participant.Id == participantId, cancellationToken);
+        if (participant is null)
+        {
+            return Error.NotFound($"{Role} #{participantId}");
+        }
+
+        if (input.ConcurrencyStamp is { } loadedStamp)
+        {
+            // Compare against the version the user edited, not the one just read, to catch lost updates.
+            db.Entry(participant).Property(entity => entity.ConcurrencyStamp).OriginalValue = loadedStamp;
+        }
+
+        participant.UpdateContact(input.Name, input.Mobile, input.Email);
+        var checkedInput = await CheckReferencesAsync(db, participant, participantId, input, cancellationToken);
+        if (!checkedInput.IsSuccess)
+        {
+            return checkedInput;
+        }
+
+        var agenda = (await AgendaQueries.LoadAsync(participants.Where(entity => entity.Id == participantId), cancellationToken)).Single();
+        var applied = UnitOfWork.Apply(() => participant.SetAvailability(ToWindows(input), agenda.Meetings));
+        return applied.IsSuccess ? await SaveAsync(db, DataArea.Participants, cancellationToken) : applied;
+    }
+
+    public async Task<Result> DeleteAsync(int participantId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateAsync(cancellationToken);
+        var participants = db.Set<TParticipant>();
+        var participant = await participants.SingleOrDefaultAsync(participant => participant.Id == participantId, cancellationToken);
+        if (participant is null)
+        {
+            return Error.NotFound($"{Role} #{participantId}");
+        }
+
+        var history = await participants
+            .Where(entity => entity.Id == participantId)
+            .SelectMany(entity => entity.Reservations)
+            .ToListAsync(cancellationToken);
+        var confirmed = history.Count(reservation => reservation.Status == ReservationStatus.Confirmed);
+        if (confirmed > 0)
+        {
+            return Error.Conflict($"{participant.Name} has {confirmed} confirmed meeting(s). Cancel them before deleting.");
+        }
+
+        db.Reservations.RemoveRange(history);
+        participants.Remove(participant);
+        return await SaveAsync(db, DataArea.Participants | DataArea.Reservations, cancellationToken);
+    }
+
+    private static IEnumerable<SectorWindow> ToWindows(ParticipantInput input) =>
+        input.Availability.Select(window => new SectorWindow(window.SectorId!.Value, new TimeRange(window.Start!.Value, window.End!.Value)));
+
+    /// <summary>Checks what the validator cannot: the name is free and every chosen sector still exists.</summary>
+    private static async Task<Result> CheckReferencesAsync(
+        IEmsDbContext db, TParticipant participant, int? participantId, ParticipantInput input, CancellationToken cancellationToken)
+    {
+        if (await db.Set<TParticipant>().AnyAsync(other => other.Id != participantId && other.Name == participant.Name, cancellationToken))
+        {
+            return Error.Conflict($"{Role} \"{participant.Name}\" is already registered.");
+        }
+
+        var sectorIds = input.Availability.Select(window => window.SectorId!.Value).Distinct().ToList();
+        var known = await db.Sectors.CountAsync(sector => sectorIds.Contains(sector.Id), cancellationToken);
+        return known == sectorIds.Count
+            ? Result.Success()
+            : Error.Conflict("One of the chosen sectors no longer exists. Refresh and choose again.");
+    }
+
+    private async Task<Result> SaveAsync(IEmsDbContext db, DataArea area, CancellationToken cancellationToken)
+    {
+        var saved = await db.TrySaveAsync(logger, cancellationToken);
+        if (saved.IsSuccess)
+        {
+            notifier.Publish(area);
+        }
+
+        return saved;
+    }
+}

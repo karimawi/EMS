@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>EMS domain model: hotels, participants, sectors, reservations and the scheduling rules that bind them.</Description>
+  </PropertyGroup>
+
+</Project>

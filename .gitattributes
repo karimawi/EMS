@@ -1,0 +1,15 @@
+* text=auto eol=lf
+
+# Visual Studio / SSDT artifacts keep Windows line endings so the designers stay happy.
+*.sln     text eol=crlf
+*.rdl     text eol=crlf
+*.rds     text eol=crlf
+*.rptproj text eol=crlf
+*.dtsx    text eol=crlf
+*.dtproj  text eol=crlf
+*.params  text eol=crlf
+*.conmgr  text eol=crlf
+*.csv     text eol=crlf
+
+*.png binary
+*.woff2 binary

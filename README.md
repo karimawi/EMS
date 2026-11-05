@@ -1,0 +1,184 @@
+# EMS: Event Management System
+
+Schedules one-hour meetings between **presenters** (companies seeking investment) and **investors**, in conference
+rooms across several hotels. A meeting only happens when both sides share the sector, both are free for the whole
+hour, and a room is free at that time. Nothing can ever be double-booked.
+
+Built with **.NET 10**, **EF Core 10** on **SQL Server**, **Blazor** (interactive server) with **MudBlazor**, an
+**SSRS** report and an **SSIS** package.
+
+![Dashboard](docs/screenshots/dashboard.png)
+
+## The brief, page by page
+
+| Brief | Where | What you get |
+|---|---|---|
+| 1. Hotel information | **Hotels & rooms** (`/hotels`) | Hotels with their conference rooms and each room's one-hour slots. Slots come from an analog clock picker, singly or as an hourly range ("1 PM to 4 PM" gives 1–2, 2–3 and 3–4), with an overlap preview. Free and occupied slots are told apart at a glance. |
+| 2. Investor information | **Investors** (`/investors`) | Name, mobile, e-mail and any number of *sector + time window* rows, such as Finance 10 AM–1 PM and Retail 4 PM–8 PM, with a live day timeline. |
+| 3. Presenter information | **Presenters** (`/presenters`) | The same form and directory, for presenting companies. |
+| 4. Reservation | **Book a meeting** (`/reservations/new`) | Look up the investor, pick one of their sectors, and see only the hours that have a free room and at least one matching presenter. Pick the presenter, then a hotel, then only the rooms free at that hour, and confirm. |
+| 5. Report (SSRS) | **Meeting report** (`/report`) + [`bi/Ems.Reports`](bi/README.md) | Every reserved slot with investor, presenter, hotel and conference room, grouped by hotel and room. In the app it can be printed or exported to CSV; the SSRS version (`MeetingSchedule.rdl`) embeds on the same page once deployed. |
+| 6. SSIS package | [`bi/Ems.HotelImport`](bi/README.md) | `HotelImport.dtsx` loads every hotel CSV in a folder into `dbo.Hotels`, one hotel per line, and can be rerun safely. |
+
+The brief's own example is the seed data: Hilton's two conference rooms (1–2, 2–3, 3–4 PM and 1–2, 3–4 PM), CIB
+(Finance, IT, Restaurants and Real Estate from 1 PM to 4 PM) and Oltob (Restaurants, 8 AM to 4 PM), who meet at 1 PM.
+
+| | |
+|---|---|
+| ![Booking](docs/screenshots/book-meeting.png) | ![Clock picker](docs/screenshots/clock-picker.png) |
+| ![Hotels](docs/screenshots/hotels.png) | ![Room board](docs/screenshots/room-board.png) |
+| ![Investor form](docs/screenshots/investor-form.png) | ![Meeting report](docs/screenshots/report.png) |
+| ![Auto-scheduler](docs/screenshots/auto-scheduler.png) | ![Dark mode](docs/screenshots/dashboard-dark.png) |
+
+## Business rules
+
+* **Meetings and slots last exactly one hour.** Times are half-open ranges, so back-to-back slots (1–2 and 2–3 PM)
+  touch without overlapping. Slots in one room never overlap.
+* **An investor and a presenter can meet at a time** when both have an availability window for the *same sector*
+  that covers the whole hour, neither has another confirmed meeting overlapping it, a room slot is free at that
+  hour, and they have not met yet (a company pitches to an investor once). One class, `MeetingRules`, defines this;
+  the booking screen, the server-side check and the auto-scheduler all ask it, so they cannot disagree.
+* **Occupied is derived, never stored twice.** A room slot, an investor or a presenter is occupied for an hour while a
+  confirmed reservation covers it. Cancelling frees all three, and the cancelled meeting stays in the history.
+* **Double booking is impossible, even with two people booking at once.** Every rule is checked again on the server
+  when you confirm. The database also allows only one confirmed reservation per slot (a filtered unique index).
+  Each investor and presenter carries an optimistic-concurrency stamp that every booking renews, so of two sessions
+  racing to book the same person, only the first can save; the second is told, not double-booked.
+* **Availability stays consistent.** Overlapping or touching windows of one sector are merged, so Finance 10–12 and
+  Finance 11–1 become Finance 10–1. A window must be at least one meeting long, and it cannot be narrowed underneath
+  a confirmed meeting.
+* **Names are unique, ignoring case.** No two hotels share a name, nor two investors, two presenters, two sectors or
+  two rooms of one hotel: "Hilton" and "hilton" are the same hotel. The unique indexes enforce this on any SQL Server,
+  because text columns pin a case-insensitive collation instead of inheriting the server's default.
+* **History is protected.** A hotel, room, slot or participant with confirmed meetings cannot be deleted until those
+  meetings are cancelled.
+
+## Beyond the brief
+
+* **Dashboard.** Shows room occupancy, sector demand against supply (where to recruit more presenters), who would
+  leave without a single meeting, and how many more meetings still fit.
+* **Auto-scheduler** (`/reservations/auto`). Proposes the fullest schedule the free rooms allow. It runs one hour at a
+  time: the free investors and presenters form a bipartite graph, and Kuhn's augmenting-path algorithm finds a
+  maximum matching, capped at the number of free rooms. Investors with the fewest meetings are served first, so
+  meetings spread fairly. You review and untick before anything is booked, and booking re-checks every meeting.
+* **Live updates.** A booking in one browser immediately updates every other open screen; the booking page keeps
+  every choice that is still possible.
+* **Schedule and room board** (`/reservations`). All meetings, with search, cancellation with a reason, and a per-room
+  timeline of the day.
+* **Agendas.** Each participant's day: their windows, meetings, counterparts and venues.
+* **CSV import in the app.** The SSIS file format, with a line-by-line preview (ready, already exists, invalid) before
+  anything is written.
+* **Sectors** (`/sectors`). Sector management with a market-balance column ("recruit presenters").
+* **Exports.** CSV (protected against spreadsheet formula injection), a print-ready report, and SSRS PDF and Excel
+  links.
+* **Polish.** Dark mode, responsive layout, keyboard-reachable controls, and status shown with an icon and a label,
+  never by colour alone. Chart colours come from a colour-blind-safe palette validated for both themes.
+* **Operations.** `/health` endpoint, automatic migrations, an idempotent SQL deployment script
+  ([`database/EMS.schema.sql`](database/EMS.schema.sql)), and CI that tests on SQLite and on SQL Server 2022.
+
+## Architecture
+
+```
+ Ems.Web ───────────────► Ems.Application ───────────────► Ems.Domain
+ Blazor + MudBlazor        use cases, validation,            entities, invariants, TimeRange,
+ pages, dialogs, theme     Result<T>, live notifications     MeetingRules, MatchFinder, AutoScheduler
+    │                             ▲
+    └── composition root ──► Ems.Infrastructure
+                             EF Core 10 (SQL Server), migrations + rpt schema, seed data, CSV reader
+```
+
+* **The domain is plain C#.** Entities guard their own invariants; the scheduling rules and both algorithms are pure
+  functions over `ParticipantAgenda`s and are unit-tested without a database.
+* **Investors and presenters are one concept.** They share a `Participant` base, one generic service and one generic
+  directory and editor. In the database each role keeps its own tables (`Investors` + `InvestorAvailability`,
+  `Presenters` + `PresenterAvailability`), so a reservation's foreign keys can only point at the right role.
+* **One unit of work per operation.** A Blazor Server circuit lives as long as the browser tab, so services create a
+  short-lived `DbContext` from a factory instead of sharing a scoped one.
+* **Expected failures are values.** Use cases return `Result`/`Result<T>` with a user-facing message; exceptions are
+  left for bugs. FluentValidation rules are shared by the forms and the services.
+* **Reporting reads a contract.** SSRS uses the `rpt.vw_MeetingSchedule` view and `rpt.usp_*` procedures, which the
+  migrations create, not the tables.
+* **Strict build.** Nullable references, analyzers at `latest-recommended`, code style enforced in the build,
+  warnings as errors, central package management, and a pinned patched transitive dependency (a known CVE in a
+  `SqlClient` dependency).
+
+## Getting started
+
+**Prerequisites:** the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) and SQL Server. The default
+connection string targets SQL Server LocalDB (`(localdb)\MSSQLLocalDB`); any other SQL Server works too (see below).
+
+```bash
+dotnet run --project src/Ems.Web --launch-profile http
+```
+
+Then open <http://localhost:5181>. On first start the app creates the `EMS` database through the EF Core migrations,
+and in Development it fills it with the sample event.
+
+To use another SQL Server, override the connection string, for example with a Docker container:
+
+```bash
+docker run -d --name ems-sql -e ACCEPT_EULA=Y -e "MSSQL_SA_PASSWORD=Your_password1" -p 1433:1433 mcr.microsoft.com/mssql/server:2022-latest
+```
+
+```bash
+dotnet run --project src/Ems.Web --launch-profile http --ConnectionStrings:Ems="Server=localhost,1433;Database=EMS;User Id=sa;Password=Your_password1;TrustServerCertificate=True"
+```
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `ConnectionStrings:Ems` | LocalDB, database `EMS` | The EMS database |
+| `Database:MigrateOnStartup` | `true` | Apply pending migrations when the app starts |
+| `Database:SeedSampleData` | `true` in Development | Fill an empty database with the sample event |
+| `Reporting:ReportServerUrl` | empty | e.g. `http://localhost/ReportServer`; embeds the deployed SSRS report on the Meeting report page |
+
+For a DBA-run deployment instead of automatic migrations, run [`database/EMS.schema.sql`](database/EMS.schema.sql)
+with SSMS or `sqlcmd -I`. It is idempotent.
+
+## Tests
+
+```bash
+dotnet test
+```
+
+* **`Ems.Domain.Tests`** (49 tests) cover time ranges, availability merging, the meeting rules, the match finder and
+  the auto-scheduler, including an augmenting-path case, room capacity and fairness.
+* **`Ems.Application.Tests`** (33 tests) run the real services against a database: the brief's Hilton/CIB/Oltob
+  flow, double-booking attempts, a racing booking that loses on the concurrency stamp, the filtered unique index
+  refusing a second booking, stale-form conflicts, case-insensitive unique names, deletes, CSV import and the
+  dashboard.
+
+They run on SQLite in memory by default. To run the same suite on SQL Server, through the real migrations:
+
+```bash
+EMS_TEST_SQLSERVER="Server=localhost,1433;User Id=sa;Password=Your_password1;TrustServerCertificate=True" dotnet test --project tests/Ems.Application.Tests
+```
+
+## Repository layout
+
+```
+src/
+  Ems.Domain/            entities, value objects, scheduling rules and algorithms
+  Ems.Application/       services, DTOs, validators, Result
+  Ems.Infrastructure/    EF Core context and mappings, migrations, seed data, CSV reader
+  Ems.Web/               Blazor pages, dialogs, shared components, theme
+tests/
+  Ems.Domain.Tests/      pure unit tests
+  Ems.Application.Tests/ service tests on SQLite or SQL Server
+bi/
+  Ems.Reports/           SSRS report project (MeetingSchedule.rdl)
+  Ems.HotelImport/       SSIS project (HotelImport.dtsx)
+  sample-data/hotels/    CSV files for the package and the in-app import
+database/EMS.schema.sql  idempotent deployment script generated from the migrations
+```
+
+## Assumptions
+
+* **One event day.** The brief describes availability and slots as times of day, so the schedule covers a single
+  day. Extending it to several days would add a date to slots and windows; the `TimeRange` logic stays as it is.
+* **"More than one sector"** means any number of sectors, each with its own windows. At least one is required.
+* **One meeting per investor–presenter pair.** A second pitch to the same investor adds nothing, so it is refused,
+  and the rooms go to other pairs.
+* **Times are whole minutes**, and the clock picker steps in quarter hours.
+* **SSRS and SSIS were authored without Windows tooling.** [`bi/README.md`](bi/README.md) explains how each was
+  verified (the report was rendered by the RDL engine against real data) and what to expect when you open them in
+  Visual Studio.

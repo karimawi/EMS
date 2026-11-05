@@ -9,6 +9,12 @@ namespace Ems.Infrastructure.Persistence;
 
 public sealed class EmsDbContext(DbContextOptions<EmsDbContext> options) : DbContext(options), IEmsDbContext
 {
+    /// <summary>
+    /// The collation of every text column: case-insensitive, accent-sensitive. It is pinned rather than inherited from
+    /// the server, so the unique name indexes treat "Hilton" and "hilton" as one hotel on any SQL Server.
+    /// </summary>
+    public const string TextCollation = "Latin1_General_100_CI_AS";
+
     public DbSet<Hotel> Hotels => Set<Hotel>();
 
     public DbSet<ConferenceRoom> ConferenceRooms => Set<ConferenceRoom>();
@@ -33,6 +39,9 @@ public sealed class EmsDbContext(DbContextOptions<EmsDbContext> options) : DbCon
 
         // Enums are stored by name: readable in SQL, SSRS and SSIS, and immune to reordering.
         configurationBuilder.Properties<ReservationStatus>().HaveConversion<string>().HaveMaxLength(16);
+
+        // Text compares the way the domain compares names: ignoring case.
+        configurationBuilder.Properties<string>().UseCollation(TextCollation);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>

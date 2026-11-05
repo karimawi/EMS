@@ -29,10 +29,10 @@ public sealed class SectorServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task New_sectors_must_have_unique_names()
+    public async Task Sector_names_are_unique_regardless_of_case()
     {
         var created = await Sectors.CreateAsync(new SectorInput { Name = "Aviation" });
-        var duplicate = await Sectors.CreateAsync(new SectorInput { Name = "Aviation" });
+        var duplicate = await Sectors.CreateAsync(new SectorInput { Name = "AVIATION" });
 
         Assert.True(created.IsSuccess);
         Assert.Equal(ErrorKind.Conflict, duplicate.Error?.Kind);

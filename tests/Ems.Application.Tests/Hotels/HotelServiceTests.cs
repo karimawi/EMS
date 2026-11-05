@@ -2,6 +2,8 @@ using Ems.Application.Common;
 using Ems.Application.Hotels;
 using Ems.Application.Reservations;
 using Ems.Application.Tests.Support;
+using Ems.Domain.Hotels;
+using Microsoft.EntityFrameworkCore;
 using static Ems.Application.Tests.Support.Arrange;
 
 namespace Ems.Application.Tests.Hotels;
@@ -44,11 +46,21 @@ public sealed class HotelServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Hotel_names_are_unique()
+    public async Task Hotel_names_are_unique_regardless_of_case_and_spacing()
     {
-        var duplicate = await Hotels.CreateAsync(new HotelInput { Name = "  Hilton ", City = "Giza" });
+        var duplicate = await Hotels.CreateAsync(new HotelInput { Name = "  HILTON ", City = "Giza" });
 
         Assert.Equal(ErrorKind.Conflict, duplicate.Error?.Kind);
+    }
+
+    [Fact]
+    public async Task The_database_itself_treats_names_differing_only_in_case_as_duplicates()
+    {
+        // Bypass the services: the unique index's pinned collation must refuse on its own.
+        await using var context = _db.CreateContext();
+        context.Hotels.Add(new Hotel("hilton", "Giza"));
+
+        await Assert.ThrowsAnyAsync<DbUpdateException>(() => context.SaveChangesAsync());
     }
 
     [Fact]

@@ -44,9 +44,9 @@ public sealed class ParticipantServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Names_are_unique_per_role()
+    public async Task Names_are_unique_per_role_regardless_of_case()
     {
-        var duplicate = await Investors.CreateAsync(Person("CIB", Window(_brief.Finance, 9, 10)));
+        var duplicate = await Investors.CreateAsync(Person("cib", Window(_brief.Finance, 9, 10)));
         var presenterNamedCib = await _db.Get<IParticipantService<Presenter>>().CreateAsync(Person("CIB", Window(_brief.Finance, 9, 10)));
 
         Assert.Equal(ErrorKind.Conflict, duplicate.Error?.Kind);

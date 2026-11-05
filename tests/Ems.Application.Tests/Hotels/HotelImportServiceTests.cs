@@ -58,6 +58,34 @@ public sealed class HotelImportServiceTests : IAsyncLifetime
         Assert.Equal(["Four Seasons Nile Plaza", "Hilton Cairo", "Kempinski Nile"], (await _db.Get<IHotelService>().ListAsync()).Select(hotel => hotel.Name));
     }
 
+    [Fact]
+    public async Task Reads_the_sample_files_shipped_for_the_SSIS_package()
+    {
+        // The SSIS package and the in-app import share one file format; this keeps them from drifting apart.
+        var folder = Path.Combine(RepositoryRoot(), "bi", "sample-data", "hotels");
+        var files = Directory.GetFiles(folder, "*.csv").Order(StringComparer.Ordinal)
+            .Select(path => new ImportFile(Path.GetFileName(path), new MemoryStream(File.ReadAllBytes(path))))
+            .ToList();
+
+        var preview = await Import.PreviewAsync(files);
+
+        Assert.Empty(preview.FileErrors);
+        Assert.Equal(4, preview.Rows.Count);
+        Assert.Equal(ImportRowStatus.Duplicate, preview.Rows.Single(row => row.Hotel.Name == "Hilton Cairo").Status);
+        Assert.Equal(3, preview.ReadyHotels.Count());
+    }
+
     private static ImportFile Csv(string name, params string[] lines) =>
         new(name, new MemoryStream(Encoding.UTF8.GetBytes(string.Join("\r\n", lines))));
+
+    private static string RepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null && !File.Exists(Path.Combine(directory.FullName, "Ems.slnx")))
+        {
+            directory = directory.Parent;
+        }
+
+        return directory?.FullName ?? throw new DirectoryNotFoundException("Could not find the repository root (Ems.slnx).");
+    }
 }

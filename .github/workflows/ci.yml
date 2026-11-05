@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main, "claude/**"]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "Ems!CiOnly2026"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'Ems!CiOnly2026' -C -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Build (warnings are errors)
+        run: dotnet build Ems.slnx --configuration Release
+
+      - name: Test on SQLite
+        run: dotnet test --solution Ems.slnx --configuration Release --no-build
+
+      - name: Test on SQL Server 2022, through the migrations
+        run: dotnet test --project tests/Ems.Application.Tests --configuration Release --no-build
+        env:
+          EMS_TEST_SQLSERVER: "Server=localhost,1433;User Id=sa;Password=Ems!CiOnly2026;TrustServerCertificate=True"

@@ -1,0 +1,43 @@
+using Ems.Infrastructure.Persistence.Seeding;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+
+namespace Ems.Infrastructure.Persistence;
+
+public static partial class DatabaseInitializer
+{
+    /// <summary>Migrates the schema and seeds demo data, as configured by <see cref="DatabaseOptions"/>.</summary>
+    public static async Task InitializeDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        var options = services.GetRequiredService<IOptions<DatabaseOptions>>().Value;
+        var logger = services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(DatabaseInitializer).FullName!);
+        var contextFactory = services.GetRequiredService<IDbContextFactory<EmsDbContext>>();
+
+        await using var db = await contextFactory.CreateDbContextAsync(cancellationToken);
+
+        if (options.MigrateOnStartup)
+        {
+            await db.Database.MigrateAsync(cancellationToken);
+            LogMigrated(logger);
+        }
+
+        if (options.SeedSampleData)
+        {
+            var nowUtc = services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
+            if (await SampleData.SeedAsync(db, nowUtc, cancellationToken))
+            {
+                LogSeeded(logger);
+            }
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Database schema is up to date.")]
+    private static partial void LogMigrated(ILogger logger);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Seeded the empty database with the sample event.")]
+    private static partial void LogSeeded(ILogger logger);
+}

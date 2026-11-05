@@ -1,0 +1,31 @@
+using Ems.Application.Dashboard;
+using Ems.Application.Hotels;
+using Ems.Application.Participants;
+using Ems.Application.Reservations;
+using Ems.Application.Sectors;
+using Ems.Domain.Participants;
+using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Ems.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddValidatorsFromAssemblyContaining<HotelInputValidator>(ServiceLifetime.Singleton);
+
+        services.AddScoped<IHotelService, HotelService>();
+        services.AddScoped<IHotelImportService, HotelImportService>();
+        services.AddScoped<ISectorService, SectorService>();
+        services.AddScoped<IParticipantService<Investor>, ParticipantService<Investor>>();
+        services.AddScoped<IParticipantService<Presenter>, ParticipantService<Presenter>>();
+        services.AddScoped<IBookingService, BookingService>();
+        services.AddScoped<IReservationService, ReservationService>();
+        services.AddScoped<IDashboardService, DashboardService>();
+
+        return services;
+    }
+}

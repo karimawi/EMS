@@ -1,0 +1,104 @@
+using Ems.Application.Common;
+using Ems.Application.Hotels;
+using Ems.Application.Reservations;
+using Ems.Application.Tests.Support;
+using static Ems.Application.Tests.Support.Arrange;
+
+namespace Ems.Application.Tests.Hotels;
+
+public sealed class HotelServiceTests : IAsyncLifetime
+{
+    private TestDatabase _db = null!;
+    private BriefScenario _brief = null!;
+
+    private IHotelService Hotels => _db.Get<IHotelService>();
+
+    public async ValueTask InitializeAsync()
+    {
+        _db = await TestDatabase.CreateAsync();
+        _brief = await BriefScenario.ArrangeAsync(_db);
+    }
+
+    public ValueTask DisposeAsync() => _db.DisposeAsync();
+
+    [Fact]
+    public async Task Describes_the_brief_hotel_room_by_room()
+    {
+        var hilton = (await Hotels.GetAsync(_brief.HiltonId))!;
+
+        Assert.Equal(["Conference Room 1", "Conference Room 2"], hilton.Rooms.Select(room => room.Name));
+        Assert.Equal(["1:00 PM – 2:00 PM", "2:00 PM – 3:00 PM", "3:00 PM – 4:00 PM"], hilton.Rooms[0].Slots.Select(slot => slot.Time.ToString()));
+        Assert.Equal(["1:00 PM – 2:00 PM", "3:00 PM – 4:00 PM"], hilton.Rooms[1].Slots.Select(slot => slot.Time.ToString()));
+    }
+
+    [Fact]
+    public async Task Shows_who_occupies_a_booked_slot()
+    {
+        await BookAt(13);
+
+        var slot = (await Hotels.GetAsync(_brief.HiltonId))!.Rooms[0].Slots[0];
+        var summary = (await Hotels.ListAsync()).Single();
+
+        Assert.Equal(("CIB", "Oltob", "Restaurants"), (slot.Booking?.InvestorName, slot.Booking?.PresenterName, slot.Booking?.SectorName));
+        Assert.Equal((2, 5, 1), (summary.RoomCount, summary.SlotCount, summary.BookedSlotCount));
+    }
+
+    [Fact]
+    public async Task Hotel_names_are_unique()
+    {
+        var duplicate = await Hotels.CreateAsync(new HotelInput { Name = "  Hilton ", City = "Giza" });
+
+        Assert.Equal(ErrorKind.Conflict, duplicate.Error?.Kind);
+    }
+
+    [Fact]
+    public async Task Room_names_are_unique_within_a_hotel()
+    {
+        var duplicate = await Hotels.AddRoomAsync(_brief.HiltonId, new RoomInput { Name = "conference room 1", Capacity = 8 });
+
+        Assert.Equal(ErrorKind.Validation, duplicate.Error?.Kind);
+    }
+
+    [Fact]
+    public async Task Adding_a_range_of_slots_skips_the_ones_that_overlap()
+    {
+        var added = await Hotels.AddSlotsAsync(_brief.Room2Id, [At(12), At(13), At(13, 30), At(14), At(16)]);
+
+        Assert.Equal(3, added.Value.Added);
+        Assert.Equal(["1:00 PM – 2:00 PM", "1:30 PM – 2:30 PM"], added.Value.Skipped.Select(time => time.ToString()));
+    }
+
+    [Fact]
+    public async Task A_slot_with_a_confirmed_meeting_cannot_be_deleted()
+    {
+        var reservation = await BookAt(13);
+        var slotId = await _db.SlotIdAsync(_brief.Room1Id, 13);
+
+        var refused = await Hotels.DeleteSlotAsync(slotId);
+        await _db.Get<IReservationService>().CancelAsync(reservation, null);
+        var deleted = await Hotels.DeleteSlotAsync(slotId);
+
+        Assert.Equal(ErrorKind.Conflict, refused.Error?.Kind);
+        Assert.True(deleted.IsSuccess);
+    }
+
+    [Fact]
+    public async Task Deleting_a_hotel_removes_its_rooms_slots_and_cancelled_history()
+    {
+        var reservation = await BookAt(14);
+        Assert.Equal(ErrorKind.Conflict, (await Hotels.DeleteAsync(_brief.HiltonId)).Error?.Kind);
+        await _db.Get<IReservationService>().CancelAsync(reservation, "Venue changed");
+
+        var deleted = await Hotels.DeleteAsync(_brief.HiltonId);
+
+        Assert.True(deleted.IsSuccess);
+        Assert.Empty(await Hotels.ListAsync());
+        Assert.Empty(await _db.Get<IReservationService>().ListAsync(new MeetingQuery { Status = null }));
+    }
+
+    private async Task<int> BookAt(int hour)
+    {
+        var slot = await _db.SlotIdAsync(_brief.Room1Id, hour);
+        return (await _db.Get<IBookingService>().BookAsync(new BookingRequest(_brief.CibId, _brief.OltobId, _brief.Restaurants, slot))).Value;
+    }
+}

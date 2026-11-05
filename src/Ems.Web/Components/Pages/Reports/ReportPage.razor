@@ -1,0 +1,165 @@
+@page "/report"
+@using Ems.Application.Hotels
+@using Ems.Application.Reservations
+@using Ems.Application.Sectors
+@using Microsoft.Extensions.Options
+@inject IReservationService Reservations
+@inject IHotelService Hotels
+@inject ISectorService Sectors
+@inject IOptions<ReportingOptions> ReportingOptions
+@inject BrowserFiles Files
+@inject TimeProvider Clock
+
+<PageHeader Title="Meeting report" Eyebrow="Reporting" Subtitle="Every reserved time slot with its investor, presenter, hotel and conference room.">
+    <Actions>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Print" OnClick="Files.PrintAsync">Print</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Download" Disabled="@(_meetings is not { Count: > 0 })" OnClick="ExportAsync">Export CSV</MudButton>
+    </Actions>
+</PageHeader>
+
+<LiveUpdates Areas="DataArea.All" OnChanged="LoadAsync" />
+
+<div class="ems-report-filters">
+    <MudSelect T="int?" Value="_hotelId" ValueChanged="@((int? hotelId) => FilterAsync(hotelId, _sectorId))" Label="Hotel" Variant="Variant.Outlined" Margin="Margin.Dense">
+        <MudSelectItem T="int?" Value="@((int?)null)">All hotels</MudSelectItem>
+        @foreach (var hotel in _hotels)
+        {
+            <MudSelectItem T="int?" Value="@hotel.Id">@hotel.Name</MudSelectItem>
+        }
+    </MudSelect>
+    <MudSelect T="int?" Value="_sectorId" ValueChanged="@((int? sectorId) => FilterAsync(_hotelId, sectorId))" Label="Sector" Variant="Variant.Outlined" Margin="Margin.Dense">
+        <MudSelectItem T="int?" Value="@((int?)null)">All sectors</MudSelectItem>
+        @foreach (var sector in _sectors)
+        {
+            <MudSelectItem T="int?" Value="@sector.Id">@sector.Name</MudSelectItem>
+        }
+    </MudSelect>
+</div>
+
+<MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" KeepPanelsAlive="true" Class="ems-tabs">
+    <MudTabPanel Text="Report" Icon="@Icons.Material.Rounded.Description">
+        @if (_meetings is null)
+        {
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="360px" Class="ems-skeleton" />
+        }
+        else
+        {
+            <article class="ems-card ems-report">
+                <header class="ems-report-head">
+                    <div>
+                        <div class="ems-report-title">Meeting schedule</div>
+                        <div class="ems-report-sub">@FilterSummary</div>
+                    </div>
+                    <div class="ems-report-stats">
+                        <span><strong>@_meetings.Count</strong> meetings</span>
+                        <span><strong>@_meetings.Select(meeting => meeting.HotelId).Distinct().Count()</strong> hotels</span>
+                        <span><strong>@_meetings.Select(meeting => meeting.InvestorId).Distinct().Count()</strong> investors</span>
+                        <span><strong>@_meetings.Select(meeting => meeting.PresenterId).Distinct().Count()</strong> presenters</span>
+                    </div>
+                </header>
+
+                @if (_meetings.Count == 0)
+                {
+                    <EmptyState Icon="@Icons.Material.Rounded.EventBusy" Title="No reserved time slots match these filters" />
+                }
+
+                @foreach (var hotel in _meetings.GroupBy(meeting => meeting.HotelName).OrderBy(group => group.Key))
+                {
+                    <section class="ems-report-group">
+                        <h3>@hotel.Key <span>@Format.Plural(hotel.Count(), "meeting")</span></h3>
+                        @foreach (var room in hotel.GroupBy(meeting => meeting.RoomName).OrderBy(group => group.Key))
+                        {
+                            <h4>@room.Key</h4>
+                            <table class="ems-report-table">
+                                <thead>
+                                    <tr><th>Time</th><th>Investor</th><th>Investor mobile</th><th>Presenter</th><th>Presenter mobile</th><th>Sector</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var meeting in room.OrderBy(meeting => meeting.Time.Start))
+                                    {
+                                        <tr>
+                                            <td class="ems-nowrap">@meeting.Time.ToString()</td>
+                                            <td>@meeting.InvestorName</td>
+                                            <td class="ems-nowrap">@meeting.InvestorMobile</td>
+                                            <td>@meeting.PresenterName</td>
+                                            <td class="ems-nowrap">@meeting.PresenterMobile</td>
+                                            <td>@meeting.SectorName</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        }
+                    </section>
+                }
+
+                <footer class="ems-report-foot">@($"Generated {Clock.GetUtcNow():yyyy-MM-dd HH:mm} UTC by EMS")</footer>
+            </article>
+        }
+    </MudTabPanel>
+
+    <MudTabPanel Text="SQL Server Reporting Services" Icon="@Icons.Material.Rounded.Analytics">
+        @if (ReportingOptions.Value.MeetingScheduleUrl(_hotelId, _sectorId) is { } reportUrl)
+        {
+            <div class="ems-ssrs-actions">
+                <MudButton Href="@reportUrl.ToString()" Target="_blank" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.OpenInNew">Open in SSRS</MudButton>
+                <MudButton Href="@ReportingOptions.Value.MeetingScheduleUrl(_hotelId, _sectorId, "PDF")!.ToString()" Target="_blank" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.PictureAsPdf">PDF</MudButton>
+                <MudButton Href="@ReportingOptions.Value.MeetingScheduleUrl(_hotelId, _sectorId, "EXCELOPENXML")!.ToString()" Target="_blank" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.TableView">Excel</MudButton>
+            </div>
+            <iframe src="@reportUrl" class="ems-ssrs-frame" title="SSRS meeting schedule report"></iframe>
+        }
+        else
+        {
+            <MudPaper Elevation="0" Class="ems-card">
+                <MudText Typo="Typo.h6" HtmlTag="h2">Connect the SSRS report</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">
+                    The report definition ships in <code>bi/Ems.Reports</code>. It reads the <code>rpt.usp_MeetingSchedule</code> procedure that the EF Core migrations create, so it always matches this page.
+                </MudText>
+                <ol class="ems-steps-list">
+                    <li>Open <code>bi/EMS.BI.sln</code> in Visual Studio with the <em>Reporting Services Projects</em> extension.</li>
+                    <li>Point the <code>EMS</code> shared data source at your database and deploy the project to your report server.</li>
+                    <li>Set <code>Reporting:ReportServerUrl</code> in <code>appsettings.json</code>, for example <code>http://localhost/ReportServer</code>.</li>
+                </ol>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">This tab then shows the live SSRS report, filtered by the hotel and sector chosen above, with PDF and Excel exports.</MudText>
+            </MudPaper>
+        }
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private IReadOnlyList<MeetingSummary>? _meetings;
+    private IReadOnlyList<HotelSummary> _hotels = [];
+    private IReadOnlyList<SectorSummary> _sectors = [];
+    private int? _hotelId;
+    private int? _sectorId;
+
+    private string FilterSummary =>
+        $"{_hotels.FirstOrDefault(hotel => hotel.Id == _hotelId)?.Name ?? "All hotels"} · {_sectors.FirstOrDefault(sector => sector.Id == _sectorId)?.Name ?? "All sectors"}";
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _hotels = await Hotels.ListAsync();
+        _sectors = await Sectors.ListAsync();
+        _meetings = await Reservations.ListAsync(new MeetingQuery { HotelId = _hotelId, SectorId = _sectorId });
+    }
+
+    private Task FilterAsync(int? hotelId, int? sectorId)
+    {
+        (_hotelId, _sectorId) = (hotelId, sectorId);
+        return LoadAsync();
+    }
+
+    private async Task ExportAsync()
+    {
+        string[] headers = ["Hotel", "Conference room", "Start", "End", "Investor", "Investor mobile", "Presenter", "Presenter mobile", "Sector"];
+        var rows = _meetings!
+            .OrderBy(meeting => meeting.HotelName).ThenBy(meeting => meeting.RoomName).ThenBy(meeting => meeting.Time.Start)
+            .Select(meeting => (IReadOnlyList<string?>)
+            [
+                meeting.HotelName, meeting.RoomName, meeting.Time.Start.ToDisplayString(), meeting.Time.End.ToDisplayString(),
+                meeting.InvestorName, meeting.InvestorMobile, meeting.PresenterName, meeting.PresenterMobile, meeting.SectorName,
+            ]);
+        await Files.DownloadAsync("ems-meeting-report.csv", CsvDocument.Build(headers, rows));
+    }
+}

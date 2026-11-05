@@ -1,0 +1,260 @@
+@page "/hotels"
+@using Ems.Application.Hotels
+@inject IHotelService Hotels
+@inject IDialogService Dialogs
+@inject Feedback Feedback
+
+<PageHeader Title="Hotels & rooms" Eyebrow="Event setup" Subtitle="Venues, their conference rooms and the one-hour slots each room offers.">
+    <Actions>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.UploadFile" OnClick="ImportAsync">Import CSV</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Add" OnClick="CreateHotelAsync">New hotel</MudButton>
+    </Actions>
+</PageHeader>
+
+<LiveUpdates Areas="DataArea.Hotels | DataArea.Reservations" OnChanged="RefreshAsync" />
+
+@if (_hotels is null)
+{
+    <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="420px" Class="ems-skeleton" />
+}
+else if (_hotels.Count == 0)
+{
+    <MudPaper Elevation="0" Class="ems-card">
+        <EmptyState Icon="@Icons.Material.Rounded.Apartment" Title="No hotels yet"
+                    Text="Add the venues hosting the event, then give each conference room the hours it can host meetings. Hotel CSV files (the same format the SSIS package loads) can be imported in bulk.">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Add" OnClick="CreateHotelAsync">New hotel</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.UploadFile" OnClick="ImportAsync">Import CSV</MudButton>
+        </EmptyState>
+    </MudPaper>
+}
+else
+{
+    <MudGrid Spacing="3">
+        <MudItem xs="12" md="4">
+            <MudPaper Elevation="0" Class="ems-card pa-3">
+                <MudTextField @bind-Value="_search" Placeholder="Search by name or city" Variant="Variant.Outlined" Margin="Margin.Dense"
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Search" Immediate="true" Clearable="true" Class="mb-2" />
+                <nav class="ems-list" aria-label="Hotels">
+                    @foreach (var hotel in VisibleHotels)
+                    {
+                        <button type="button" class="@($"ems-list-item{(hotel.Id == _selected?.Id ? " is-selected" : string.Empty)}")"
+                                aria-current="@(hotel.Id == _selected?.Id ? "true" : null)" @onclick="() => SelectAsync(hotel.Id)">
+                            <span class="ems-list-item-title">@hotel.Name</span>
+                            <span class="ems-list-item-meta">@hotel.City · @Format.Plural(hotel.RoomCount, "room") · @Format.Plural(hotel.SlotCount, "slot")</span>
+                            <Meter Value="hotel.Occupancy" Label="@($"{hotel.Name} occupancy")" />
+                        </button>
+                    }
+                    @if (!VisibleHotels.Any())
+                    {
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary pa-3">No hotel matches "@_search".</MudText>
+                    }
+                </nav>
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" md="8">
+            @if (_selected is null)
+            {
+                <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="420px" Class="ems-skeleton" />
+            }
+            else
+            {
+                <MudPaper Elevation="0" Class="ems-card">
+                    <div class="ems-card-header">
+                        <div>
+                            <MudText Typo="Typo.h5" HtmlTag="h2">@_selected.Name</MudText>
+                            @if (_selected.StarRating is { } stars)
+                            {
+                                <MudRating ReadOnly="true" SelectedValue="stars" Size="Size.Small" Color="Color.Warning" aria-label="@($"{stars} stars")" />
+                            }
+                            <div class="ems-contact">
+                                <span><MudIcon Icon="@Icons.Material.Rounded.Place" Size="Size.Small" />@string.Join(", ", new[] { _selected.Address, _selected.City }.Where(part => part is not null))</span>
+                                @if (_selected.Phone is not null)
+                                {
+                                    <span><MudIcon Icon="@Icons.Material.Rounded.Call" Size="Size.Small" />@_selected.Phone</span>
+                                }
+                                @if (_selected.Email is not null)
+                                {
+                                    <span><MudIcon Icon="@Icons.Material.Rounded.Mail" Size="Size.Small" />@_selected.Email</span>
+                                }
+                            </div>
+                        </div>
+                        <div class="ems-card-actions">
+                            <MudTooltip Text="Edit hotel"><MudIconButton Icon="@Icons.Material.Rounded.Edit" OnClick="EditHotelAsync" aria-label="Edit hotel" /></MudTooltip>
+                            <MudTooltip Text="Delete hotel"><MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline" Color="Color.Error" OnClick="DeleteHotelAsync" aria-label="Delete hotel" /></MudTooltip>
+                        </div>
+                    </div>
+
+                    <div class="ems-section-head">
+                        <MudText Typo="Typo.subtitle1" HtmlTag="h3">Conference rooms</MudText>
+                        <div class="ems-slot-legend">
+                            <span><i class="is-free"></i>Free</span>
+                            <span><i class="is-occupied"></i>Occupied</span>
+                        </div>
+                        <MudButton Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Add" OnClick="AddRoomAsync">Add room</MudButton>
+                    </div>
+
+                    @if (_selected.Rooms.Count == 0)
+                    {
+                        <EmptyState Icon="@Icons.Material.Rounded.MeetingRoom" Title="No conference rooms yet" Text="Add a room, then the one-hour slots it can host.">
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="AddRoomAsync">Add room</MudButton>
+                        </EmptyState>
+                    }
+
+                    @foreach (var room in _selected.Rooms)
+                    {
+                        <section class="ems-room" aria-label="@room.Name">
+                            <div class="ems-room-head">
+                                <div class="ems-room-title">
+                                    <span class="ems-room-name">@room.Name</span>
+                                    <span class="ems-room-meta">@($"{room.Capacity} seats · {room.Slots.Count(slot => slot.IsOccupied)} of {Format.Plural(room.Slots.Count, "slot")} booked")</span>
+                                </div>
+                                <div class="ems-card-actions">
+                                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.MoreTime" OnClick="() => PlanSlotsAsync(room)">Add slots</MudButton>
+                                    <MudMenu Icon="@Icons.Material.Rounded.MoreVert" Size="Size.Small" aria-label="@($"{room.Name} actions")">
+                                        <MudMenuItem Icon="@Icons.Material.Rounded.Edit" OnClick="() => EditRoomAsync(room)">Edit room</MudMenuItem>
+                                        <MudMenuItem Icon="@Icons.Material.Rounded.DeleteOutline" IconColor="Color.Error" OnClick="() => DeleteRoomAsync(room)">Delete room</MudMenuItem>
+                                    </MudMenu>
+                                </div>
+                            </div>
+                            <div class="ems-slots">
+                                @if (room.Slots.Count == 0)
+                                {
+                                    <MudText Typo="Typo.body2" Class="mud-text-secondary">No slots yet: add the hours this room can host meetings.</MudText>
+                                }
+                                @foreach (var slot in room.Slots)
+                                {
+                                    if (slot.Booking is { } booking)
+                                    {
+                                        <MudTooltip Text="@($"Occupied: {booking.InvestorName} meets {booking.PresenterName} about {booking.SectorName}")" Arrow="true">
+                                            <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Icon="@Icons.Material.Rounded.Lock">@slot.Time.ToString()</MudChip>
+                                        </MudTooltip>
+                                    }
+                                    else
+                                    {
+                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.Schedule"
+                                                 OnClose="() => DeleteSlotAsync(slot)" CloseIcon="@Icons.Material.Rounded.Close">@slot.Time.ToString()</MudChip>
+                                    }
+                                }
+                            </div>
+                        </section>
+                    }
+                </MudPaper>
+            }
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    private IReadOnlyList<HotelSummary>? _hotels;
+    private HotelDetails? _selected;
+    private string _search = string.Empty;
+
+    private IEnumerable<HotelSummary> VisibleHotels =>
+        string.IsNullOrWhiteSpace(_search)
+            ? _hotels ?? []
+            : (_hotels ?? []).Where(hotel => Matches(hotel.Name) || Matches(hotel.City));
+
+    protected override Task OnInitializedAsync() => RefreshAsync();
+
+    private async Task RefreshAsync()
+    {
+        _hotels = await Hotels.ListAsync();
+        var selectedId = _hotels.Any(hotel => hotel.Id == _selected?.Id) ? _selected!.Id : _hotels.FirstOrDefault()?.Id;
+        _selected = selectedId is { } id ? await Hotels.GetAsync(id) : null;
+    }
+
+    private async Task SelectAsync(int hotelId) => _selected = await Hotels.GetAsync(hotelId);
+
+    private async Task CreateHotelAsync()
+    {
+        if (await Dialogs.OpenAsync<HotelEditorDialog>("New hotel") is int hotelId)
+        {
+            await RefreshAsync();
+            await SelectAsync(hotelId);
+        }
+    }
+
+    private async Task EditHotelAsync()
+    {
+        var parameters = new DialogParameters<HotelEditorDialog>
+        {
+            { dialog => dialog.HotelId, _selected!.Id },
+            { dialog => dialog.Initial, HotelInput.From(_selected) },
+        };
+        if (await Dialogs.OpenAsync<HotelEditorDialog>("Edit hotel", parameters) is not null)
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private async Task DeleteHotelAsync()
+    {
+        var hotel = _selected!;
+        if (await Dialogs.ConfirmAsync($"Delete {hotel.Name}?", "Its rooms, slots and cancelled-meeting history go with it. Hotels with confirmed meetings cannot be deleted.")
+            && Feedback.Report(await Hotels.DeleteAsync(hotel.Id), $"{hotel.Name} deleted"))
+        {
+            _selected = null;
+            await RefreshAsync();
+        }
+    }
+
+    private async Task ImportAsync()
+    {
+        var options = new DialogOptions { MaxWidth = MaxWidth.Large, FullWidth = true };
+        if (await Dialogs.OpenAsync<HotelImportDialog>("Import hotels from CSV", options: options) is not null)
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private async Task AddRoomAsync()
+    {
+        var parameters = new DialogParameters<RoomEditorDialog> { { dialog => dialog.HotelId, _selected!.Id } };
+        if (await Dialogs.OpenAsync<RoomEditorDialog>($"New room at {_selected.Name}", parameters) is not null)
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private async Task EditRoomAsync(RoomDetails room)
+    {
+        var parameters = new DialogParameters<RoomEditorDialog>
+        {
+            { dialog => dialog.RoomId, room.Id },
+            { dialog => dialog.Initial, new RoomInput { Name = room.Name, Capacity = room.Capacity } },
+        };
+        if (await Dialogs.OpenAsync<RoomEditorDialog>($"Edit {room.Name}", parameters) is not null)
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private async Task DeleteRoomAsync(RoomDetails room)
+    {
+        if (await Dialogs.ConfirmAsync($"Delete {room.Name}?", "Its slots go with it. Rooms with confirmed meetings cannot be deleted.")
+            && Feedback.Report(await Hotels.DeleteRoomAsync(room.Id), $"{room.Name} deleted"))
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private async Task PlanSlotsAsync(RoomDetails room)
+    {
+        var parameters = new DialogParameters<SlotPlannerDialog> { { dialog => dialog.Room, room } };
+        if (await Dialogs.OpenAsync<SlotPlannerDialog>($"Add slots to {room.Name}", parameters) is not null)
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private async Task DeleteSlotAsync(SlotDetails slot)
+    {
+        if (Feedback.Report(await Hotels.DeleteSlotAsync(slot.Id), $"Removed the {slot.Time} slot"))
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private bool Matches(string text) => text.Contains(_search, StringComparison.OrdinalIgnoreCase);
+}

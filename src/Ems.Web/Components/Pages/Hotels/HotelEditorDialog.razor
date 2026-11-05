@@ -1,0 +1,73 @@
+@using Ems.Application.Hotels
+@using FluentValidation
+@inject IHotelService Hotels
+@inject IValidator<HotelInput> Validator
+@inject Feedback Feedback
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form" Model="_input" Validation="@Validator.ForMudForm()" ValidationDelay="0">
+            <MudGrid Spacing="2">
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_input.Name" For="@(() => _input.Name)" Label="Hotel name" Variant="Variant.Outlined" AutoFocus="true" Immediate="true" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="_input.City" For="@(() => _input.City)" Label="City" Variant="Variant.Outlined" Immediate="true" />
+                </MudItem>
+                <MudItem xs="12" sm="6" Class="ems-rating-field">
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">Star rating</MudText>
+                    <MudRating SelectedValue="@(_input.StarRating ?? 0)" SelectedValueChanged="@(stars => _input.StarRating = stars == 0 ? null : stars)" Color="Color.Warning" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_input.Address" For="@(() => _input.Address)" Label="Address" Variant="Variant.Outlined" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="_input.Phone" For="@(() => _input.Phone)" Label="Phone" Variant="Variant.Outlined" InputType="InputType.Telephone" />
+                </MudItem>
+                <MudItem xs="12" sm="6">
+                    <MudTextField @bind-Value="_input.Email" For="@(() => _input.Email)" Label="Events email" Variant="Variant.Outlined" InputType="InputType.Email" />
+                </MudItem>
+            </MudGrid>
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Dialog.Cancel())">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="SaveAsync">@(HotelId is null ? "Create hotel" : "Save changes")</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private MudForm _form = null!;
+    private HotelInput _input = new();
+    private bool _saving;
+
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = null!;
+
+    /// <summary>The hotel being edited; <see langword="null"/> creates a new one.</summary>
+    [Parameter]
+    public int? HotelId { get; set; }
+
+    [Parameter]
+    public HotelInput? Initial { get; set; }
+
+    protected override void OnInitialized() => _input = Initial ?? new HotelInput();
+
+    private async Task SaveAsync()
+    {
+        await _form.ValidateAsync();
+        if (!_form.IsValid)
+        {
+            return;
+        }
+
+        _saving = true;
+        Result outcome = HotelId is { } id ? await Hotels.UpdateAsync(id, _input) : await Hotels.CreateAsync(_input);
+        _saving = false;
+
+        if (Feedback.Report(outcome, HotelId is null ? $"{_input.Name} created" : "Hotel updated"))
+        {
+            Dialog.Close(DialogResult.Ok(outcome is Result<int> created ? created.Value : HotelId!.Value));
+        }
+    }
+}

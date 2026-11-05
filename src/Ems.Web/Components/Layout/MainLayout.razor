@@ -1,0 +1,96 @@
+﻿@inherits LayoutComponentBase
+@using Ems.Web.Theming
+@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
+@using System.Security.Cryptography
+@inject ProtectedLocalStorage Storage
+
+<MudThemeProvider @ref="_themeProvider" Theme="EmsTheme.Instance" IsDarkMode="_isDarkMode" />
+
+@if (_ready)
+{
+    @* The providers live inside the theme scope so dialogs, popovers and snackbars get the EMS design tokens too. *@
+    <div class="@(_isDarkMode ? "ems ems-dark" : "ems ems-light")">
+        <MudPopoverProvider />
+        <MudDialogProvider FullWidth="true" MaxWidth="MaxWidth.Small" CloseButton="true" BackdropClick="false" />
+        <MudSnackbarProvider />
+
+        <MudLayout>
+            <MudAppBar Elevation="0" Class="ems-appbar">
+                <MudIconButton Icon="@Icons.Material.Rounded.Menu" Color="Color.Inherit" Edge="Edge.Start"
+                               OnClick="@(() => _drawerOpen = !_drawerOpen)" aria-label="Toggle navigation" />
+                <MudSpacer />
+                <MudButton Href="reservations/new" Variant="Variant.Filled" Color="Color.Primary" Class="mr-2 d-none d-sm-flex"
+                           StartIcon="@Icons.Material.Rounded.EventAvailable">Book a meeting</MudButton>
+                <MudTooltip Text="@(_isDarkMode ? "Switch to light mode" : "Switch to dark mode")">
+                    <MudIconButton Icon="@(_isDarkMode ? Icons.Material.Rounded.LightMode : Icons.Material.Rounded.DarkMode)"
+                                   Color="Color.Inherit" OnClick="ToggleDarkModeAsync" aria-label="Toggle dark mode" />
+                </MudTooltip>
+            </MudAppBar>
+
+            <MudDrawer @bind-Open="_drawerOpen" Elevation="0" Variant="DrawerVariant.Responsive" ClipMode="DrawerClipMode.Never" Class="ems-drawer">
+                <NavMenu />
+            </MudDrawer>
+
+            <MudMainContent Class="ems-main">
+                <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="ems-page">
+                    <ErrorBoundary @ref="_errorBoundary">
+                        <ChildContent>@Body</ChildContent>
+                        <ErrorContent>
+                            <MudAlert Severity="Severity.Error" Variant="Variant.Outlined" Class="mt-6">
+                                <MudText Typo="Typo.subtitle1">This page ran into a problem.</MudText>
+                                <MudText Typo="Typo.body2">The error has been logged. Try again, or pick another page from the menu.</MudText>
+                                <MudButton Variant="Variant.Text" Color="Color.Error" Class="mt-2" OnClick="@(() => _errorBoundary?.Recover())">Try again</MudButton>
+                            </MudAlert>
+                        </ErrorContent>
+                    </ErrorBoundary>
+                </MudContainer>
+            </MudMainContent>
+        </MudLayout>
+    </div>
+}
+
+@code {
+    private const string DarkModeKey = "ems.dark-mode";
+
+    private MudThemeProvider _themeProvider = null!;
+    private ErrorBoundary? _errorBoundary;
+    private bool _drawerOpen = true;
+    private bool _isDarkMode;
+    private bool _ready;
+
+    // A new page clears an error shown by the previous one.
+    protected override void OnParametersSet() => _errorBoundary?.Recover();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        // Resolve the theme before the layout first paints, so dark-mode users never see a light flash.
+        _isDarkMode = await StoredPreferenceAsync() ?? await _themeProvider.GetSystemDarkModeAsync();
+        _ready = true;
+        StateHasChanged();
+    }
+
+    private async Task ToggleDarkModeAsync()
+    {
+        _isDarkMode = !_isDarkMode;
+        await Storage.SetAsync(DarkModeKey, _isDarkMode);
+    }
+
+    private async Task<bool?> StoredPreferenceAsync()
+    {
+        try
+        {
+            var stored = await Storage.GetAsync<bool>(DarkModeKey);
+            return stored.Success ? stored.Value : null;
+        }
+        catch (CryptographicException)
+        {
+            // Written by another server key (for example after a redeploy); fall back to the OS preference.
+            return null;
+        }
+    }
+}

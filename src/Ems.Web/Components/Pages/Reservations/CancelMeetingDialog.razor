@@ -1,0 +1,49 @@
+@using Ems.Application.Reservations
+@using Ems.Domain.Reservations
+@inject IReservationService Reservations
+@inject Feedback Feedback
+
+<MudDialog>
+    <DialogContent>
+        <dl class="ems-summary-list">
+            <dt>Time</dt>
+            <dd>@Meeting.Time.ToString()</dd>
+            <dt>Meeting</dt>
+            <dd>@($"{Meeting.InvestorName} with {Meeting.PresenterName} ({Meeting.SectorName})")</dd>
+            <dt>Venue</dt>
+            <dd>@($"{Meeting.HotelName}, {Meeting.RoomName}")</dd>
+        </dl>
+        <MudTextField @bind-Value="_reason" Label="Reason (optional)" Variant="Variant.Outlined" Lines="2"
+                      MaxLength="Reservation.CancellationReasonMaxLength" Counter="Reservation.CancellationReasonMaxLength" AutoFocus="true" />
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-2">
+            The room slot, the investor and the presenter become free for this hour. The meeting stays in the history as cancelled.
+        </MudText>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Dialog.Cancel())">Keep meeting</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Error" Disabled="_saving" OnClick="CancelMeetingAsync">Cancel meeting</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private string? _reason;
+    private bool _saving;
+
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public MeetingSummary Meeting { get; set; } = null!;
+
+    private async Task CancelMeetingAsync()
+    {
+        _saving = true;
+        var outcome = await Reservations.CancelAsync(Meeting.Id, _reason);
+        _saving = false;
+
+        if (Feedback.Report(outcome, $"Cancelled {Meeting.InvestorName} with {Meeting.PresenterName}"))
+        {
+            Dialog.Close(DialogResult.Ok(true));
+        }
+    }
+}

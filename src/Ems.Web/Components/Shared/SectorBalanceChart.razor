@@ -1,0 +1,72 @@
+@using System.Globalization
+@using Ems.Application.Sectors
+
+@* Demand (investors) against supply (presenters) per sector, as ranked grouped bars with a table view. *@
+<div class="ems-viz">
+    <div class="ems-viz-toolbar">
+        <div class="ems-viz-legend">
+            <span><i class="ems-swatch is-investors"></i>Investors interested</span>
+            <span><i class="ems-swatch is-presenters"></i>Presenters offering</span>
+        </div>
+        <MudToggleGroup T="bool" @bind-Value="_showTable" Size="Size.Small" Outlined="true" Delimiters="true" Color="Color.Primary">
+            <MudToggleItem Value="false" Text="Chart" />
+            <MudToggleItem Value="true" Text="Table" />
+        </MudToggleGroup>
+    </div>
+
+    @if (_showTable)
+    {
+        <MudSimpleTable Dense="true" Hover="true" Elevation="0" Class="ems-numeric-table">
+            <thead>
+                <tr><th>Sector</th><th>Investors</th><th>Presenters</th><th>Meetings</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var sector in _ranked)
+                {
+                    <tr><td>@sector.Name</td><td>@sector.Investors</td><td>@sector.Presenters</td><td>@sector.Meetings</td></tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    }
+    else
+    {
+        <div class="ems-bars" role="list">
+            @foreach (var sector in _ranked)
+            {
+                <div class="ems-bars-row" role="listitem">
+                    <div class="ems-bars-label" title="@sector.Name">@sector.Name</div>
+                    <div class="ems-bars-pair">
+                        @Bar(sector.Investors, "is-investors", $"{sector.Name}: {Format.Plural(sector.Investors, "investor")} interested")
+                        @Bar(sector.Presenters, "is-presenters", $"{sector.Name}: {Format.Plural(sector.Presenters, "presenter")} offering")
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private IReadOnlyList<SectorUsage> _ranked = [];
+    private int _max = 1;
+    private bool _showTable;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<SectorUsage> Sectors { get; set; } = [];
+
+    protected override void OnParametersSet()
+    {
+        _ranked = [.. Sectors.OrderByDescending(sector => sector.Investors + sector.Presenters).ThenBy(sector => sector.Name)];
+        _max = Math.Max(1, Sectors.Count == 0 ? 1 : Sectors.Max(sector => Math.Max(sector.Investors, sector.Presenters)));
+    }
+
+    private RenderFragment Bar(int value, string series, string tooltip) =>
+        @<MudTooltip Text="@tooltip" Placement="Placement.Top" Arrow="true" RootClass="ems-bar-hit">
+            <div class="ems-bar-line">
+                <span class="@($"ems-bar {series}")" style="@Width(value)"></span>
+                <span class="ems-bar-value">@value</span>
+            </div>
+        </MudTooltip>;
+
+    private string Width(int value) =>
+        string.Create(CultureInfo.InvariantCulture, $"width: {(value == 0 ? 0 : Math.Max(2, value * 100.0 / _max)):0.##}%");
+}

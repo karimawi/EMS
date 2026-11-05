@@ -1,0 +1,88 @@
+@using System.Globalization
+
+@* A day at a glance: availability windows as light bars, booked meetings as solid ones, one lane per sector. *@
+<div class="@($"ems-timeline{(Compact ? " is-compact" : string.Empty)}")">
+    @if (!Compact)
+    {
+        <div class="ems-timeline-axis" aria-hidden="true">
+            @foreach (var hour in _ticks)
+            {
+                <span style="@Left(new TimeOnly(hour % 24, 0), hour)">@HourLabel(hour)</span>
+            }
+        </div>
+    }
+    @foreach (var lane in Lanes)
+    {
+        <div class="ems-timeline-lane">
+            @if (!Compact)
+            {
+                <div class="ems-timeline-label" title="@lane.Label">@lane.Label</div>
+            }
+            <div class="ems-timeline-track" role="img" aria-label="@Describe(lane)">
+                @foreach (var window in lane.Windows)
+                {
+                    <span class="ems-timeline-window" style="@Position(window)" title="@($"{lane.Label}: available {window}")"></span>
+                }
+                @foreach (var meeting in lane.Meetings)
+                {
+                    <span class="ems-timeline-meeting" style="@Position(meeting)" title="@($"Meeting {meeting}")"></span>
+                }
+            </div>
+        </div>
+    }
+    @if (!Compact && Lanes.Any(lane => lane.Meetings.Count > 0))
+    {
+        <div class="ems-timeline-legend">
+            <span><i class="ems-timeline-window"></i>Available</span>
+            <span><i class="ems-timeline-meeting"></i>Booked meeting</span>
+        </div>
+    }
+</div>
+
+@code {
+    private const int EarliestDefaultHour = 8;
+    private const int LatestDefaultHour = 18;
+
+    private int _firstHour = EarliestDefaultHour;
+    private int _lastHour = LatestDefaultHour;
+    private int[] _ticks = [];
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Lane> Lanes { get; set; } = [];
+
+    /// <summary>A slim, label-free variant for table cells.</summary>
+    [Parameter]
+    public bool Compact { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        var ranges = Lanes.SelectMany(lane => lane.Windows.Concat(lane.Meetings)).ToList();
+        _firstHour = Math.Min(EarliestDefaultHour, ranges.Count == 0 ? EarliestDefaultHour : ranges.Min(range => range.Start.Hour));
+        _lastHour = Math.Max(LatestDefaultHour, ranges.Count == 0 ? LatestDefaultHour : ranges.Max(EndHour));
+
+        var step = _lastHour - _firstHour > 12 ? 3 : 2;
+        _ticks = [.. Enumerable.Range(_firstHour, _lastHour - _firstHour + 1).Where(hour => (hour - _firstHour) % step == 0)];
+    }
+
+    private static int EndHour(TimeRange range) => range.End.Minute > 0 ? range.End.Hour + 1 : range.End.Hour;
+
+    private double Offset(TimeOnly time) => (time.ToTimeSpan().TotalHours - _firstHour) / (_lastHour - _firstHour) * 100;
+
+    private string Position(TimeRange range)
+    {
+        var left = Offset(range.Start);
+        var width = Offset(range.End) - left;
+        return string.Create(CultureInfo.InvariantCulture, $"left: {left:0.##}%; width: {width:0.##}%");
+    }
+
+    private string Left(TimeOnly time, int hour) =>
+        string.Create(CultureInfo.InvariantCulture, $"left: {(hour == 24 ? 100 : Offset(time)):0.##}%");
+
+    private static string HourLabel(int hour) => new TimeOnly(hour % 24, 0).ToString("h tt", CultureInfo.InvariantCulture);
+
+    private static string Describe(Lane lane) =>
+        $"{lane.Label}: available {string.Join(", ", lane.Windows)}" +
+        (lane.Meetings.Count > 0 ? $"; meetings {string.Join(", ", lane.Meetings)}" : string.Empty);
+
+    public sealed record Lane(string Label, IReadOnlyList<TimeRange> Windows, IReadOnlyList<TimeRange> Meetings);
+}

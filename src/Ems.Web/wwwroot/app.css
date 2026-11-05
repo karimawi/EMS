@@ -1,0 +1,679 @@
+/* =========================================================================
+   EMS design layer on top of MudBlazor.
+   1. Fonts & tokens   2. Shell   3. Page furniture   4. Cards & states
+   5. Data marks       6. Hotels  7. People          8. Booking
+   9. Schedule & board 10. Report 11. Import         12. Print & small screens
+   ========================================================================= */
+
+/* 1. Fonts & tokens ------------------------------------------------------- */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("fonts/inter-latin-wght-normal.woff2") format("woff2");
+}
+
+/* Data colors follow one validated palette (CVD-safe, >= 3:1 on both surfaces):
+   series 1 = blue (investors), series 2 = orange (presenters); meters and
+   timelines use the blue ramp, light steps receding toward the surface. */
+.ems-light {
+  --ems-viz-investors: #2a78d6;
+  --ems-viz-presenters: #eb6834;
+  --ems-meter-fill: #2a78d6;
+  --ems-meter-track: #cde2fb;
+  --ems-window: #b7d3f6;
+  --ems-meeting: #256abf;
+  --ems-surface-raised: #ffffff;
+  --ems-surface-sunken: #f7f8fb;
+  --ems-border: #e4e6ef;
+  --ems-shadow: 0 1px 2px rgba(16, 18, 27, 0.04), 0 4px 16px rgba(16, 18, 27, 0.04);
+  --ems-highlight: #ecfdf3;
+  --ems-highlight-text: #166534;
+}
+
+.ems-dark {
+  --ems-viz-investors: #3987e5;
+  --ems-viz-presenters: #d95926;
+  --ems-meter-fill: #3987e5;
+  --ems-meter-track: #0d366b;
+  --ems-window: #104281;
+  --ems-meeting: #6da7ec;
+  --ems-surface-raised: #161925;
+  --ems-surface-sunken: #11141e;
+  --ems-border: #262a3a;
+  --ems-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --ems-highlight: #0f2a1c;
+  --ems-highlight-text: #86efac;
+}
+
+html, body {
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-feature-settings: "cv11", "ss01";
+  -webkit-font-smoothing: antialiased;
+}
+
+code {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.85em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--mud-palette-action-default-hover);
+}
+
+/* The splash covers circuit start-up and disappears as soon as the layout renders. */
+.app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 3000;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 14px;
+  background: #f4f5f9;
+  color: #5a6075;
+  font: 500 14px "Inter", system-ui, sans-serif;
+}
+
+.app-splash img { animation: ems-breathe 1.6s ease-in-out infinite; }
+
+@media (prefers-color-scheme: dark) {
+  .app-splash { background: #0d0f16; color: #9aa0b6; }
+}
+
+body:has(.mud-layout) .app-splash { display: none; }
+
+@keyframes ems-breathe {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(0.92); opacity: 0.7; }
+}
+
+/* 2. Shell ----------------------------------------------------------------- */
+
+.ems-appbar {
+  backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid var(--ems-border);
+}
+
+.ems-drawer { border-right: none !important; }
+
+.ems-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 20px 14px;
+}
+
+.ems-brand-name { color: #ffffff; font-weight: 750; font-size: 1.05rem; letter-spacing: 0.02em; }
+.ems-brand-tagline { color: #8a8fa6; font-size: 0.75rem; }
+
+.ems-nav { padding: 4px 12px 24px; }
+
+.ems-nav-section {
+  margin: 18px 12px 6px;
+  color: #6b7089;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+
+.ems-nav .mud-nav-link {
+  border-radius: 8px;
+  margin: 1px 0;
+  padding: 8px 12px;
+  font-weight: 500;
+}
+
+.ems-nav .mud-nav-link:hover { background: rgba(255, 255, 255, 0.06); }
+
+.ems-nav .mud-nav-link.active {
+  background: rgba(129, 140, 248, 0.16);
+  color: #ffffff;
+}
+
+.ems-nav .mud-nav-link.active .mud-nav-link-icon { color: #a5b4fc; }
+
+.ems-page { padding-top: 28px; padding-bottom: 48px; }
+
+/* 3. Page furniture -------------------------------------------------------- */
+
+.ems-page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.ems-page-header .mud-typography-body1 { max-width: 760px; }
+
+.ems-eyebrow { color: var(--mud-palette-primary); display: block; line-height: 1.6; }
+
+.ems-page-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.ems-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 20px 0 10px;
+}
+
+.ems-section-label {
+  margin: 18px 0 8px;
+  color: var(--mud-palette-text-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.ems-field-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.ems-strong { font-weight: 600; }
+.ems-nowrap { white-space: nowrap; }
+
+/* 4. Cards & states -------------------------------------------------------- */
+
+.ems-card {
+  background: var(--ems-surface-raised);
+  border: 1px solid var(--ems-border);
+  border-radius: 14px !important;
+  box-shadow: var(--ems-shadow);
+  padding: 20px;
+}
+
+.ems-fill { height: 100%; }
+
+.ems-card-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.ems-card-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+
+.ems-skeleton { border-radius: 14px; }
+
+.ems-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 32px 16px;
+}
+
+.ems-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 6px;
+  border-radius: 14px;
+  color: var(--mud-palette-primary);
+  background: rgba(var(--mud-palette-primary-rgb), 0.1);
+}
+
+.ems-empty-text { max-width: 520px; }
+.ems-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+
+.ems-callout { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.ems-callout-text { flex: 1 1 380px; min-width: 0; }
+
+.ems-stack { display: flex; flex-direction: column; gap: 12px; }
+.ems-callout-icon { color: var(--mud-palette-primary); font-size: 2rem !important; }
+
+/* Status text always carries an icon next to the label, never color alone. */
+.ems-outcome {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--mud-palette-text-secondary);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.ems-outcome.is-ready .mud-icon-root { color: var(--mud-palette-success); }
+.ems-outcome.is-invalid .mud-icon-root { color: var(--mud-palette-error); }
+.ems-outcome.is-warning .mud-icon-root { color: var(--mud-palette-warning); }
+
+.ems-count { font-weight: 650; font-variant-numeric: tabular-nums; }
+
+/* 5. Data marks: stat tiles, meters, bars, timelines ------------------------ */
+
+.ems-stat { display: flex; flex-direction: column; gap: 6px; height: 100%; }
+.ems-stat-head { display: flex; align-items: center; justify-content: space-between; }
+.ems-stat-label { color: var(--mud-palette-text-secondary); font-weight: 550; font-size: 0.82rem; }
+
+.ems-stat-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  color: var(--mud-palette-primary);
+  background: rgba(var(--mud-palette-primary-rgb), 0.1);
+}
+
+.ems-stat-value { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; }
+.ems-stat-caption { color: var(--mud-palette-text-secondary); font-size: 0.8rem; }
+
+.ems-meter {
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--ems-meter-track);
+}
+
+.ems-meter-fill {
+  display: block;
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--ems-meter-fill);
+  transition: width 0.4s ease;
+}
+
+.ems-bar-hit { display: block !important; width: 100%; }
+
+.ems-viz-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ems-viz-legend { display: flex; flex-wrap: wrap; gap: 16px; color: var(--mud-palette-text-secondary); font-size: 0.82rem; }
+.ems-viz-legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+.ems-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.ems-swatch.is-investors, .ems-bar.is-investors { background: var(--ems-viz-investors); }
+.ems-swatch.is-presenters, .ems-bar.is-presenters { background: var(--ems-viz-presenters); }
+
+.ems-bars { display: flex; flex-direction: column; gap: 12px; }
+
+.ems-bars-row {
+  display: grid;
+  grid-template-columns: minmax(90px, 140px) 1fr;
+  align-items: center;
+  gap: 12px;
+}
+
+.ems-bars-label { font-size: 0.85rem; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Two bars per sector, separated by a 2px surface gap. */
+.ems-bars-pair { display: flex; flex-direction: column; gap: 2px; }
+.ems-bar-line { display: flex; align-items: center; gap: 8px; height: 12px; }
+.ems-bar { display: block; height: 10px; border-radius: 0 4px 4px 0; transition: width 0.4s ease; }
+.ems-bar-value { color: var(--mud-palette-text-secondary); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+
+.ems-numeric-table td:not(:first-child), .ems-numeric-table th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+
+.ems-occupancy { display: flex; flex-direction: column; gap: 16px; }
+.ems-occupancy-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 0.86rem; }
+.ems-occupancy-name { font-weight: 600; }
+.ems-occupancy-figure { color: var(--mud-palette-text-secondary); font-variant-numeric: tabular-nums; }
+
+.ems-timeline { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.ems-timeline.is-compact { margin: 0; min-width: 140px; }
+
+.ems-timeline-axis {
+  position: relative;
+  height: 16px;
+  margin-left: 112px;
+  color: var(--mud-palette-text-secondary);
+  font-size: 0.7rem;
+}
+
+.ems-timeline-axis span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+.ems-timeline-lane { display: grid; grid-template-columns: 100px 1fr; align-items: center; gap: 12px; }
+.is-compact .ems-timeline-lane { grid-template-columns: 1fr; }
+
+.ems-timeline-label { font-size: 0.8rem; color: var(--mud-palette-text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.ems-timeline-track {
+  position: relative;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--ems-surface-sunken);
+  border: 1px solid var(--ems-border);
+}
+
+.is-compact .ems-timeline-track { height: 8px; }
+
+.ems-timeline-window, .ems-timeline-meeting { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.ems-timeline-window { background: var(--ems-window); }
+.ems-timeline-meeting { background: var(--ems-meeting); box-shadow: 0 0 0 1px var(--ems-surface-raised); }
+
+.ems-timeline-legend { display: flex; gap: 16px; margin-left: 112px; color: var(--mud-palette-text-secondary); font-size: 0.75rem; }
+.ems-timeline-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ems-timeline-legend i { position: static; display: inline-block; width: 18px; height: 8px; }
+
+/* 6. Hotels ------------------------------------------------------------------ */
+
+.ems-list { display: flex; flex-direction: column; gap: 4px; max-height: 70vh; overflow: auto; }
+
+.ems-list-item {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.ems-list-item:hover { background: var(--mud-palette-action-default-hover); }
+.ems-list-item.is-selected { border-color: rgba(var(--mud-palette-primary-rgb), 0.5); background: rgba(var(--mud-palette-primary-rgb), 0.07); }
+.ems-list-item:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+.ems-list-item-title { font-weight: 600; }
+.ems-list-item-meta { color: var(--mud-palette-text-secondary); font-size: 0.8rem; }
+
+.ems-contact { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 6px; color: var(--mud-palette-text-secondary); font-size: 0.85rem; }
+.ems-contact span { display: inline-flex; align-items: center; gap: 6px; }
+
+.ems-room {
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  border: 1px solid var(--ems-border);
+  border-radius: 12px;
+  background: var(--ems-surface-sunken);
+}
+
+.ems-room-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.ems-room-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
+.ems-room-name { font-weight: 650; }
+.ems-room-meta { color: var(--mud-palette-text-secondary); font-size: 0.8rem; }
+
+.ems-slots { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 10px; }
+.ems-slots .is-skipped { text-decoration: line-through; opacity: 0.6; }
+
+.ems-slot-legend { display: flex; gap: 14px; margin-left: auto; color: var(--mud-palette-text-secondary); font-size: 0.78rem; }
+.ems-slot-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ems-slot-legend i { width: 14px; height: 10px; border-radius: 3px; display: inline-block; }
+.ems-slot-legend .is-free { border: 1.5px solid var(--mud-palette-lines-inputs); }
+.ems-slot-legend .is-occupied { background: var(--mud-palette-primary); }
+
+.ems-rating-field { display: flex; flex-direction: column; justify-content: center; gap: 2px; }
+
+/* 7. People ------------------------------------------------------------------ */
+
+.ems-grid-card { overflow: hidden; }
+.ems-grid .mud-table-toolbar { height: auto; padding: 14px 16px; }
+.ems-grid-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; width: 100%; }
+.ems-grid-search { max-width: 340px; }
+.ems-grid-filter { max-width: 220px; }
+.ems-actions-cell { white-space: nowrap; text-align: right; }
+.ems-col-day { min-width: 160px; }
+
+.ems-person { display: flex; align-items: center; gap: 10px; }
+.ems-person-name { font-weight: 600; }
+.ems-person-meta { color: var(--mud-palette-text-secondary); font-size: 0.78rem; }
+
+.ems-windows { display: flex; flex-wrap: wrap; gap: 4px; }
+
+.ems-window-tag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--ems-surface-sunken);
+  border: 1px solid var(--ems-border);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+
+.ems-window-tag strong { font-weight: 650; margin-right: 4px; }
+
+.ems-availability { margin-top: 8px; }
+
+.ems-availability-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.4fr) minmax(130px, 1fr) minmax(130px, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.ems-agenda { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.ems-agenda.is-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); column-gap: 32px; }
+.ems-agenda li { display: grid; grid-template-columns: 84px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--ems-border); }
+.ems-agenda-time { font-weight: 650; font-variant-numeric: tabular-nums; }
+.ems-agenda-title { font-weight: 600; }
+.ems-agenda-with { color: var(--mud-palette-text-secondary); font-weight: 400; }
+.ems-agenda-meta { color: var(--mud-palette-text-secondary); font-size: 0.8rem; }
+.ems-agenda-timeline { margin-top: 16px; }
+
+.ems-attention { margin-bottom: 16px; }
+.ems-attention-title { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; font-weight: 600; font-size: 0.86rem; }
+.ems-attention-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* 8. Booking ----------------------------------------------------------------- */
+
+.ems-steps { display: flex; flex-direction: column; gap: 14px; }
+.ems-step.is-disabled { opacity: 0.6; }
+.ems-step-head { display: flex; align-items: flex-start; gap: 14px; }
+.ems-step-body { margin-top: 16px; }
+
+.ems-step-number {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--mud-palette-primary);
+  background: rgba(var(--mud-palette-primary-rgb), 0.12);
+}
+
+.ems-step.is-done .ems-step-number { color: var(--mud-palette-primary-text); background: var(--mud-palette-primary); }
+
+.ems-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.ems-options.is-wide { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+
+.ems-option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--ems-border);
+  border-radius: 12px;
+  background: var(--ems-surface-raised);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.ems-option:hover { border-color: rgba(var(--mud-palette-primary-rgb), 0.55); transform: translateY(-1px); }
+.ems-option:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+
+.ems-option.is-selected {
+  border-color: var(--mud-palette-primary);
+  box-shadow: 0 0 0 3px rgba(var(--mud-palette-primary-rgb), 0.18);
+  background: rgba(var(--mud-palette-primary-rgb), 0.06);
+}
+
+.ems-option-title { font-weight: 650; }
+.ems-option-meta { color: var(--mud-palette-text-secondary); font-size: 0.8rem; }
+
+.ems-option-badge {
+  margin-top: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--ems-surface-sunken);
+  color: var(--mud-palette-text-secondary);
+}
+
+.ems-option-badge.is-highlight { background: var(--ems-highlight); color: var(--ems-highlight-text); }
+
+.ems-autocomplete-item { display: flex; flex-direction: column; }
+.ems-autocomplete-item span:last-child { font-size: 0.78rem; }
+
+.ems-summary { position: sticky; top: 88px; }
+
+.ems-summary-list { display: grid; grid-template-columns: auto 1fr; gap: 10px 16px; margin: 16px 0; }
+.ems-summary-list dt { color: var(--mud-palette-text-secondary); font-size: 0.82rem; }
+.ems-summary-list dd { margin: 0; font-weight: 600; text-align: right; }
+
+.ems-steps-list { margin: 12px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 10px; color: var(--mud-palette-text-secondary); }
+.ems-steps-list strong { color: var(--mud-palette-text-primary); }
+
+.ems-how { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: how; }
+.ems-how li { counter-increment: how; padding: 14px 16px; border-radius: 12px; background: var(--ems-surface-sunken); border: 1px solid var(--ems-border); color: var(--mud-palette-text-secondary); font-size: 0.84rem; }
+.ems-how li::before { content: counter(how); display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; font-weight: 700; font-size: 0.75rem; color: var(--mud-palette-primary); background: rgba(var(--mud-palette-primary-rgb), 0.12); }
+.ems-how strong { color: var(--mud-palette-text-primary); }
+
+/* 9. Schedule & room board ---------------------------------------------------- */
+
+.ems-tabs .mud-tabs-tabbar { background: transparent; margin-bottom: 16px; border-bottom: 1px solid var(--ems-border); }
+.ems-tabs .mud-tab { text-transform: none; font-weight: 600; letter-spacing: 0; }
+
+.ems-board-scroll { overflow-x: auto; padding-bottom: 4px; }
+.ems-board { position: relative; display: flex; flex-direction: column; gap: 8px; }
+.ems-board-row { display: grid; grid-template-columns: 140px 1fr; align-items: center; gap: 12px; }
+.ems-board-row.is-axis .ems-board-track { background: none; border: none; height: 18px; }
+.ems-board-label { font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.ems-board-track {
+  position: relative;
+  height: 40px;
+  border-radius: 8px;
+  background: var(--ems-surface-sunken);
+  border: 1px solid var(--ems-border);
+}
+
+.ems-board-tick { position: absolute; top: 0; transform: translateX(-50%); color: var(--mud-palette-text-secondary); font-size: 0.72rem; white-space: nowrap; }
+
+.ems-board-slot-root { position: absolute !important; top: 4px; bottom: 4px; padding: 0 1px; }
+
+.ems-board-slot {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: 1.5px dashed var(--mud-palette-lines-inputs);
+  color: var(--mud-palette-text-secondary);
+  font-size: 0.75rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ems-board-slot.is-booked { border: none; background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); }
+
+/* 10. Report ------------------------------------------------------------------ */
+
+.ems-report-filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 8px; }
+.ems-report-filters .mud-select { max-width: 260px; }
+
+.ems-report { padding: 28px; }
+
+.ems-report-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 16px;
+  margin-bottom: 8px;
+  border-bottom: 2px solid var(--mud-palette-primary);
+}
+
+.ems-report-title { font-size: 1.4rem; font-weight: 750; letter-spacing: -0.01em; }
+.ems-report-sub { color: var(--mud-palette-text-secondary); }
+.ems-report-stats { display: flex; flex-wrap: wrap; gap: 16px; color: var(--mud-palette-text-secondary); font-size: 0.85rem; }
+.ems-report-stats strong { color: var(--mud-palette-text-primary); font-variant-numeric: tabular-nums; }
+
+.ems-report-group h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 0 4px; font-size: 1.05rem; }
+.ems-report-group h3 span { color: var(--mud-palette-text-secondary); font-size: 0.8rem; font-weight: 500; }
+.ems-report-group h4 { margin: 12px 0 6px; color: var(--mud-palette-text-secondary); font-size: 0.85rem; font-weight: 650; }
+
+/* Fixed column widths keep every room's table aligned with the others. */
+.ems-report-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.85rem; }
+.ems-report-table th:nth-child(1) { width: 18%; }
+.ems-report-table th:nth-child(2), .ems-report-table th:nth-child(4) { width: 21%; }
+.ems-report-table th:nth-child(3), .ems-report-table th:nth-child(5) { width: 15%; }
+.ems-report-table th:nth-child(6) { width: 10%; }
+.ems-report-table th { text-align: left; padding: 8px 10px; color: var(--mud-palette-text-secondary); font-weight: 600; border-bottom: 1px solid var(--ems-border); }
+.ems-report-table td { padding: 8px 10px; border-bottom: 1px solid var(--ems-border); }
+.ems-report-table tbody tr:nth-child(even) { background: var(--ems-surface-sunken); }
+
+.ems-report-foot { margin-top: 24px; color: var(--mud-palette-text-secondary); font-size: 0.75rem; text-align: right; }
+
+.ems-ssrs-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.ems-ssrs-frame { width: 100%; height: 78vh; border: 1px solid var(--ems-border); border-radius: 14px; background: #ffffff; }
+
+/* 11. Import ------------------------------------------------------------------ */
+
+.ems-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 16px;
+  border: 2px dashed var(--mud-palette-lines-inputs);
+  border-radius: 14px;
+  background: var(--ems-surface-sunken);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.ems-dropzone:hover, .ems-dropzone.is-dragging { border-color: var(--mud-palette-primary); background: rgba(var(--mud-palette-primary-rgb), 0.06); }
+
+.ems-import-summary { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 8px; }
+.ems-import-table { max-height: 46vh; overflow: auto; }
+
+/* 12. Print & small screens ---------------------------------------------------- */
+
+@media print {
+  .mud-appbar, .mud-drawer, .ems-page-actions, .ems-report-filters, .mud-tabs-tabbar, .mud-snackbar-provider, .app-splash { display: none !important; }
+  .mud-main-content { padding: 0 !important; margin: 0 !important; }
+  .mud-layout, body { background: #ffffff !important; color: #000000 !important; }
+  .ems-card { border: none !important; box-shadow: none !important; padding: 0 !important; }
+  .ems-report-group { break-inside: avoid-page; }
+  .ems-report-table tbody tr:nth-child(even) { background: #f3f4f6 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+
+@media (max-width: 960px) {
+  .ems-summary { position: static; }
+}
+
+@media (max-width: 600px) {
+  .ems-page { padding-top: 16px; }
+  .ems-card { padding: 16px; }
+  .ems-availability-row { grid-template-columns: 1fr 1fr; }
+  .ems-availability-row > :first-child { grid-column: 1 / -1; }
+  .ems-timeline-lane { grid-template-columns: 72px 1fr; }
+  .ems-timeline-axis, .ems-timeline-legend { margin-left: 84px; }
+  .ems-bars-row { grid-template-columns: 90px 1fr; }
+  .ems-agenda li { grid-template-columns: 72px 1fr; }
+}

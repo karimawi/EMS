@@ -1,0 +1,188 @@
+@typeparam TParticipant where TParticipant : Ems.Domain.Participants.Participant
+@using Ems.Application.Participants
+@using Ems.Application.Sectors
+@inject IParticipantService<TParticipant> Participants
+@inject ISectorService SectorService
+@inject IDialogService Dialogs
+@inject Feedback Feedback
+
+<PageHeader Title="@Role.Plural" Eyebrow="Event setup" Subtitle="@Role.Description">
+    <Actions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Add" OnClick="CreateAsync">@($"New {Role.Singular.ToLowerInvariant()}")</MudButton>
+    </Actions>
+</PageHeader>
+
+<LiveUpdates Areas="DataArea.Participants | DataArea.Reservations | DataArea.Sectors" OnChanged="RefreshAsync" />
+
+@if (_participants is null)
+{
+    <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="420px" Class="ems-skeleton" />
+}
+else if (_participants.Count == 0)
+{
+    <MudPaper Elevation="0" Class="ems-card">
+        <EmptyState Icon="@Role.Icon" Title="@($"No {Role.Plural.ToLowerInvariant()} yet")"
+                    Text="Register each one with the sectors they want to meet about and the hours that suit them for each sector.">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Add" OnClick="CreateAsync">@($"New {Role.Singular.ToLowerInvariant()}")</MudButton>
+        </EmptyState>
+    </MudPaper>
+}
+else
+{
+    <MudPaper Elevation="0" Class="ems-card pa-0 ems-grid-card">
+        <MudDataGrid T="ParticipantSummary" Items="VisibleParticipants" Hover="true" Elevation="0" SortMode="SortMode.Single" RowsPerPage="25" Class="ems-grid">
+            <ToolBarContent>
+                <div class="ems-grid-toolbar">
+                    <MudTextField @bind-Value="_search" Placeholder="Search name, mobile or email" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Search" Immediate="true" Clearable="true" Class="ems-grid-search" />
+                    <MudSelect T="int" MultiSelection="true" @bind-SelectedValues="_sectorFilter" Label="Sectors" Variant="Variant.Outlined"
+                               Margin="Margin.Dense" Clearable="true" Class="ems-grid-filter" MultiSelectionTextFunc="SectorFilterText">
+                        @foreach (var sector in _sectors)
+                        {
+                            <MudSelectItem T="int" Value="sector.Id">@sector.Name</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <MudSwitch T="bool" @bind-Value="_onlyWithoutMeetings" Color="Color.Primary" Label="Without meetings only" />
+                </div>
+            </ToolBarContent>
+            <Columns>
+                <PropertyColumn Property="participant => participant.Name" Title="Name">
+                    <CellTemplate>
+                        <div class="ems-person">
+                            <MudAvatar Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">@Initials(context.Item.Name)</MudAvatar>
+                            <div>
+                                <div class="ems-person-name">@context.Item.Name</div>
+                                <div class="ems-person-meta">@(context.Item.Email ?? "No email on file")</div>
+                            </div>
+                        </div>
+                    </CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="participant => participant.Mobile" Title="Mobile" Sortable="false" />
+                <TemplateColumn T="ParticipantSummary" Title="Sectors and hours" Sortable="false">
+                    <CellTemplate>
+                        <div class="ems-windows">
+                            @foreach (var window in context.Item.Availability)
+                            {
+                                <span class="ems-window-tag"><strong>@window.SectorName</strong> @window.Time.ToString()</span>
+                            }
+                        </div>
+                    </CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn T="ParticipantSummary" Title="Day" Sortable="false" HeaderClass="ems-col-day" CellClass="ems-col-day">
+                    <CellTemplate>
+                        <DayTimeline Compact="true" Lanes="@([new DayTimeline.Lane(context.Item.Name, [.. context.Item.Availability.Select(window => window.Time)], [])])" />
+                    </CellTemplate>
+                </TemplateColumn>
+                <PropertyColumn Property="participant => participant.MeetingCount" Title="Meetings">
+                    <CellTemplate>
+                        @if (context.Item.MeetingCount == 0)
+                        {
+                            <span class="ems-outcome is-warning"><MudIcon Icon="@Icons.Material.Rounded.ErrorOutline" Size="Size.Small" />None yet</span>
+                        }
+                        else
+                        {
+                            <span class="ems-count">@context.Item.MeetingCount</span>
+                        }
+                    </CellTemplate>
+                </PropertyColumn>
+                <TemplateColumn T="ParticipantSummary" Sortable="false" CellClass="ems-actions-cell">
+                    <CellTemplate>
+                        <MudTooltip Text="Agenda"><MudIconButton Icon="@Icons.Material.Rounded.EventNote" Size="Size.Small" OnClick="() => ShowAgendaAsync(context.Item)" aria-label="@($"{context.Item.Name} agenda")" /></MudTooltip>
+                        <MudTooltip Text="Edit"><MudIconButton Icon="@Icons.Material.Rounded.Edit" Size="Size.Small" OnClick="() => EditAsync(context.Item)" aria-label="@($"Edit {context.Item.Name}")" /></MudTooltip>
+                        <MudTooltip Text="Delete"><MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteAsync(context.Item)" aria-label="@($"Delete {context.Item.Name}")" /></MudTooltip>
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+            <NoRecordsContent>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary pa-4">@($"No {Role.Plural.ToLowerInvariant()} match these filters.")</MudText>
+            </NoRecordsContent>
+            <PagerContent>
+                <MudDataGridPager T="ParticipantSummary" PageSizeOptions="@([10, 25, 50, 100])" />
+            </PagerContent>
+        </MudDataGrid>
+    </MudPaper>
+}
+
+@code {
+    private IReadOnlyList<ParticipantSummary>? _participants;
+    private IReadOnlyList<SectorSummary> _sectors = [];
+    private IReadOnlyCollection<int> _sectorFilter = [];
+    private string _search = string.Empty;
+    private bool _onlyWithoutMeetings;
+
+    [Parameter, EditorRequired]
+    public ParticipantRole Role { get; set; } = null!;
+
+    private IEnumerable<ParticipantSummary> VisibleParticipants =>
+        (_participants ?? [])
+            .Where(participant => string.IsNullOrWhiteSpace(_search)
+                || participant.Name.Contains(_search, StringComparison.OrdinalIgnoreCase)
+                || participant.Mobile.Contains(_search, StringComparison.OrdinalIgnoreCase)
+                || (participant.Email?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false))
+            .Where(participant => _sectorFilter.Count == 0 || participant.Availability.Any(window => _sectorFilter.Contains(window.SectorId)))
+            .Where(participant => !_onlyWithoutMeetings || participant.MeetingCount == 0);
+
+    protected override Task OnInitializedAsync() => RefreshAsync();
+
+    private async Task RefreshAsync()
+    {
+        _sectors = await SectorService.ListAsync();
+        _participants = await Participants.ListAsync();
+    }
+
+    private async Task CreateAsync()
+    {
+        if (await OpenEditorAsync($"New {Role.Singular.ToLowerInvariant()}", participantId: null) is not null)
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private async Task EditAsync(ParticipantSummary participant)
+    {
+        if (await OpenEditorAsync($"Edit {participant.Name}", participant.Id) is not null)
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private Task<object?> OpenEditorAsync(string title, int? participantId)
+    {
+        var parameters = new DialogParameters<ParticipantEditorDialog<TParticipant>>
+        {
+            { dialog => dialog.ParticipantId, participantId },
+            { dialog => dialog.Role, Role },
+            { dialog => dialog.Sectors, _sectors },
+        };
+        return Dialogs.OpenAsync<ParticipantEditorDialog<TParticipant>>(title, parameters, new DialogOptions { MaxWidth = MaxWidth.Medium });
+    }
+
+    private async Task ShowAgendaAsync(ParticipantSummary participant)
+    {
+        var parameters = new DialogParameters<AgendaDialog>
+        {
+            { dialog => dialog.Participant, participant },
+            { dialog => dialog.Role, Role },
+        };
+        await Dialogs.OpenAsync<AgendaDialog>($"{participant.Name}'s agenda", parameters, new DialogOptions { MaxWidth = MaxWidth.Medium });
+    }
+
+    private async Task DeleteAsync(ParticipantSummary participant)
+    {
+        if (await Dialogs.ConfirmAsync($"Delete {participant.Name}?", "Their availability and cancelled-meeting history are removed too. Anyone with confirmed meetings must have them cancelled first.")
+            && Feedback.Report(await Participants.DeleteAsync(participant.Id), $"{participant.Name} deleted"))
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private string SectorFilterText(IReadOnlyList<string> selected) => selected.Count switch
+    {
+        0 => "All sectors",
+        1 => _sectors.FirstOrDefault(sector => sector.Id.ToString(System.Globalization.CultureInfo.InvariantCulture) == selected[0])?.Name ?? "1 sector",
+        _ => Format.Plural(selected.Count, "sector"),
+    };
+
+    private static string Initials(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(word => char.ToUpperInvariant(word[0])));
+}

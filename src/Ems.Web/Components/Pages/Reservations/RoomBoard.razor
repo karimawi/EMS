@@ -1,0 +1,97 @@
+@using System.Globalization
+@using Ems.Application.Hotels
+
+@* Every room's day on one shared time axis: free slots outlined, booked ones filled with who is meeting. *@
+@if (!_hotels.Any())
+{
+    <MudPaper Elevation="0" Class="ems-card">
+        <EmptyState Icon="@Icons.Material.Rounded.ViewTimeline" Title="No room slots yet" Text="Add conference rooms and their slots on the Hotels page.">
+            <MudButton Href="hotels" Variant="Variant.Outlined" Color="Color.Primary">Go to hotels</MudButton>
+        </EmptyState>
+    </MudPaper>
+}
+
+@foreach (var hotel in _hotels)
+{
+    <MudPaper Elevation="0" Class="ems-card mb-3">
+        <div class="ems-card-header">
+            <div>
+                <MudText Typo="Typo.h6" HtmlTag="h3">@hotel.Name</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">@hotel.City</MudText>
+            </div>
+            <div class="ems-slot-legend">
+                <span><i class="is-free"></i>Free</span>
+                <span><i class="is-occupied"></i>Booked</span>
+            </div>
+        </div>
+        <div class="ems-board-scroll">
+            <div class="ems-board" style="@BoardWidth">
+                <div class="ems-board-row is-axis" aria-hidden="true">
+                    <div class="ems-board-label"></div>
+                    <div class="ems-board-track">
+                        @for (var hour = _firstHour; hour <= _lastHour; hour++)
+                        {
+                            <span class="ems-board-tick" style="@Left(hour)">@HourLabel(hour)</span>
+                        }
+                    </div>
+                </div>
+                @foreach (var room in hotel.Rooms.Where(room => room.Slots.Count > 0))
+                {
+                    <div class="ems-board-row">
+                        <div class="ems-board-label" title="@room.Name">@room.Name</div>
+                        <div class="ems-board-track">
+                            @foreach (var slot in room.Slots)
+                            {
+                                <MudTooltip Text="@Describe(room, slot)" Arrow="true" RootClass="ems-board-slot-root" RootStyle="@Position(slot.Time)">
+                                    @if (slot.Booking is { } booking)
+                                    {
+                                        <div class="ems-board-slot is-booked"><strong>@booking.InvestorName</strong> · @booking.PresenterName</div>
+                                    }
+                                    else
+                                    {
+                                        <div class="ems-board-slot">@slot.Time.Start.ToDisplayString()</div>
+                                    }
+                                </MudTooltip>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </MudPaper>
+}
+
+@code {
+    private const int PixelsPerHour = 84;
+
+    private IReadOnlyList<HotelDetails> _hotels = [];
+    private int _firstHour;
+    private int _lastHour;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<HotelDetails> Hotels { get; set; } = [];
+
+    private string BoardWidth => string.Create(CultureInfo.InvariantCulture, $"min-width: {(_lastHour - _firstHour) * PixelsPerHour + 160}px");
+
+    protected override void OnParametersSet()
+    {
+        _hotels = [.. Hotels.Where(hotel => hotel.Rooms.Any(room => room.Slots.Count > 0))];
+        var slots = _hotels.SelectMany(hotel => hotel.Rooms).SelectMany(room => room.Slots).Select(slot => slot.Time).ToList();
+        _firstHour = slots.Count == 0 ? 8 : slots.Min(time => time.Start.Hour);
+        _lastHour = slots.Count == 0 ? 18 : slots.Max(time => time.End.Minute > 0 ? time.End.Hour + 1 : time.End.Hour);
+    }
+
+    private double Offset(TimeOnly time) => (time.ToTimeSpan().TotalHours - _firstHour) / Math.Max(1, _lastHour - _firstHour) * 100;
+
+    private string Left(int hour) =>
+        string.Create(CultureInfo.InvariantCulture, $"left: {(hour - _firstHour) * 100.0 / Math.Max(1, _lastHour - _firstHour):0.##}%");
+
+    private string Position(TimeRange time) =>
+        string.Create(CultureInfo.InvariantCulture, $"left: {Offset(time.Start):0.##}%; width: {Offset(time.End) - Offset(time.Start):0.##}%");
+
+    private static string HourLabel(int hour) => new TimeOnly(hour % 24, 0).ToString("h tt", CultureInfo.InvariantCulture);
+
+    private static string Describe(RoomDetails room, SlotDetails slot) => slot.Booking is { } booking
+        ? $"{room.Name}, {slot.Time}: {booking.InvestorName} meets {booking.PresenterName} ({booking.SectorName})"
+        : $"{room.Name}, {slot.Time}: free";
+}

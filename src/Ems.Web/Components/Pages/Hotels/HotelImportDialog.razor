@@ -1,0 +1,146 @@
+@using Ems.Application.Hotels
+@inject IHotelImportService Import
+@inject Feedback Feedback
+
+<MudDialog>
+    <DialogContent>
+        <MudText Typo="Typo.body2" Class="mud-text-secondary mb-3">
+            One hotel per line under the header <code>Name,City,Address,Phone,Email,StarRating</code>: the same files the SSIS
+            package loads. Hotels that already exist are skipped, so importing a file twice is safe.
+            <MudLink Href="samples/hotels.csv" Target="_blank" Typo="Typo.body2">Download a sample file.</MudLink>
+        </MudText>
+
+        <MudFileUpload T="IReadOnlyList<IBrowserFile>" FilesChanged="PreviewAsync" Accept=".csv,text/csv" MaximumFileCount="MaxFiles"
+                       DragAndDrop="true" @bind-Dragging="_dragging" Disabled="_busy">
+            <CustomContent>
+                <div class="@($"ems-dropzone{(_dragging ? " is-dragging" : string.Empty)}")" @onclick="context.OpenFilePickerAsync">
+                    <MudIcon Icon="@Icons.Material.Rounded.UploadFile" Size="Size.Large" Color="Color.Primary" />
+                    <MudText Typo="Typo.subtitle1">Drop hotel CSV files here, or click to browse</MudText>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">@($"Up to {MaxFiles} files of {MaxFileSizeKb} KB each")</MudText>
+                </div>
+            </CustomContent>
+        </MudFileUpload>
+
+        @if (_busy)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-3" />
+        }
+
+        @if (_preview is not null)
+        {
+            @foreach (var error in _preview.FileErrors)
+            {
+                <MudAlert Severity="Severity.Error" Dense="true" Class="mt-3">@error</MudAlert>
+            }
+
+            <div class="ems-import-summary">
+                <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.CheckCircle">@($"{Count(ImportRowStatus.Ready)} ready")</MudChip>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.ContentCopy">@($"{Count(ImportRowStatus.Duplicate)} already exist")</MudChip>
+                <MudChip T="string" Size="Size.Small" Color="Color.Error" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.ErrorOutline">@($"{Count(ImportRowStatus.Invalid)} invalid")</MudChip>
+            </div>
+
+            @if (_preview.Rows.Count > 0)
+            {
+                <MudSimpleTable Dense="true" Hover="true" Elevation="0" Class="ems-import-table">
+                    <thead>
+                        <tr><th>File</th><th>Line</th><th>Hotel</th><th>City</th><th>Stars</th><th>Outcome</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in _preview.Rows)
+                        {
+                            <tr>
+                                <td>@row.FileName</td>
+                                <td>@row.LineNumber</td>
+                                <td>@row.Hotel.Name</td>
+                                <td>@row.Hotel.City</td>
+                                <td>@(row.Hotel.StarRating?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "–")</td>
+                                <td>@Outcome(row)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Dialog.Cancel())">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_busy || Count(ImportRowStatus.Ready) == 0)" OnClick="ImportAsync">
+            @($"Import {Format.Plural(Count(ImportRowStatus.Ready), "hotel")}")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const int MaxFiles = 20;
+    private const int MaxFileSizeKb = 1024;
+
+    private HotelImportPreview? _preview;
+    private bool _busy;
+    private bool _dragging;
+
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = null!;
+
+    private async Task PreviewAsync(IReadOnlyList<IBrowserFile>? files)
+    {
+        if (files is not { Count: > 0 })
+        {
+            return;
+        }
+
+        _busy = true;
+        var buffered = new List<ImportFile>();
+        try
+        {
+            foreach (var file in files)
+            {
+                // Buffer each upload: the browser stream only supports asynchronous reads, and files are small.
+                var content = new MemoryStream();
+                await using (var upload = file.OpenReadStream(MaxFileSizeKb * 1024L))
+                {
+                    await upload.CopyToAsync(content);
+                }
+
+                content.Position = 0;
+                buffered.Add(new ImportFile(file.Name, content));
+            }
+
+            _preview = await Import.PreviewAsync(buffered);
+        }
+        catch (IOException)
+        {
+            Feedback.Warning($"Each file must be smaller than {MaxFileSizeKb} KB.");
+        }
+        finally
+        {
+            foreach (var file in buffered)
+            {
+                await file.Content.DisposeAsync();
+            }
+
+            _busy = false;
+        }
+    }
+
+    private async Task ImportAsync()
+    {
+        _busy = true;
+        var outcome = await Import.ImportAsync([.. _preview!.ReadyHotels]);
+        _busy = false;
+
+        if (Feedback.Report(outcome))
+        {
+            Feedback.Success($"Imported {Format.Plural(outcome.Value, "hotel")}");
+            Dialog.Close(DialogResult.Ok(outcome.Value));
+        }
+    }
+
+    private int Count(ImportRowStatus status) => _preview?.Rows.Count(row => row.Status == status) ?? 0;
+
+    private static RenderFragment Outcome(HotelImportRow row) => row.Status switch
+    {
+        ImportRowStatus.Ready => @<span class="ems-outcome is-ready"><MudIcon Icon="@Icons.Material.Rounded.CheckCircle" Size="Size.Small" />Ready</span>,
+        ImportRowStatus.Duplicate => @<span class="ems-outcome" title="@row.Problem"><MudIcon Icon="@Icons.Material.Rounded.ContentCopy" Size="Size.Small" />Exists</span>,
+        _ => @<span class="ems-outcome is-invalid"><MudIcon Icon="@Icons.Material.Rounded.ErrorOutline" Size="Size.Small" />@row.Problem</span>,
+    };
+}

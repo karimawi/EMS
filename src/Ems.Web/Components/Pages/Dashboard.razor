@@ -1,0 +1,192 @@
+@page "/"
+@using Ems.Application.Dashboard
+@inject IDashboardService DashboardService
+
+<PageHeader Title="Event overview" Eyebrow="Dashboard" Subtitle="Capacity, demand and the gaps still to close, live.">
+    <Actions>
+        <MudButton Href="reservations/auto" Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AutoAwesome">Auto-schedule</MudButton>
+        <MudButton Href="reservations/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.EventAvailable">Book a meeting</MudButton>
+    </Actions>
+</PageHeader>
+
+<LiveUpdates Areas="DataArea.All" OnChanged="LoadAsync" />
+
+@if (_snapshot is null)
+{
+    <MudGrid Spacing="3">
+        @for (var tile = 0; tile < 4; tile++)
+        {
+            <MudItem xs="12" sm="6" lg="3"><MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="128px" Class="ems-skeleton" /></MudItem>
+        }
+        <MudItem xs="12" lg="7"><MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="320px" Class="ems-skeleton" /></MudItem>
+        <MudItem xs="12" lg="5"><MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="320px" Class="ems-skeleton" /></MudItem>
+    </MudGrid>
+}
+else if (IsEmpty)
+{
+    <MudPaper Elevation="0" Class="ems-card">
+        <EmptyState Icon="@Icons.Material.Rounded.Celebration" Title="Welcome to EMS"
+                    Text="Set up the event in three steps: add the hotels and their conference-room slots, register investors and presenters with the sectors and hours they want to meet, then book meetings or let the auto-scheduler do it.">
+            <MudButton Href="hotels" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Apartment">Add a hotel</MudButton>
+            <MudButton Href="investors" Variant="Variant.Outlined" Color="Color.Primary">Register investors</MudButton>
+            <MudButton Href="presenters" Variant="Variant.Outlined" Color="Color.Primary">Register presenters</MudButton>
+        </EmptyState>
+    </MudPaper>
+}
+else
+{
+    var confirmed = _snapshot.ConfirmedMeetings.ToList();
+
+    <MudGrid Spacing="3">
+        <MudItem xs="12" sm="6" lg="3">
+            <StatTile Label="Confirmed meetings" Value="@confirmed.Count.ToString(Culture)" Icon="@Icons.Material.Rounded.Handshake"
+                      Caption="@($"{_snapshot.CancelledCount} cancelled")" />
+        </MudItem>
+        <MudItem xs="12" sm="6" lg="3">
+            <StatTile Label="Room occupancy" Value="@Format.Percent(_snapshot.Occupancy)" Icon="@Icons.Material.Rounded.MeetingRoom"
+                      Meter="_snapshot.Occupancy" Caption="@($"{_snapshot.BookedSlotCount} of {_snapshot.SlotCount} slots across {_snapshot.RoomCount} rooms")" />
+        </MudItem>
+        <MudItem xs="12" sm="6" lg="3">
+            <StatTile Label="Investors" Value="@_snapshot.InvestorCount.ToString(Culture)" Icon="@Icons.Material.Rounded.AccountBalance"
+                      Caption="@WithoutMeetings(_snapshot.InvestorsWithoutMeetings.Count)" />
+        </MudItem>
+        <MudItem xs="12" sm="6" lg="3">
+            <StatTile Label="Presenters" Value="@_snapshot.PresenterCount.ToString(Culture)" Icon="@Icons.Material.Rounded.RocketLaunch"
+                      Caption="@WithoutMeetings(_snapshot.PresentersWithoutMeetings.Count)" />
+        </MudItem>
+
+        @if (_snapshot.SchedulableMeetings > 0)
+        {
+            <MudItem xs="12">
+                <MudPaper Elevation="0" Class="ems-card ems-callout">
+                    <MudIcon Icon="@Icons.Material.Rounded.AutoAwesome" Class="ems-callout-icon" />
+                    <div class="ems-callout-text">
+                        <MudText Typo="Typo.subtitle1">@($"{_snapshot.SchedulableMeetings} more meeting{(_snapshot.SchedulableMeetings == 1 ? " fits" : "s fit")} the current rooms and availability")</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">The auto-scheduler pairs investors and presenters hour by hour with a maximum matching, favouring whoever has the fewest meetings. You review the proposal before anything is booked.</MudText>
+                    </div>
+                    <MudButton Href="reservations/auto" Variant="Variant.Filled" Color="Color.Primary">Review proposal</MudButton>
+                </MudPaper>
+            </MudItem>
+        }
+
+        <MudItem xs="12" lg="7">
+            <MudPaper Elevation="0" Class="ems-card ems-fill">
+                <div class="ems-card-header">
+                    <div>
+                        <MudText Typo="Typo.h6">Sector demand and supply</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">Where investors outnumber presenters, recruit more companies.</MudText>
+                    </div>
+                </div>
+                @if (_snapshot.Sectors.Count == 0)
+                {
+                    <EmptyState Icon="@Icons.Material.Rounded.Category" Title="No sector interest yet" Text="Register investors and presenters to see demand and supply." />
+                }
+                else
+                {
+                    <SectorBalanceChart Sectors="_snapshot.Sectors" />
+                }
+            </MudPaper>
+        </MudItem>
+
+        <MudItem xs="12" lg="5">
+            <div class="ems-stack">
+                <MudPaper Elevation="0" Class="ems-card">
+                    <div class="ems-card-header">
+                        <div>
+                            <MudText Typo="Typo.h6">Hotel occupancy</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">Booked slots against each hotel's capacity.</MudText>
+                        </div>
+                        <MudButton Href="hotels" Variant="Variant.Text" Color="Color.Primary" Size="Size.Small">Manage</MudButton>
+                    </div>
+                    <div class="ems-occupancy">
+                        @foreach (var hotel in _snapshot.Hotels.OrderByDescending(hotel => hotel.Occupancy).ThenBy(hotel => hotel.Name))
+                        {
+                            <div class="ems-occupancy-row">
+                                <div class="ems-occupancy-head">
+                                    <span class="ems-occupancy-name">@hotel.Name</span>
+                                    <span class="ems-occupancy-figure">@($"{hotel.BookedSlotCount} / {Format.Plural(hotel.SlotCount, "slot")}")</span>
+                                </div>
+                                <MudTooltip Text="@($"{hotel.Name}: {Format.Percent(hotel.Occupancy)} of {Format.Plural(hotel.SlotCount, "slot")} booked")" Placement="Placement.Top" Arrow="true" RootClass="ems-bar-hit">
+                                    <Meter Value="hotel.Occupancy" Label="@($"{hotel.Name} occupancy")" />
+                                </MudTooltip>
+                            </div>
+                        }
+                    </div>
+                </MudPaper>
+
+                <MudPaper Elevation="0" Class="ems-card">
+                    <div class="ems-card-header">
+                        <div>
+                            <MudText Typo="Typo.h6">Needs attention</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">Participants who would leave without a single meeting.</MudText>
+                        </div>
+                    </div>
+                    @if (_snapshot.InvestorsWithoutMeetings.Count + _snapshot.PresentersWithoutMeetings.Count == 0)
+                    {
+                        <EmptyState Icon="@Icons.Material.Rounded.TaskAlt" Title="Everyone has a meeting" />
+                    }
+                    else
+                    {
+                        <AttentionList Title="Investors" Icon="@Icons.Material.Rounded.AccountBalance" People="_snapshot.InvestorsWithoutMeetings"
+                                       LinkFor="@(investor => $"reservations/new?investor={investor.Id}")" />
+                        <AttentionList Title="Presenters" Icon="@Icons.Material.Rounded.RocketLaunch" People="_snapshot.PresentersWithoutMeetings"
+                                       LinkFor="@(_ => "presenters")" />
+                    }
+                </MudPaper>
+            </div>
+        </MudItem>
+
+        <MudItem xs="12">
+            <MudPaper Elevation="0" Class="ems-card">
+                <div class="ems-card-header">
+                    <div>
+                        <MudText Typo="Typo.h6">Up next</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">The first confirmed meetings of the day.</MudText>
+                    </div>
+                    <MudButton Href="reservations" Variant="Variant.Text" Color="Color.Primary" Size="Size.Small">Full schedule</MudButton>
+                </div>
+                @if (confirmed.Count == 0)
+                {
+                    <EmptyState Icon="@Icons.Material.Rounded.EventBusy" Title="No meetings booked yet">
+                        <MudButton Href="reservations/new" Variant="Variant.Outlined" Color="Color.Primary">Book the first meeting</MudButton>
+                    </EmptyState>
+                }
+                else
+                {
+                    <ul class="ems-agenda is-columns">
+                        @foreach (var meeting in confirmed.Take(UpNextCount))
+                        {
+                            <li>
+                                <span class="ems-agenda-time">@meeting.Time.Start.ToDisplayString()</span>
+                                <div>
+                                    <div class="ems-agenda-title">@meeting.InvestorName <span class="ems-agenda-with">meets</span> @meeting.PresenterName</div>
+                                    <div class="ems-agenda-meta">@meeting.SectorName · @meeting.HotelName, @meeting.RoomName</div>
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+}
+
+@code {
+    private const int UpNextCount = 6;
+    private static readonly System.Globalization.CultureInfo Culture = System.Globalization.CultureInfo.InvariantCulture;
+
+    private DashboardSnapshot? _snapshot;
+
+    private bool IsEmpty => _snapshot is { Hotels.Count: 0, InvestorCount: 0, PresenterCount: 0 };
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync() => _snapshot = await DashboardService.GetAsync();
+
+    private static string WithoutMeetings(int count) => count switch
+    {
+        0 => "Everyone has a meeting",
+        1 => "1 still without a meeting",
+        _ => $"{count} still without a meeting",
+    };
+}

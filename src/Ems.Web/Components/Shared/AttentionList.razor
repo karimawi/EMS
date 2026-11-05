@@ -1,0 +1,32 @@
+@using Ems.Application.Dashboard
+
+@if (People.Count > 0)
+{
+    <div class="ems-attention">
+        <div class="ems-attention-title">
+            <MudIcon Icon="@Icons.Material.Rounded.ErrorOutline" Size="Size.Small" Color="Color.Warning" />
+            <span>@($"{Title} without meetings ({People.Count})")</span>
+        </div>
+        <div class="ems-attention-chips">
+            @foreach (var person in People)
+            {
+                <MudChip T="string" Href="@LinkFor(person)" Variant="Variant.Outlined" Size="Size.Small" Icon="@Icon">@person.Name</MudChip>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Icon { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ParticipantReference> People { get; set; } = [];
+
+    /// <summary>Where a chip leads: the place to fix the gap for that person.</summary>
+    [Parameter, EditorRequired]
+    public Func<ParticipantReference, string> LinkFor { get; set; } = _ => string.Empty;
+}

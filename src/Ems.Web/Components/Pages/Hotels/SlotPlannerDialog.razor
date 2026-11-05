@@ -1,0 +1,170 @@
+@using Ems.Application.Hotels
+@using Ems.Domain.Common
+@inject IHotelService Hotels
+@inject Feedback Feedback
+
+@{
+    // Derived from the inputs on every render, so the preview always matches what will be saved.
+    var plan = BuildPlan();
+}
+
+<MudDialog>
+    <DialogContent>
+        <MudToggleGroup T="bool" @bind-Value="_rangeMode" Size="Size.Small" Outlined="true" Delimiters="true" Color="Color.Primary" Class="mb-4">
+            <MudToggleItem Value="true" Text="Hourly range" />
+            <MudToggleItem Value="false" Text="Individual slots" />
+        </MudToggleGroup>
+
+        @if (_rangeMode)
+        {
+            <div class="ems-field-row">
+                <TimeField Label="From" @bind-Value="_from" Placeholder="1:00 PM" />
+                <TimeField Label="To" @bind-Value="_to" Placeholder="4:00 PM" />
+            </div>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">Back-to-back one-hour slots: 1 PM to 4 PM gives 1–2, 2–3 and 3–4 PM.</MudText>
+        }
+        else
+        {
+            <div class="ems-field-row">
+                <TimeField Label="Start time" @bind-Value="_single" Placeholder="1:00 PM" HelperText="Each slot lasts one hour." />
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Add" Disabled="_single is null" OnClick="AddSingle">Add</MudButton>
+            </div>
+        }
+
+        @if (plan.Error is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">@plan.Error</MudAlert>
+        }
+
+        <div class="ems-section-label">To add</div>
+        <div class="ems-slots">
+            @if (plan.Candidates.Count == 0)
+            {
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">Choose times above to preview the new slots.</MudText>
+            }
+            @foreach (var candidate in plan.Candidates)
+            {
+                if (candidate.Overlaps)
+                {
+                    <MudTooltip Text="Overlaps another slot in this room, so it will be skipped" Arrow="true">
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.Block" Class="is-skipped">@candidate.Time.ToString()</MudChip>
+                    </MudTooltip>
+                }
+                else if (_rangeMode)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Icon="@Icons.Material.Rounded.Schedule">@candidate.Time.ToString()</MudChip>
+                }
+                else
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Icon="@Icons.Material.Rounded.Schedule"
+                             OnClose="() => RemoveSingle(candidate.Time.Start)">@candidate.Time.ToString()</MudChip>
+                }
+            }
+        </div>
+
+        @if (Room.Slots.Count > 0)
+        {
+            <div class="ems-section-label">Already in @Room.Name</div>
+            <div class="ems-slots">
+                @foreach (var slot in Room.Slots)
+                {
+                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@(slot.IsOccupied ? Icons.Material.Rounded.Lock : Icons.Material.Rounded.Schedule)">@slot.Time.ToString()</MudChip>
+                }
+            </div>
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Dialog.Cancel())">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_saving || plan.Accepted.Count == 0)" OnClick="SaveAsync">
+            @($"Add {Format.Plural(plan.Accepted.Count, "slot")}")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private readonly SortedSet<TimeOnly> _picked = [];
+    private bool _rangeMode = true;
+    private TimeOnly? _from;
+    private TimeOnly? _to;
+    private TimeOnly? _single;
+    private bool _saving;
+
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public RoomDetails Room { get; set; } = null!;
+
+    private void AddSingle()
+    {
+        if (_single is { } start)
+        {
+            _picked.Add(start);
+            _single = null;
+        }
+    }
+
+    private void RemoveSingle(TimeOnly start) => _picked.Remove(start);
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        var outcome = await Hotels.AddSlotsAsync(Room.Id, [.. BuildPlan().Accepted.Select(time => time.Start)]);
+        _saving = false;
+
+        if (Feedback.Report(outcome))
+        {
+            Feedback.Success($"Added {Format.Plural(outcome.Value.Added, "slot")} to {Room.Name}");
+            Dialog.Close(DialogResult.Ok(outcome.Value.Added));
+        }
+    }
+
+    /// <summary>
+    /// The slots the current input describes, in the order the server processes them: a slot that overlaps an
+    /// existing one, or one accepted before it, is skipped.
+    /// </summary>
+    private Plan BuildPlan()
+    {
+        try
+        {
+            var requested = _rangeMode ? RangeSlots() : _picked.Select(start => TimeRange.StartingAt(start, MeetingPolicy.Duration));
+            var accepted = new List<TimeRange>();
+            var candidates = new List<Candidate>();
+            foreach (var time in requested)
+            {
+                var overlaps = Room.Slots.Any(slot => slot.Time.Overlaps(time)) || accepted.Any(other => other.Overlaps(time));
+                candidates.Add(new Candidate(time, overlaps));
+                if (!overlaps)
+                {
+                    accepted.Add(time);
+                }
+            }
+
+            return new Plan(candidates, accepted, null);
+        }
+        catch (DomainException exception)
+        {
+            return Plan.Empty with { Error = exception.Message };
+        }
+    }
+
+    private IEnumerable<TimeRange> RangeSlots()
+    {
+        if (_from is not { } from || _to is not { } to)
+        {
+            return [];
+        }
+
+        var range = new TimeRange(from, to);
+        return range.Duration < MeetingPolicy.Duration
+            ? throw new DomainException("The range is shorter than one meeting (one hour).")
+            : range.Split(MeetingPolicy.Duration).ToList();
+    }
+
+    private sealed record Candidate(TimeRange Time, bool Overlaps);
+
+    private sealed record Plan(IReadOnlyList<Candidate> Candidates, IReadOnlyList<TimeRange> Accepted, string? Error)
+    {
+        public static readonly Plan Empty = new([], [], null);
+    }
+}

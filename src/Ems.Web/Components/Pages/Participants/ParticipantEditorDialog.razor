@@ -1,0 +1,128 @@
+@typeparam TParticipant where TParticipant : Ems.Domain.Participants.Participant
+@using Ems.Application.Participants
+@using Ems.Application.Sectors
+@using FluentValidation
+@inject IParticipantService<TParticipant> Participants
+@inject IValidator<ParticipantInput> Validator
+@inject Feedback Feedback
+
+<MudDialog>
+    <DialogContent>
+        @if (_input is null)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else
+        {
+            <MudForm @ref="_form" Model="_input" Validation="@Validator.ForMudForm()" ValidationDelay="0">
+                <MudGrid Spacing="2">
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="_input.Name" For="@(() => _input.Name)" Label="@($"{Role.Singular} name")"
+                                      Variant="Variant.Outlined" AutoFocus="true" Immediate="true" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_input.Mobile" For="@(() => _input.Mobile)" Label="Mobile" Variant="Variant.Outlined"
+                                      InputType="InputType.Telephone" Placeholder="+20 100 123 4567" />
+                    </MudItem>
+                    <MudItem xs="12" sm="6">
+                        <MudTextField @bind-Value="_input.Email" For="@(() => _input.Email)" Label="Email (optional)" Variant="Variant.Outlined"
+                                      InputType="InputType.Email" />
+                    </MudItem>
+                </MudGrid>
+            </MudForm>
+
+            <AvailabilityEditor Rows="_input.Availability" Sectors="Sectors" Errors="_errors" OnChanged="RevalidateAsync" />
+
+            @if (PreviewLanes is { Count: > 0 } lanes)
+            {
+                <div class="ems-section-label">Day preview</div>
+                <DayTimeline Lanes="lanes" />
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Dialog.Cancel())">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_saving || _input is null)" OnClick="SaveAsync">
+            @(ParticipantId is null ? $"Register {Role.Singular.ToLowerInvariant()}" : "Save changes")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private MudForm _form = null!;
+    private ParticipantInput? _input;
+    private ILookup<string, string>? _errors;
+    private bool _submitted;
+    private bool _saving;
+
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = null!;
+
+    /// <summary>The participant being edited; <see langword="null"/> registers a new one.</summary>
+    [Parameter]
+    public int? ParticipantId { get; set; }
+
+    [Parameter, EditorRequired]
+    public ParticipantRole Role { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<SectorSummary> Sectors { get; set; } = [];
+
+    /// <summary>The complete rows of the form, drawn per sector so the user sees the day they are describing.</summary>
+    private IReadOnlyList<DayTimeline.Lane> PreviewLanes =>
+    [
+        .. (_input?.Availability ?? [])
+            .Where(row => row is { SectorId: not null, Start: not null, End: not null } && row.End > row.Start)
+            .GroupBy(row => Sectors.FirstOrDefault(sector => sector.Id == row.SectorId)?.Name ?? "Sector")
+            .Select(sector => new DayTimeline.Lane(sector.Key, [.. sector.Select(row => new TimeRange(row.Start!.Value, row.End!.Value))], [])),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (ParticipantId is not { } participantId)
+        {
+            _input = new ParticipantInput();
+            _input.Availability.Add(new AvailabilityInput());
+            return;
+        }
+
+        _input = await Participants.GetForEditAsync(participantId);
+        if (_input is null)
+        {
+            Feedback.Warning($"This {Role.Singular.ToLowerInvariant()} no longer exists.");
+            Dialog.Cancel();
+        }
+    }
+
+    // Before the first save attempt the rows stay quiet; afterwards every edit re-checks them.
+    private async Task RevalidateAsync()
+    {
+        if (_submitted && _input is not null)
+        {
+            _errors = (await Validator.ValidateAsync(_input)).ByProperty();
+        }
+    }
+
+    private async Task SaveAsync()
+    {
+        _submitted = true;
+        await _form.ValidateAsync();
+        var validation = await Validator.ValidateAsync(_input!);
+        _errors = validation.ByProperty();
+        if (!_form.IsValid || !validation.IsValid)
+        {
+            return;
+        }
+
+        _saving = true;
+        Result outcome = ParticipantId is { } participantId
+            ? await Participants.UpdateAsync(participantId, _input!)
+            : await Participants.CreateAsync(_input!);
+        _saving = false;
+
+        if (Feedback.Report(outcome, ParticipantId is null ? $"{_input!.Name} registered" : $"{_input!.Name} updated"))
+        {
+            Dialog.Close(DialogResult.Ok(true));
+        }
+    }
+}

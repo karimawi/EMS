@@ -1,0 +1,144 @@
+@page "/reservations"
+@using Ems.Application.Hotels
+@using Ems.Application.Reservations
+@using Ems.Domain.Reservations
+@inject IReservationService Reservations
+@inject IHotelService Hotels
+@inject IDialogService Dialogs
+@inject BrowserFiles Files
+
+<PageHeader Title="Schedule" Eyebrow="Scheduling" Subtitle="Every meeting by time and venue. Cancelling frees the room and both participants for that hour.">
+    <Actions>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Download" Disabled="@(!VisibleMeetings.Any())" OnClick="ExportAsync">Export CSV</MudButton>
+        <MudButton Href="reservations/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.EventAvailable">Book a meeting</MudButton>
+    </Actions>
+</PageHeader>
+
+<LiveUpdates Areas="DataArea.Reservations | DataArea.Hotels | DataArea.Participants" OnChanged="RefreshAsync" />
+
+<MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" KeepPanelsAlive="true" Class="ems-tabs">
+    <MudTabPanel Text="Meetings" Icon="@Icons.Material.Rounded.ViewList" BadgeData="@ConfirmedCount" BadgeColor="Color.Primary">
+        @if (_meetings is null)
+        {
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="360px" Class="ems-skeleton" />
+        }
+        else
+        {
+            <MudPaper Elevation="0" Class="ems-card pa-0 ems-grid-card">
+                <MudDataGrid T="MeetingSummary" Items="VisibleMeetings" Hover="true" Elevation="0" SortMode="SortMode.Single" RowsPerPage="25" Class="ems-grid">
+                    <ToolBarContent>
+                        <div class="ems-grid-toolbar">
+                            <MudTextField @bind-Value="_search" Placeholder="Search people, sectors or venues" Variant="Variant.Outlined" Margin="Margin.Dense"
+                                          Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Search" Immediate="true" Clearable="true" Class="ems-grid-search" />
+                            <MudSelect T="ReservationStatus?" @bind-Value="_status" Label="Status" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ems-grid-filter">
+                                <MudSelectItem T="ReservationStatus?" Value="@ReservationStatus.Confirmed">Confirmed</MudSelectItem>
+                                <MudSelectItem T="ReservationStatus?" Value="@ReservationStatus.Cancelled">Cancelled</MudSelectItem>
+                                <MudSelectItem T="ReservationStatus?" Value="@((ReservationStatus?)null)">All</MudSelectItem>
+                            </MudSelect>
+                        </div>
+                    </ToolBarContent>
+                    <Columns>
+                        <PropertyColumn Property="meeting => meeting.Time.Start" Title="Time">
+                            <CellTemplate><span class="ems-nowrap ems-strong">@context.Item.Time.ToString()</span></CellTemplate>
+                        </PropertyColumn>
+                        <PropertyColumn Property="meeting => meeting.InvestorName" Title="Investor">
+                            <CellTemplate><div class="ems-person-name">@context.Item.InvestorName</div><div class="ems-person-meta">@context.Item.InvestorMobile</div></CellTemplate>
+                        </PropertyColumn>
+                        <PropertyColumn Property="meeting => meeting.PresenterName" Title="Presenter">
+                            <CellTemplate><div class="ems-person-name">@context.Item.PresenterName</div><div class="ems-person-meta">@context.Item.PresenterMobile</div></CellTemplate>
+                        </PropertyColumn>
+                        <PropertyColumn Property="meeting => meeting.SectorName" Title="Sector" />
+                        <PropertyColumn Property="meeting => meeting.HotelName" Title="Venue">
+                            <CellTemplate><div class="ems-person-name">@context.Item.HotelName</div><div class="ems-person-meta">@context.Item.RoomName</div></CellTemplate>
+                        </PropertyColumn>
+                        <PropertyColumn Property="meeting => meeting.Status" Title="Status">
+                            <CellTemplate>
+                                @if (context.Item.Status == ReservationStatus.Confirmed)
+                                {
+                                    <span class="ems-outcome is-ready"><MudIcon Icon="@Icons.Material.Rounded.CheckCircle" Size="Size.Small" />Confirmed</span>
+                                }
+                                else
+                                {
+                                    <span class="ems-outcome" title="@context.Item.CancellationReason"><MudIcon Icon="@Icons.Material.Rounded.Cancel" Size="Size.Small" />Cancelled</span>
+                                }
+                            </CellTemplate>
+                        </PropertyColumn>
+                        <TemplateColumn T="MeetingSummary" Sortable="false" CellClass="ems-actions-cell">
+                            <CellTemplate>
+                                @if (context.Item.Status == ReservationStatus.Confirmed)
+                                {
+                                    <MudTooltip Text="Cancel meeting">
+                                        <MudIconButton Icon="@Icons.Material.Rounded.EventBusy" Size="Size.Small" Color="Color.Error" OnClick="() => CancelAsync(context.Item)"
+                                                       aria-label="@($"Cancel {context.Item.InvestorName} and {context.Item.PresenterName}")" />
+                                    </MudTooltip>
+                                }
+                            </CellTemplate>
+                        </TemplateColumn>
+                    </Columns>
+                    <NoRecordsContent>
+                        <EmptyState Icon="@Icons.Material.Rounded.EventBusy" Title="No meetings match">
+                            <MudButton Href="reservations/new" Variant="Variant.Outlined" Color="Color.Primary">Book a meeting</MudButton>
+                        </EmptyState>
+                    </NoRecordsContent>
+                    <PagerContent>
+                        <MudDataGridPager T="MeetingSummary" PageSizeOptions="@([25, 50, 100])" />
+                    </PagerContent>
+                </MudDataGrid>
+            </MudPaper>
+        }
+    </MudTabPanel>
+    <MudTabPanel Text="Room board" Icon="@Icons.Material.Rounded.ViewTimeline">
+        @if (_board is null)
+        {
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="360px" Class="ems-skeleton" />
+        }
+        else
+        {
+            <RoomBoard Hotels="_board" />
+        }
+    </MudTabPanel>
+</MudTabs>
+
+@code {
+    private IReadOnlyList<MeetingSummary>? _meetings;
+    private IReadOnlyList<HotelDetails>? _board;
+    private ReservationStatus? _status = ReservationStatus.Confirmed;
+    private string _search = string.Empty;
+
+    private int ConfirmedCount => _meetings?.Count(meeting => meeting.Status == ReservationStatus.Confirmed) ?? 0;
+
+    private IEnumerable<MeetingSummary> VisibleMeetings =>
+        (_meetings ?? [])
+            .Where(meeting => _status is null || meeting.Status == _status)
+            .Where(meeting => string.IsNullOrWhiteSpace(_search)
+                || new[] { meeting.InvestorName, meeting.PresenterName, meeting.SectorName, meeting.HotelName, meeting.RoomName }
+                    .Any(text => text.Contains(_search, StringComparison.OrdinalIgnoreCase)));
+
+    protected override Task OnInitializedAsync() => RefreshAsync();
+
+    private async Task RefreshAsync()
+    {
+        _meetings = await Reservations.ListAsync(new MeetingQuery { Status = null });
+        _board = await Hotels.GetBoardAsync();
+    }
+
+    private async Task CancelAsync(MeetingSummary meeting)
+    {
+        var parameters = new DialogParameters<CancelMeetingDialog> { { dialog => dialog.Meeting, meeting } };
+        if (await Dialogs.OpenAsync<CancelMeetingDialog>("Cancel meeting", parameters) is not null)
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private async Task ExportAsync()
+    {
+        string[] headers = ["Start", "End", "Hotel", "Room", "Sector", "Investor", "Investor mobile", "Presenter", "Presenter mobile", "Status", "Notes"];
+        var rows = VisibleMeetings.Select(meeting => (IReadOnlyList<string?>)
+        [
+            meeting.Time.Start.ToDisplayString(), meeting.Time.End.ToDisplayString(), meeting.HotelName, meeting.RoomName, meeting.SectorName,
+            meeting.InvestorName, meeting.InvestorMobile, meeting.PresenterName, meeting.PresenterMobile, meeting.Status.ToString(), meeting.Notes,
+        ]);
+        await Files.DownloadAsync("ems-schedule.csv", CsvDocument.Build(headers, rows));
+    }
+}

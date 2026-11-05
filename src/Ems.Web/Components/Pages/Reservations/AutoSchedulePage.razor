@@ -1,0 +1,164 @@
+@page "/reservations/auto"
+@using Ems.Application.Hotels
+@using Ems.Application.Reservations
+@inject IBookingService Booking
+@inject IHotelService Hotels
+@inject Feedback Feedback
+
+<PageHeader Title="Auto-scheduler" Eyebrow="Scheduling"
+            Subtitle="EMS proposes the fullest, fairest schedule the free rooms allow. Review it, untick anything you disagree with, then book.">
+    <Actions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AutoAwesome" Disabled="_working" OnClick="ProposeAsync">
+            @(_proposal is null ? "Generate proposal" : "Regenerate")
+        </MudButton>
+    </Actions>
+</PageHeader>
+
+<LiveUpdates Areas="DataArea.Reservations | DataArea.Hotels | DataArea.Participants" OnChanged="@(() => _stale = _proposal is not null)" />
+
+<ol class="ems-how mb-4" aria-label="How the auto-scheduler works">
+    <li><strong>Hour by hour.</strong> Each slot time is solved in turn, so earlier meetings constrain later ones exactly like real bookings.</li>
+    <li><strong>Maximum matching.</strong> Free investors and presenters who share a sector form a bipartite graph; Kuhn's augmenting paths pair as many as there are free rooms.</li>
+    <li><strong>Fair by design.</strong> People with the fewest meetings are served first, and no presenter pitches to the same investor twice.</li>
+    <li><strong>Checked again.</strong> Booking re-validates every proposed meeting against the live schedule.</li>
+</ol>
+
+<MudGrid Spacing="3">
+    <MudItem xs="12">
+        @if (_working && _proposal is null)
+        {
+            <MudPaper Elevation="0" Class="ems-card"><MudProgressLinear Indeterminate="true" Color="Color.Primary" /></MudPaper>
+        }
+        else if (_proposal is null)
+        {
+            <MudPaper Elevation="0" Class="ems-card">
+                <EmptyState Icon="@Icons.Material.Rounded.AutoAwesome" Title="Ready when you are"
+                            Text="Generate a proposal to see the meetings the current rooms and availability can still hold. Nothing is booked until you confirm.">
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ProposeAsync">Generate proposal</MudButton>
+                </EmptyState>
+            </MudPaper>
+        }
+        else if (_proposal.Count == 0)
+        {
+            <MudPaper Elevation="0" Class="ems-card">
+                <EmptyState Icon="@Icons.Material.Rounded.TaskAlt" Title="Nothing left to schedule"
+                            Text="Every investor and presenter who could still meet in a free room already has that meeting. Add room slots or participants to open new possibilities." />
+            </MudPaper>
+        }
+        else
+        {
+            @if (_stale)
+            {
+                <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+                    The schedule changed since this proposal was made. Booking re-checks every meeting, but regenerating gives a fresher plan.
+                </MudAlert>
+            }
+
+            <MudGrid Spacing="3" Class="mb-1">
+                <MudItem xs="12" sm="4">
+                    <StatTile Label="Meetings proposed" Value="@_proposal.Count.ToString(Culture)" Icon="@Icons.Material.Rounded.Handshake"
+                              Caption="@($"{_selected.Count} selected")" />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <StatTile Label="Participants served" Value="@ParticipantsServed.ToString(Culture)" Icon="@Icons.Material.Rounded.Groups"
+                              Caption="Distinct investors and presenters" />
+                </MudItem>
+                <MudItem xs="12" sm="4">
+                    <StatTile Label="Occupancy after booking" Value="@Format.Percent(OccupancyAfter)" Icon="@Icons.Material.Rounded.MeetingRoom"
+                              Meter="OccupancyAfter" Caption="@($"Up from {Format.Percent(OccupancyBefore)} today")" />
+                </MudItem>
+            </MudGrid>
+
+            <MudPaper Elevation="0" Class="ems-card pa-0 ems-grid-card">
+                <MudDataGrid T="ProposedMeeting" Items="_proposal" MultiSelection="true" @bind-SelectedItems="_selected" SelectOnRowClick="true"
+                             Hover="true" Elevation="0" SortMode="SortMode.Single" RowsPerPage="50" Class="ems-grid">
+                    <ToolBarContent>
+                        <div class="ems-grid-toolbar">
+                            <MudText Typo="Typo.subtitle1">Proposed meetings</MudText>
+                            <MudSpacer />
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.EventAvailable"
+                                       Disabled="@(_working || _selected.Count == 0)" OnClick="BookSelectedAsync">
+                                @($"Book {Format.Plural(_selected.Count, "meeting")}")
+                            </MudButton>
+                        </div>
+                    </ToolBarContent>
+                    <Columns>
+                        <SelectColumn T="ProposedMeeting" />
+                        <PropertyColumn Property="meeting => meeting.Time.Start" Title="Time">
+                            <CellTemplate><span class="ems-nowrap ems-strong">@context.Item.Time.ToString()</span></CellTemplate>
+                        </PropertyColumn>
+                        <PropertyColumn Property="meeting => meeting.InvestorName" Title="Investor" />
+                        <PropertyColumn Property="meeting => meeting.PresenterName" Title="Presenter" />
+                        <PropertyColumn Property="meeting => meeting.SectorName" Title="Sector" />
+                        <PropertyColumn Property="meeting => meeting.HotelName" Title="Venue">
+                            <CellTemplate><div class="ems-person-name">@context.Item.HotelName</div><div class="ems-person-meta">@context.Item.RoomName</div></CellTemplate>
+                        </PropertyColumn>
+                    </Columns>
+                    <PagerContent>
+                        <MudDataGridPager T="ProposedMeeting" PageSizeOptions="@([25, 50, 100])" />
+                    </PagerContent>
+                </MudDataGrid>
+            </MudPaper>
+        }
+    </MudItem>
+</MudGrid>
+
+@code {
+    private static readonly System.Globalization.CultureInfo Culture = System.Globalization.CultureInfo.InvariantCulture;
+
+    private IReadOnlyList<ProposedMeeting>? _proposal;
+    private HashSet<ProposedMeeting> _selected = [];
+    private IReadOnlyList<HotelSummary> _hotels = [];
+    private bool _working;
+    private bool _stale;
+
+    private int SlotCount => _hotels.Sum(hotel => hotel.SlotCount);
+
+    private double OccupancyBefore => SlotCount == 0 ? 0 : (double)_hotels.Sum(hotel => hotel.BookedSlotCount) / SlotCount;
+
+    private double OccupancyAfter => SlotCount == 0 ? 0 : (double)(_hotels.Sum(hotel => hotel.BookedSlotCount) + _selected.Count) / SlotCount;
+
+    private int ParticipantsServed =>
+        _selected.Select(meeting => meeting.Request.InvestorId).Distinct().Count()
+        + _selected.Select(meeting => meeting.Request.PresenterId).Distinct().Count();
+
+    private async Task ProposeAsync()
+    {
+        _working = true;
+        try
+        {
+            _hotels = await Hotels.ListAsync();
+            _proposal = await Booking.ProposeScheduleAsync();
+            _selected = [.. _proposal];
+            _stale = false;
+        }
+        finally
+        {
+            _working = false;
+        }
+    }
+
+    private async Task BookSelectedAsync()
+    {
+        _working = true;
+        try
+        {
+            var outcome = await Booking.BookManyAsync([.. _selected.Select(meeting => meeting.Request)]);
+            if (outcome.ReservationIds.Count > 0)
+            {
+                Feedback.Success($"Booked {Format.Plural(outcome.ReservationIds.Count, "meeting")}");
+            }
+
+            foreach (var failure in outcome.Failures.Take(3))
+            {
+                Feedback.Warning(failure.Reason);
+            }
+        }
+        finally
+        {
+            _working = false;
+        }
+
+        await ProposeAsync();
+    }
+}

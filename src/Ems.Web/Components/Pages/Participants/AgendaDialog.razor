@@ -1,0 +1,72 @@
+@using Ems.Application.Participants
+@using Ems.Application.Reservations
+@inject IReservationService Reservations
+
+<MudDialog>
+    <DialogContent>
+        @if (_meetings is null)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else
+        {
+            <DayTimeline Lanes="Lanes" />
+
+            @if (_meetings.Count == 0)
+            {
+                <EmptyState Icon="@Icons.Material.Rounded.EventBusy" Title="No confirmed meetings yet"
+                            Text="@($"{Participant.Name} is available for {string.Join(", ", Participant.SectorNames)}.")" />
+            }
+            else
+            {
+                <MudTimeline TimelinePosition="TimelinePosition.Start" Class="ems-agenda-timeline">
+                    @foreach (var meeting in _meetings)
+                    {
+                        <MudTimelineItem Color="Color.Primary" Size="Size.Small">
+                            <div class="ems-agenda-time">@meeting.Time.ToString()</div>
+                            <div class="ems-agenda-title">@($"With {(Role.IsInvestor ? meeting.PresenterName : meeting.InvestorName)}")</div>
+                            <div class="ems-agenda-meta">@($"{meeting.SectorName} · {meeting.HotelName}, {meeting.RoomName}")</div>
+                        </MudTimelineItem>
+                    }
+                </MudTimeline>
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (Role.IsInvestor)
+        {
+            <MudButton Href="@($"reservations/new?investor={Participant.Id}")" Variant="Variant.Text" Color="Color.Primary"
+                       StartIcon="@Icons.Material.Rounded.EventAvailable">Book a meeting</MudButton>
+        }
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="@(() => Dialog.Close())">Close</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private IReadOnlyList<MeetingSummary>? _meetings;
+
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public ParticipantSummary Participant { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public ParticipantRole Role { get; set; } = null!;
+
+    /// <summary>One lane per sector: when they are open to it, and the meetings already booked in it.</summary>
+    private IReadOnlyList<DayTimeline.Lane> Lanes =>
+    [
+        .. Participant.Availability
+            .GroupBy(window => (window.SectorId, window.SectorName))
+            .Select(sector => new DayTimeline.Lane(
+                sector.Key.SectorName,
+                [.. sector.Select(window => window.Time)],
+                [.. (_meetings ?? []).Where(meeting => meeting.SectorId == sector.Key.SectorId).Select(meeting => meeting.Time)])),
+    ];
+
+    protected override async Task OnInitializedAsync() =>
+        _meetings = await Reservations.ListAsync(Role.IsInvestor
+            ? new MeetingQuery { InvestorId = Participant.Id }
+            : new MeetingQuery { PresenterId = Participant.Id });
+}

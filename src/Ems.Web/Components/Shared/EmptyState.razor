@@ -1,0 +1,27 @@
+<div class="ems-empty">
+    <div class="ems-empty-icon"><MudIcon Icon="@Icon" /></div>
+    <MudText Typo="Typo.h6">@Title</MudText>
+    @if (Text is not null)
+    {
+        <MudText Typo="Typo.body2" Class="mud-text-secondary ems-empty-text">@Text</MudText>
+    }
+    @if (ChildContent is not null)
+    {
+        <div class="ems-empty-actions">@ChildContent</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Title { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Text { get; set; }
+
+    [Parameter]
+    public string Icon { get; set; } = Icons.Material.Rounded.Inbox;
+
+    /// <summary>Calls to action.</summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+}

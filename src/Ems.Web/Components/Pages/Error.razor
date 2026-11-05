@@ -1,0 +1,20 @@
+﻿@page "/Error"
+@using System.Diagnostics
+
+<PageHeader Title="Something went wrong" />
+
+<MudPaper Elevation="0" Class="ems-card">
+    <EmptyState Icon="@Icons.Material.Rounded.ReportProblem" Title="The request could not be completed"
+                Text="@(RequestId is null ? "The error has been logged." : $"The error has been logged with reference {RequestId}.")">
+        <MudButton Href="" Variant="Variant.Filled" Color="Color.Primary">Back to the dashboard</MudButton>
+    </EmptyState>
+</MudPaper>
+
+@code {
+    private string? RequestId { get; set; }
+
+    [CascadingParameter]
+    private HttpContext? HttpContext { get; set; }
+
+    protected override void OnInitialized() => RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+}

@@ -16,6 +16,9 @@ public interface IHotelService
 
     Task<HotelDetails?> GetAsync(int hotelId, CancellationToken cancellationToken = default);
 
+    /// <summary>Every hotel with its rooms and slots: the data behind the room board.</summary>
+    Task<IReadOnlyList<HotelDetails>> GetBoardAsync(CancellationToken cancellationToken = default);
+
     Task<Result<int>> CreateAsync(HotelInput input, CancellationToken cancellationToken = default);
 
     Task<Result> UpdateAsync(int hotelId, HotelInput input, CancellationToken cancellationToken = default);
@@ -59,56 +62,11 @@ internal sealed class HotelService(
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<HotelDetails?> GetAsync(int hotelId, CancellationToken cancellationToken = default)
-    {
-        await using var db = await dbFactory.CreateAsync(cancellationToken);
+    public async Task<HotelDetails?> GetAsync(int hotelId, CancellationToken cancellationToken = default) =>
+        (await LoadDetailsAsync(hotel => hotel.Id == hotelId, cancellationToken)).SingleOrDefault();
 
-        var hotel = await db.Hotels
-            .Where(hotel => hotel.Id == hotelId)
-            .Select(hotel => new HotelDetails(
-                hotel.Id,
-                hotel.Name,
-                hotel.City,
-                hotel.Address,
-                hotel.Phone,
-                hotel.Email,
-                hotel.StarRating,
-                hotel.Rooms
-                    .OrderBy(room => room.Name)
-                    .Select(room => new RoomDetails(
-                        room.Id,
-                        room.Name,
-                        room.Capacity,
-                        room.Slots
-                            .OrderBy(slot => slot.StartTime)
-                            .Select(slot => new SlotDetails(slot.Id, new TimeRange(slot.StartTime, slot.EndTime), null))
-                            .ToList()))
-                    .ToList()))
-            .SingleOrDefaultAsync(cancellationToken);
-
-        if (hotel is null)
-        {
-            return null;
-        }
-
-        var bookings = await db.Reservations
-            .Where(reservation => reservation.Status == ReservationStatus.Confirmed
-                && reservation.RoomSlot.ConferenceRoom.HotelId == hotelId)
-            .Select(reservation => new
-            {
-                reservation.RoomSlotId,
-                Booking = new SlotBooking(reservation.Id, reservation.Investor.Name, reservation.Presenter.Name, reservation.Sector.Name),
-            })
-            .ToDictionaryAsync(row => row.RoomSlotId, row => row.Booking, cancellationToken);
-
-        return hotel with
-        {
-            Rooms = [.. hotel.Rooms.Select(room => room with
-            {
-                Slots = [.. room.Slots.Select(slot => slot with { Booking = bookings.GetValueOrDefault(slot.Id) })],
-            })],
-        };
-    }
+    public Task<IReadOnlyList<HotelDetails>> GetBoardAsync(CancellationToken cancellationToken = default) =>
+        LoadDetailsAsync(_ => true, cancellationToken);
 
     public async Task<Result<int>> CreateAsync(HotelInput input, CancellationToken cancellationToken = default)
     {
@@ -313,6 +271,57 @@ internal sealed class HotelService(
 
         room.RemoveSlot(slotId);
         return await SaveAsync(db, DataArea.Hotels | DataArea.Reservations, cancellationToken);
+    }
+
+    private async Task<IReadOnlyList<HotelDetails>> LoadDetailsAsync(Expression<Func<Hotel, bool>> filter, CancellationToken cancellationToken)
+    {
+        await using var db = await dbFactory.CreateAsync(cancellationToken);
+
+        var hotels = await db.Hotels
+            .Where(filter)
+            .OrderBy(hotel => hotel.Name)
+            .Select(hotel => new HotelDetails(
+                hotel.Id,
+                hotel.Name,
+                hotel.City,
+                hotel.Address,
+                hotel.Phone,
+                hotel.Email,
+                hotel.StarRating,
+                hotel.Rooms
+                    .OrderBy(room => room.Name)
+                    .Select(room => new RoomDetails(
+                        room.Id,
+                        room.Name,
+                        room.Capacity,
+                        room.Slots
+                            .OrderBy(slot => slot.StartTime)
+                            .Select(slot => new SlotDetails(slot.Id, new TimeRange(slot.StartTime, slot.EndTime), null))
+                            .ToList()))
+                    .ToList()))
+            .ToListAsync(cancellationToken);
+
+        var hotelIds = hotels.Select(hotel => hotel.Id).ToList();
+        var bookings = await db.Reservations
+            .Where(reservation => reservation.Status == ReservationStatus.Confirmed
+                && hotelIds.Contains(reservation.RoomSlot.ConferenceRoom.HotelId))
+            .Select(reservation => new
+            {
+                reservation.RoomSlotId,
+                Booking = new SlotBooking(reservation.Id, reservation.Investor.Name, reservation.Presenter.Name, reservation.Sector.Name),
+            })
+            .ToDictionaryAsync(row => row.RoomSlotId, row => row.Booking, cancellationToken);
+
+        return
+        [
+            .. hotels.Select(hotel => hotel with
+            {
+                Rooms = [.. hotel.Rooms.Select(room => room with
+                {
+                    Slots = [.. room.Slots.Select(slot => slot with { Booking = bookings.GetValueOrDefault(slot.Id) })],
+                })],
+            }),
+        ];
     }
 
     /// <summary>

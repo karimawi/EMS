@@ -1,0 +1,310 @@
+@page "/reservations/new"
+@using Ems.Application.Participants
+@using Ems.Application.Reservations
+@using Ems.Domain.Participants
+@inject IParticipantService<Investor> Investors
+@inject IBookingService Booking
+@inject IReservationService Reservations
+@inject Feedback Feedback
+
+<PageHeader Title="Book a meeting" Eyebrow="Scheduling"
+            Subtitle="Choose the investor and a sector of interest. EMS then offers only the hours where a matching presenter and a free room both exist." />
+
+<LiveUpdates Areas="DataArea.Reservations | DataArea.Hotels | DataArea.Participants" OnChanged="OnDataChangedAsync" />
+
+<MudGrid Spacing="3">
+    <MudItem xs="12" lg="8">
+        <div class="ems-steps">
+            <BookingStep Number="1" Title="Investor and sector" Hint="Who is meeting, and about what." Done="@(_sectorId is not null)">
+                <MudAutocomplete T="ParticipantSummary" Value="_investor" ValueChanged="SelectInvestorAsync" SearchFunc="SearchInvestorsAsync"
+                                 ToStringFunc="@(investor => investor?.Name)" Label="Investor" Placeholder="Search investors by name or sector"
+                                 Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Search"
+                                 Clearable="true" ResetValueOnEmptyText="true" MaxItems="null" Strict="false">
+                    <ItemTemplate Context="investor">
+                        <div class="ems-autocomplete-item">
+                            <span>@investor.Name</span>
+                            <span class="mud-text-secondary">@string.Join(", ", investor.SectorNames)</span>
+                        </div>
+                    </ItemTemplate>
+                    <NoItemsTemplate>
+                        <MudText Class="pa-3 mud-text-secondary">No investor matches. <MudLink Href="investors">Register one</MudLink>.</MudText>
+                    </NoItemsTemplate>
+                </MudAutocomplete>
+
+                @if (_investor is not null)
+                {
+                    <div class="ems-section-label">Sectors @_investor.Name is interested in</div>
+                    <MudChipSet T="int" SelectedValue="@(_sectorId ?? 0)" SelectedValueChanged="SelectSectorAsync"
+                                SelectionMode="SelectionMode.SingleSelection" CheckMark="true" Color="Color.Primary" Variant="Variant.Outlined">
+                        @foreach (var sector in InvestorSectors)
+                        {
+                            <MudChip T="int" Value="sector.SectorId" Text="@sector.SectorName" />
+                        }
+                    </MudChipSet>
+                    <DayTimeline Lanes="InvestorLanes" />
+                }
+            </BookingStep>
+
+            <BookingStep Number="2" Title="Time" Disabled="@(_sectorId is null)" Done="@(_time is not null)"
+                         Hint="Hours inside the investor's window that have a free room and at least one matching presenter.">
+                @if (_options is null)
+                {
+                    <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+                }
+                else if (_options.Count == 0)
+                {
+                    <EmptyState Icon="@Icons.Material.Rounded.EventBusy" Title="No bookable hour for this sector"
+                                Text="Either no presenter in this sector is free inside the investor's window, they have already met, or every room slot at those hours is taken.">
+                        <MudButton Href="hotels" Variant="Variant.Outlined" Color="Color.Primary">Add room slots</MudButton>
+                        <MudButton Href="presenters" Variant="Variant.Outlined" Color="Color.Primary">Register presenters</MudButton>
+                    </EmptyState>
+                }
+                else
+                {
+                    <div class="ems-options">
+                        @foreach (var option in _options)
+                        {
+                            <button type="button" class="@Selected(option == _time)" aria-pressed="@(option == _time)" @onclick="() => SelectTime(option)">
+                                <span class="ems-option-title">@option.Time.ToString()</span>
+                                <span class="ems-option-meta">@($"{Format.Plural(option.Presenters.Count, "presenter")} · {Format.Plural(option.RoomCount, "room")}")</span>
+                            </button>
+                        }
+                    </div>
+                }
+            </BookingStep>
+
+            <BookingStep Number="3" Title="Presenter" Disabled="@(_time is null)" Done="@(_presenter is not null)"
+                         Hint="Everyone listed shares the sector and is free for the whole hour. Fewest meetings first, to spread meetings fairly.">
+                <div class="ems-options is-wide">
+                    @foreach (var presenter in _time?.Presenters ?? [])
+                    {
+                        <button type="button" class="@Selected(presenter == _presenter)" aria-pressed="@(presenter == _presenter)" @onclick="() => SelectPresenter(presenter)">
+                            <span class="ems-option-title">@presenter.Name</span>
+                            <span class="ems-option-meta">@presenter.Mobile</span>
+                            <span class="@($"ems-option-badge{(presenter.MeetingCount == 0 ? " is-highlight" : string.Empty)}")">
+                                @(presenter.MeetingCount == 0 ? "No meetings yet" : Format.Plural(presenter.MeetingCount, "meeting"))
+                            </span>
+                        </button>
+                    }
+                </div>
+            </BookingStep>
+
+            <BookingStep Number="4" Title="Hotel and room" Disabled="@(_presenter is null)" Done="@(_room is not null)"
+                         Hint="Only rooms that are free at this hour are offered.">
+                @if (_time is not null)
+                {
+                    <MudSelect T="HotelOption" Value="_hotel" ValueChanged="SelectHotel" Label="Hotel" Variant="Variant.Outlined"
+                               ToStringFunc="@(hotel => hotel is null ? string.Empty : $"{hotel.Name}, {hotel.City}")" Class="mb-3">
+                        @foreach (var hotel in _time.Hotels)
+                        {
+                            <MudSelectItem T="HotelOption" Value="hotel">@($"{hotel.Name}, {hotel.City} · {Format.Plural(hotel.Rooms.Count, "free room")}")</MudSelectItem>
+                        }
+                    </MudSelect>
+                    <div class="ems-options">
+                        @foreach (var room in _hotel?.Rooms ?? [])
+                        {
+                            <button type="button" class="@Selected(room == _room)" aria-pressed="@(room == _room)" @onclick="() => _room = room">
+                                <span class="ems-option-title">@room.Name</span>
+                                <span class="ems-option-meta">@($"{room.Capacity} seats")</span>
+                            </button>
+                        }
+                    </div>
+                }
+            </BookingStep>
+        </div>
+    </MudItem>
+
+    <MudItem xs="12" lg="4">
+        <MudPaper Elevation="0" Class="ems-card ems-summary">
+            <MudText Typo="Typo.h6" HtmlTag="h2">Reservation</MudText>
+            <dl class="ems-summary-list">
+                <dt>Investor</dt>
+                <dd>@(_investor?.Name ?? "—")</dd>
+                <dt>Sector</dt>
+                <dd>@(SelectedSectorName ?? "—")</dd>
+                <dt>Time</dt>
+                <dd>@(_time?.Time.ToString() ?? "—")</dd>
+                <dt>Presenter</dt>
+                <dd>@(_presenter?.Name ?? "—")</dd>
+                <dt>Venue</dt>
+                <dd>@(_room is null ? "—" : $"{_hotel!.Name}, {_room.Name}")</dd>
+            </dl>
+            <MudTextField @bind-Value="_notes" Label="Notes (optional)" Variant="Variant.Outlined" Lines="3" MaxLength="500" Counter="500"
+                          Disabled="@(_room is null)" />
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large" Class="mt-3"
+                       StartIcon="@Icons.Material.Rounded.EventAvailable" Disabled="@(_room is null || _booking)" OnClick="ConfirmAsync">
+                Confirm reservation
+            </MudButton>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary mt-2 d-block">
+                Every rule is checked again when you confirm. If someone else takes this slot or person first, you are told: nobody is ever double-booked.
+            </MudText>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private IReadOnlyList<ParticipantSummary> _investors = [];
+    private IReadOnlyList<MeetingSummary> _investorMeetings = [];
+    private ParticipantSummary? _investor;
+    private int? _sectorId;
+    private IReadOnlyList<TimeOption>? _options;
+    private TimeOption? _time;
+    private PresenterOption? _presenter;
+    private HotelOption? _hotel;
+    private RoomOption? _room;
+    private string? _notes;
+    private bool _booking;
+
+    /// <summary>Pre-selects an investor, e.g. from the dashboard's "needs attention" list.</summary>
+    [SupplyParameterFromQuery(Name = "investor")]
+    public int? InvestorId { get; set; }
+
+    private IEnumerable<AvailabilitySummary> InvestorSectors =>
+        (_investor?.Availability ?? []).DistinctBy(window => window.SectorId);
+
+    private string? SelectedSectorName =>
+        InvestorSectors.FirstOrDefault(window => window.SectorId == _sectorId)?.SectorName;
+
+    private IReadOnlyList<DayTimeline.Lane> InvestorLanes =>
+    [
+        .. InvestorSectors.Select(sector => new DayTimeline.Lane(
+            sector.SectorName,
+            [.. _investor!.Availability.Where(window => window.SectorId == sector.SectorId).Select(window => window.Time)],
+            [.. _investorMeetings.Where(meeting => meeting.SectorId == sector.SectorId).Select(meeting => meeting.Time)])),
+    ];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _investors = await Investors.ListAsync();
+        if (_investors.FirstOrDefault(investor => investor.Id == InvestorId) is { } requested)
+        {
+            await SelectInvestorAsync(requested);
+        }
+    }
+
+    private Task<IEnumerable<ParticipantSummary>> SearchInvestorsAsync(string? text, CancellationToken cancellationToken) =>
+        Task.FromResult(string.IsNullOrWhiteSpace(text)
+            ? _investors
+            : _investors.Where(investor => investor.Name.Contains(text, StringComparison.OrdinalIgnoreCase)
+                || investor.SectorNames.Any(sector => sector.Contains(text, StringComparison.OrdinalIgnoreCase))));
+
+    private async Task SelectInvestorAsync(ParticipantSummary? investor)
+    {
+        _investor = investor;
+        ResetFrom(sector: true);
+        _investorMeetings = investor is null ? [] : await Reservations.ListAsync(new MeetingQuery { InvestorId = investor.Id });
+
+        // One sector of interest means there is nothing to choose.
+        if (InvestorSectors.Select(window => window.SectorId).Distinct().ToList() is [var onlySector])
+        {
+            await SelectSectorAsync(onlySector);
+        }
+    }
+
+    private async Task SelectSectorAsync(int sectorId)
+    {
+        _sectorId = sectorId == 0 ? null : sectorId;
+        ResetFrom(sector: false);
+        await LoadOptionsAsync();
+    }
+
+    private void SelectTime(TimeOption option)
+    {
+        _time = option;
+        _presenter = option.Presenters is [var onlyPresenter] ? onlyPresenter : null;
+        SelectHotel(option.Hotels is [var onlyHotel] ? onlyHotel : null);
+    }
+
+    private void SelectPresenter(PresenterOption presenter) => _presenter = presenter;
+
+    private void SelectHotel(HotelOption? hotel)
+    {
+        _hotel = hotel;
+        _room = hotel?.Rooms is [var onlyRoom] ? onlyRoom : null;
+    }
+
+    private async Task ConfirmAsync()
+    {
+        _booking = true;
+        try
+        {
+            var request = new BookingRequest(_investor!.Id, _presenter!.Id, _sectorId!.Value, _room!.SlotId, _notes);
+            var outcome = await Booking.BookAsync(request);
+            if (Feedback.Report(outcome, $"Booked: {_investor.Name} meets {_presenter.Name} at {_time!.Time.Start.ToDisplayString()} in {_hotel!.Name}, {_room.Name}"))
+            {
+                _notes = null;
+            }
+
+            // Booked or beaten to it, the options must reflect the new state of the schedule.
+            await ReloadAsync();
+        }
+        finally
+        {
+            _booking = false;
+        }
+    }
+
+    /// <summary>Another session changed the schedule: refresh, keeping every choice that is still possible.</summary>
+    private async Task OnDataChangedAsync()
+    {
+        if (_booking)
+        {
+            return; // Our own booking: ConfirmAsync is already reloading.
+        }
+
+        var before = (_time?.Time, _presenter?.Id, _room?.SlotId);
+        _investors = await Investors.ListAsync();
+        await ReloadAsync();
+        if (before.Item1 is not null && (_time?.Time, _presenter?.Id, _room?.SlotId) != before)
+        {
+            Feedback.Info("The schedule just changed elsewhere, so some of your choices were cleared.");
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        _investor = _investors.FirstOrDefault(investor => investor.Id == _investor?.Id);
+        if (_investor is null)
+        {
+            ResetFrom(sector: true);
+            return;
+        }
+
+        _investorMeetings = await Reservations.ListAsync(new MeetingQuery { InvestorId = _investor.Id });
+        if (InvestorSectors.All(window => window.SectorId != _sectorId))
+        {
+            ResetFrom(sector: true);
+            return;
+        }
+
+        var (time, presenterId, hotelId, slotId) = (_time?.Time, _presenter?.Id, _hotel?.Id, _room?.SlotId);
+        await LoadOptionsAsync();
+        _time = _options?.FirstOrDefault(option => option.Time == time);
+        _presenter = _time?.Presenters.FirstOrDefault(presenter => presenter.Id == presenterId);
+        _hotel = _time?.Hotels.FirstOrDefault(hotel => hotel.Id == hotelId);
+        _room = _hotel?.Rooms.FirstOrDefault(room => room.SlotId == slotId);
+    }
+
+    private async Task LoadOptionsAsync()
+    {
+        _options = null;
+        var options = await Booking.FindOptionsAsync(_investor!.Id, _sectorId!.Value);
+        _options = Feedback.Report(options) ? options.Value : [];
+    }
+
+    private void ResetFrom(bool sector)
+    {
+        if (sector)
+        {
+            _sectorId = null;
+        }
+
+        _options = null;
+        _time = null;
+        _presenter = null;
+        _hotel = null;
+        _room = null;
+    }
+
+    private static string Selected(bool isSelected) => isSelected ? "ems-option is-selected" : "ems-option";
+}

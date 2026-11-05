@@ -1,0 +1,36 @@
+<MudPaper Elevation="0" Class="ems-card ems-stat">
+    <div class="ems-stat-head">
+        <span class="ems-stat-label">@Label</span>
+        @if (Icon is not null)
+        {
+            <span class="ems-stat-icon"><MudIcon Icon="@Icon" Size="Size.Small" /></span>
+        }
+    </div>
+    <div class="ems-stat-value">@Value</div>
+    @if (Meter is { } share)
+    {
+        <Meter Value="share" Label="@Label" />
+    }
+    @if (Caption is not null)
+    {
+        <div class="ems-stat-caption">@Caption</div>
+    }
+</MudPaper>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Label { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public string Value { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Caption { get; set; }
+
+    [Parameter]
+    public string? Icon { get; set; }
+
+    /// <summary>When set (0–1), a meter shows the value against its limit.</summary>
+    [Parameter]
+    public double? Meter { get; set; }
+}

@@ -1,0 +1,96 @@
+@page "/sectors"
+@using Ems.Application.Sectors
+@inject ISectorService Sectors
+@inject IDialogService Dialogs
+@inject Feedback Feedback
+
+<PageHeader Title="Sectors" Eyebrow="Event setup" Subtitle="The topics investors and presenters meet about, and how balanced each side of the market is.">
+    <Actions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Add" OnClick="CreateAsync">New sector</MudButton>
+    </Actions>
+</PageHeader>
+
+<LiveUpdates Areas="DataArea.Sectors | DataArea.Participants | DataArea.Reservations" OnChanged="RefreshAsync" />
+
+@if (_sectors is null)
+{
+    <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="360px" Class="ems-skeleton" />
+}
+else
+{
+    <MudPaper Elevation="0" Class="ems-card pa-0 ems-grid-card">
+        <MudDataGrid T="SectorUsage" Items="_sectors" Hover="true" Elevation="0" SortMode="SortMode.Single" RowsPerPage="50" Class="ems-grid">
+            <Columns>
+                <PropertyColumn Property="sector => sector.Name" Title="Sector">
+                    <CellTemplate><span class="ems-strong">@context.Item.Name</span></CellTemplate>
+                </PropertyColumn>
+                <PropertyColumn Property="sector => sector.Investors" Title="Investors interested" />
+                <PropertyColumn Property="sector => sector.Presenters" Title="Presenters offering" />
+                <PropertyColumn Property="sector => sector.Meetings" Title="Meetings" />
+                <TemplateColumn T="SectorUsage" Title="Market balance" Sortable="false">
+                    <CellTemplate>@Balance(context.Item)</CellTemplate>
+                </TemplateColumn>
+                <TemplateColumn T="SectorUsage" Sortable="false" CellClass="ems-actions-cell">
+                    <CellTemplate>
+                        <MudTooltip Text="Rename">
+                            <MudIconButton Icon="@Icons.Material.Rounded.Edit" Size="Size.Small" OnClick="() => RenameAsync(context.Item)" aria-label="@($"Rename {context.Item.Name}")" />
+                        </MudTooltip>
+                        <MudTooltip Text="@(context.Item.InUse ? "In use: rename it instead" : "Delete")">
+                            <MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline" Size="Size.Small" Color="Color.Error" Disabled="context.Item.InUse"
+                                           OnClick="() => DeleteAsync(context.Item)" aria-label="@($"Delete {context.Item.Name}")" />
+                        </MudTooltip>
+                    </CellTemplate>
+                </TemplateColumn>
+            </Columns>
+        </MudDataGrid>
+    </MudPaper>
+}
+
+@code {
+    private IReadOnlyList<SectorUsage>? _sectors;
+
+    protected override Task OnInitializedAsync() => RefreshAsync();
+
+    private async Task RefreshAsync() => _sectors = await Sectors.ListUsageAsync();
+
+    private async Task CreateAsync()
+    {
+        if (await Dialogs.OpenAsync<SectorEditorDialog>("New sector") is not null)
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private async Task RenameAsync(SectorUsage sector)
+    {
+        var parameters = new DialogParameters<SectorEditorDialog>
+        {
+            { dialog => dialog.SectorId, sector.Id },
+            { dialog => dialog.Initial, new SectorInput { Name = sector.Name } },
+        };
+        if (await Dialogs.OpenAsync<SectorEditorDialog>($"Rename {sector.Name}", parameters) is not null)
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private async Task DeleteAsync(SectorUsage sector)
+    {
+        if (await Dialogs.ConfirmAsync($"Delete {sector.Name}?", "Nobody uses this sector, so nothing else changes.")
+            && Feedback.Report(await Sectors.DeleteAsync(sector.Id), $"{sector.Name} deleted"))
+        {
+            await RefreshAsync();
+        }
+    }
+
+    /// <summary>Which side of the market an organizer should recruit for, shown with an icon and a label.</summary>
+    private static RenderFragment Balance(SectorUsage sector) => (sector.Investors, sector.Presenters) switch
+    {
+        (0, 0) => @<span class="ems-outcome">Unused</span>,
+        var (investors, presenters) when investors > presenters =>
+            @<span class="ems-outcome is-warning"><MudIcon Icon="@Icons.Material.Rounded.PersonSearch" Size="Size.Small" />Recruit presenters</span>,
+        var (investors, presenters) when presenters > investors =>
+            @<span class="ems-outcome is-warning"><MudIcon Icon="@Icons.Material.Rounded.PersonSearch" Size="Size.Small" />Recruit investors</span>,
+        _ => @<span class="ems-outcome is-ready"><MudIcon Icon="@Icons.Material.Rounded.Balance" Size="Size.Small" />Balanced</span>,
+    };
+}

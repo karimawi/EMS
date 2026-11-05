@@ -1,0 +1,54 @@
+@using Ems.Application.Sectors
+@using FluentValidation
+@inject ISectorService Sectors
+@inject IValidator<SectorInput> Validator
+@inject Feedback Feedback
+
+<MudDialog>
+    <DialogContent>
+        <MudForm @ref="_form" Model="_input" Validation="@Validator.ForMudForm()" ValidationDelay="0">
+            <MudTextField @bind-Value="_input.Name" For="@(() => _input.Name)" Label="Sector name" Placeholder="Healthcare"
+                          Variant="Variant.Outlined" AutoFocus="true" Immediate="true" />
+        </MudForm>
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="@(() => Dialog.Cancel())">Cancel</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="SaveAsync">@(SectorId is null ? "Create sector" : "Rename")</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private MudForm _form = null!;
+    private SectorInput _input = new();
+    private bool _saving;
+
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = null!;
+
+    /// <summary>The sector being renamed; <see langword="null"/> creates a new one.</summary>
+    [Parameter]
+    public int? SectorId { get; set; }
+
+    [Parameter]
+    public SectorInput? Initial { get; set; }
+
+    protected override void OnInitialized() => _input = Initial ?? new SectorInput();
+
+    private async Task SaveAsync()
+    {
+        await _form.ValidateAsync();
+        if (!_form.IsValid)
+        {
+            return;
+        }
+
+        _saving = true;
+        Result outcome = SectorId is { } sectorId ? await Sectors.RenameAsync(sectorId, _input) : await Sectors.CreateAsync(_input);
+        _saving = false;
+
+        if (Feedback.Report(outcome, SectorId is null ? $"{_input.Name} created" : "Sector renamed"))
+        {
+            Dialog.Close(DialogResult.Ok(true));
+        }
+    }
+}

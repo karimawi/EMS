@@ -1,0 +1,37 @@
+@implements IDisposable
+@inject IChangeNotifier Notifier
+
+@code {
+    /// <summary>The parts of the model the host page displays.</summary>
+    [Parameter, EditorRequired]
+    public DataArea Areas { get; set; }
+
+    /// <summary>Runs on the host page's renderer whenever another session (or this one) commits a relevant change.</summary>
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    protected override void OnInitialized() => Notifier.Changed += OnDataChanged;
+
+    public void Dispose() => Notifier.Changed -= OnDataChanged;
+
+    private void OnDataChanged(object? sender, DataChangedEventArgs change)
+    {
+        if ((change.Area & Areas) == DataArea.None)
+        {
+            return;
+        }
+
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await OnChanged.InvokeAsync();
+            }
+            catch (Exception exception)
+            {
+                // Surface it through the page's error boundary rather than losing it on a background thread.
+                await DispatchExceptionAsync(exception);
+            }
+        });
+    }
+}

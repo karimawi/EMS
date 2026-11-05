@@ -16,11 +16,11 @@ IF NOT EXISTS (
 BEGIN
     CREATE TABLE [Hotels] (
         [Id] int NOT NULL IDENTITY,
-        [Name] nvarchar(150) NOT NULL,
-        [City] nvarchar(80) NOT NULL,
-        [Address] nvarchar(250) NULL,
-        [Phone] varchar(20) NULL,
-        [Email] nvarchar(254) NULL,
+        [Name] nvarchar(150) COLLATE Latin1_General_100_CI_AS NOT NULL,
+        [City] nvarchar(80) COLLATE Latin1_General_100_CI_AS NOT NULL,
+        [Address] nvarchar(250) COLLATE Latin1_General_100_CI_AS NULL,
+        [Phone] varchar(20) COLLATE Latin1_General_100_CI_AS NULL,
+        [Email] nvarchar(254) COLLATE Latin1_General_100_CI_AS NULL,
         [StarRating] int NULL,
         CONSTRAINT [PK_Hotels] PRIMARY KEY ([Id]),
         CONSTRAINT [CK_Hotels_StarRating] CHECK ([StarRating] BETWEEN 1 AND 5)
@@ -34,9 +34,9 @@ IF NOT EXISTS (
 BEGIN
     CREATE TABLE [Investors] (
         [Id] int NOT NULL IDENTITY,
-        [Name] nvarchar(150) NOT NULL,
-        [Mobile] varchar(20) NOT NULL,
-        [Email] nvarchar(254) NULL,
+        [Name] nvarchar(150) COLLATE Latin1_General_100_CI_AS NOT NULL,
+        [Mobile] varchar(20) COLLATE Latin1_General_100_CI_AS NOT NULL,
+        [Email] nvarchar(254) COLLATE Latin1_General_100_CI_AS NULL,
         [ConcurrencyStamp] uniqueidentifier NOT NULL,
         CONSTRAINT [PK_Investors] PRIMARY KEY ([Id])
     );
@@ -49,9 +49,9 @@ IF NOT EXISTS (
 BEGIN
     CREATE TABLE [Presenters] (
         [Id] int NOT NULL IDENTITY,
-        [Name] nvarchar(150) NOT NULL,
-        [Mobile] varchar(20) NOT NULL,
-        [Email] nvarchar(254) NULL,
+        [Name] nvarchar(150) COLLATE Latin1_General_100_CI_AS NOT NULL,
+        [Mobile] varchar(20) COLLATE Latin1_General_100_CI_AS NOT NULL,
+        [Email] nvarchar(254) COLLATE Latin1_General_100_CI_AS NULL,
         [ConcurrencyStamp] uniqueidentifier NOT NULL,
         CONSTRAINT [PK_Presenters] PRIMARY KEY ([Id])
     );
@@ -64,7 +64,7 @@ IF NOT EXISTS (
 BEGIN
     CREATE TABLE [Sectors] (
         [Id] int NOT NULL IDENTITY,
-        [Name] nvarchar(60) NOT NULL,
+        [Name] nvarchar(60) COLLATE Latin1_General_100_CI_AS NOT NULL,
         CONSTRAINT [PK_Sectors] PRIMARY KEY ([Id])
     );
 END;
@@ -77,7 +77,7 @@ BEGIN
     CREATE TABLE [ConferenceRooms] (
         [Id] int NOT NULL IDENTITY,
         [HotelId] int NOT NULL,
-        [Name] nvarchar(100) NOT NULL,
+        [Name] nvarchar(100) COLLATE Latin1_General_100_CI_AS NOT NULL,
         [Capacity] int NOT NULL,
         CONSTRAINT [PK_ConferenceRooms] PRIMARY KEY ([Id]),
         CONSTRAINT [CK_ConferenceRooms_Capacity] CHECK ([Capacity] BETWEEN 2 AND 2000),
@@ -149,10 +149,10 @@ BEGIN
         [RoomSlotId] int NOT NULL,
         [SectorId] int NOT NULL,
         [Status] nvarchar(16) NOT NULL,
-        [Notes] nvarchar(500) NULL,
+        [Notes] nvarchar(500) COLLATE Latin1_General_100_CI_AS NULL,
         [CreatedAtUtc] datetime2(3) NOT NULL,
         [CancelledAtUtc] datetime2(3) NULL,
-        [CancellationReason] nvarchar(250) NULL,
+        [CancellationReason] nvarchar(250) COLLATE Latin1_General_100_CI_AS NULL,
         CONSTRAINT [PK_Reservations] PRIMARY KEY ([Id]),
         CONSTRAINT [CK_Reservations_Status] CHECK ([Status] IN ('Confirmed', 'Cancelled')),
         CONSTRAINT [FK_Reservations_Investors_InvestorId] FOREIGN KEY ([InvestorId]) REFERENCES [Investors] ([Id]) ON DELETE NO ACTION,

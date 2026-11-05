@@ -489,6 +489,5 @@ $RECYCLE.BIN/
 *.dtproj.user
 *.rptproj.user
 *.rptproj.rsuser
-*.database
 bi/**/bin/
 bi/**/obj/

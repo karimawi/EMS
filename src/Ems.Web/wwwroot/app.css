@@ -66,7 +66,18 @@ code {
   background: var(--mud-palette-action-default-hover);
 }
 
-/* The splash covers the moment the circuit takes to start, and goes as soon as the layout renders. */
+/* Text for screen readers only. */
+.ems-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The splash covers the second the circuit takes to start. The EFG lockup fades in over the brand green while two
+   soft lights drift behind it, and the whole thing fades away once the layout has rendered. */
 .app-splash {
   position: fixed;
   inset: 0;
@@ -74,23 +85,94 @@ code {
   display: grid;
   place-content: center;
   justify-items: center;
-  gap: 14px;
-  background: #f4f6f5;
-  color: #56635d;
-  font: 500 14px "Inter", system-ui, sans-serif;
+  gap: 30px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, #1a5c43 0%, #124734 48%, #0b2f22 100%);
+  color: #ffffff;
+  font-family: "Inter", system-ui, sans-serif;
+  transition: opacity 0.5s ease, display 0.5s allow-discrete;
 }
 
-.app-splash img { animation: ems-breathe 1.6s ease-in-out infinite; }
-
-@media (prefers-color-scheme: dark) {
-  .app-splash { background: #0d1210; color: #9db0a8; }
+.app-splash::before,
+.app-splash::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+  filter: blur(48px);
+  will-change: transform;
 }
 
-body:has(.mud-layout) .app-splash { display: none; }
+.app-splash::before {
+  width: 72vmax;
+  height: 72vmax;
+  margin: -36vmax 0 0 -36vmax;
+  background: radial-gradient(closest-side, rgba(138, 191, 167, 0.34), rgba(138, 191, 167, 0) 72%);
+  animation: ems-spotlight-drift 16s ease-in-out infinite alternate;
+}
 
-@keyframes ems-breathe {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(0.92); opacity: 0.7; }
+.app-splash::after {
+  width: 44vmax;
+  height: 44vmax;
+  margin: -22vmax 0 0 -22vmax;
+  background: radial-gradient(closest-side, rgba(220, 241, 231, 0.2), rgba(220, 241, 231, 0) 70%);
+  animation: ems-spotlight-drift 11s ease-in-out -5s infinite alternate-reverse;
+}
+
+.app-splash > * { position: relative; z-index: 1; }
+
+.app-splash-lockup {
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 3vw, 20px);
+  opacity: 0;
+  animation: ems-splash-in 1.1s cubic-bezier(0.2, 0.7, 0.2, 1) 0.15s forwards;
+}
+
+.app-splash-lockup img { display: block; height: clamp(26px, 7vw, 40px); width: auto; }
+.app-splash-rule { width: 1px; height: clamp(26px, 7vw, 40px); background: rgba(255, 255, 255, 0.4); }
+.app-splash-product { font-size: clamp(1.55rem, 6.2vw, 2.25rem); font-weight: 600; line-height: 1; letter-spacing: 0.01em; }
+
+/* A thin line with a glint running along it, so a slow start still looks alive. */
+.app-splash-progress {
+  width: 132px;
+  height: 2px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.14);
+  opacity: 0;
+  animation: ems-splash-in 0.8s ease 0.7s forwards;
+}
+
+.app-splash-progress::after {
+  content: "";
+  display: block;
+  width: 40%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.8), transparent);
+  animation: ems-splash-glint 1.5s ease-in-out infinite;
+}
+
+body:has(.mud-layout) .app-splash { opacity: 0; display: none; }
+
+@keyframes ems-splash-in {
+  from { opacity: 0; transform: translateY(8px); filter: blur(6px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+
+@keyframes ems-spotlight-drift {
+  from { transform: translate(-14%, -9%) scale(1); }
+  to { transform: translate(12%, 8%) scale(1.18); }
+}
+
+@keyframes ems-splash-glint {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(250%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-splash::before, .app-splash::after, .app-splash-progress::after { animation: none; }
+  .app-splash-lockup, .app-splash-progress { animation: none; opacity: 1; }
 }
 
 /* 2. Shell ----------------------------------------------------------------- */

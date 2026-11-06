@@ -16,7 +16,8 @@ public interface ISectorService
 
     Task<Result<int>> CreateAsync(SectorInput input, CancellationToken cancellationToken = default);
 
-    Task<Result> RenameAsync(int sectorId, SectorInput input, CancellationToken cancellationToken = default);
+    /// <summary>Renames a sector, and changes its icon if the input picks one.</summary>
+    Task<Result> UpdateAsync(int sectorId, SectorInput input, CancellationToken cancellationToken = default);
 
     Task<Result> DeleteAsync(int sectorId, CancellationToken cancellationToken = default);
 }
@@ -32,7 +33,7 @@ internal sealed class SectorService(
         await using var db = await dbFactory.CreateAsync(cancellationToken);
         return await db.Sectors
             .OrderBy(sector => sector.Name)
-            .Select(sector => new SectorSummary(sector.Id, sector.Name))
+            .Select(sector => new SectorSummary(sector.Id, sector.Name, sector.Icon))
             .ToListAsync(cancellationToken);
     }
 
@@ -44,6 +45,7 @@ internal sealed class SectorService(
             .Select(sector => new SectorUsage(
                 sector.Id,
                 sector.Name,
+                sector.Icon,
                 db.Investors.Count(investor => investor.Availability.Any(window => window.SectorId == sector.Id)),
                 db.Presenters.Count(presenter => presenter.Availability.Any(window => window.SectorId == sector.Id)),
                 db.Reservations.Count(reservation => reservation.SectorId == sector.Id && reservation.Status == ReservationStatus.Confirmed)))
@@ -59,7 +61,7 @@ internal sealed class SectorService(
         }
 
         await using var db = await dbFactory.CreateAsync(cancellationToken);
-        var sector = new Sector(input.Name);
+        var sector = new Sector(input.Name, input.Icon ?? SectorIconSuggestions.Suggest(input.Name));
         if (await db.Sectors.AnyAsync(existing => existing.Name == sector.Name, cancellationToken))
         {
             return Error.Conflict($"The sector \"{sector.Name}\" already exists.");
@@ -69,7 +71,7 @@ internal sealed class SectorService(
         return await SaveAsync(db, () => sector.Id, cancellationToken);
     }
 
-    public async Task<Result> RenameAsync(int sectorId, SectorInput input, CancellationToken cancellationToken = default)
+    public async Task<Result> UpdateAsync(int sectorId, SectorInput input, CancellationToken cancellationToken = default)
     {
         var validation = await validator.ValidateAsync(input, cancellationToken);
         if (!validation.IsValid)
@@ -85,6 +87,11 @@ internal sealed class SectorService(
         }
 
         sector.Rename(input.Name);
+        if (input.Icon is { } icon)
+        {
+            sector.ChangeIcon(icon);
+        }
+
         if (await db.Sectors.AnyAsync(other => other.Id != sectorId && other.Name == sector.Name, cancellationToken))
         {
             return Error.Conflict($"The sector \"{sector.Name}\" already exists.");

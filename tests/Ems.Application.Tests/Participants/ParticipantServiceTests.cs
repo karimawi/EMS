@@ -3,6 +3,7 @@ using Ems.Application.Participants;
 using Ems.Application.Reservations;
 using Ems.Application.Tests.Support;
 using Ems.Domain.Participants;
+using Ems.Domain.Sectors;
 using static Ems.Application.Tests.Support.Arrange;
 
 namespace Ems.Application.Tests.Participants;
@@ -23,11 +24,14 @@ public sealed class ParticipantServiceTests : IAsyncLifetime
     public ValueTask DisposeAsync() => _db.DisposeAsync();
 
     [Fact]
-    public async Task Lists_each_sector_window_with_its_name()
+    public async Task Lists_each_sector_window_with_its_name_and_icon()
     {
         var cib = (await Investors.ListAsync()).Single();
 
         Assert.Equal(["Finance", "IT", "Real Estate", "Restaurants"], cib.SectorNames);
+        Assert.Equal(
+            [SectorIcon.Finance, SectorIcon.Technology, SectorIcon.RealEstate, SectorIcon.Restaurants],
+            cib.Availability.Select(window => window.SectorIcon));
         Assert.All(cib.Availability, window => Assert.Equal("1:00 PM – 4:00 PM", window.Time.ToString()));
     }
 

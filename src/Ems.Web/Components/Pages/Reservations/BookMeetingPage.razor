@@ -1,6 +1,7 @@
 @page "/reservations/new"
 @using Ems.Application.Participants
 @using Ems.Application.Reservations
+@using Ems.Application.Sectors
 @using Ems.Domain.Participants
 @inject IParticipantService<Investor> Investors
 @inject IBookingService Booking
@@ -37,13 +38,8 @@
                 @if (_investor is not null)
                 {
                     <div class="ems-section-label">Sectors @_investor.Name is interested in</div>
-                    <MudChipSet T="int" SelectedValue="@(_sectorId ?? 0)" SelectedValueChanged="SelectSectorAsync"
-                                SelectionMode="SelectionMode.SingleSelection" CheckMark="true" Color="Color.Primary" Variant="Variant.Outlined">
-                        @foreach (var sector in InvestorSectors)
-                        {
-                            <MudChip T="int" Value="sector.SectorId" Text="@sector.SectorName" />
-                        }
-                    </MudChipSet>
+                    <SectorTiles Sectors="InvestorSectorTiles" IsSelected="@(sectorId => sectorId == _sectorId)" OnToggle="SelectSectorAsync"
+                                 Detail="InvestorHours" Label="@($"Sectors {_investor.Name} is interested in")" />
                     <DayTimeline Lanes="InvestorLanes" />
                 }
             </BookingStep>
@@ -176,6 +172,12 @@
     private string? SelectedSectorName =>
         InvestorSectors.FirstOrDefault(window => window.SectorId == _sectorId)?.SectorName;
 
+    private IReadOnlyList<SectorSummary> InvestorSectorTiles =>
+        [.. InvestorSectors.Select(window => new SectorSummary(window.SectorId, window.SectorName, window.SectorIcon))];
+
+    private string InvestorHours(int sectorId) =>
+        string.Join(", ", _investor!.Availability.Where(window => window.SectorId == sectorId).Select(window => window.Time.ToString()));
+
     private IReadOnlyList<DayTimeline.Lane> InvestorLanes =>
     [
         .. InvestorSectors.Select(sector => new DayTimeline.Lane(
@@ -214,7 +216,12 @@
 
     private async Task SelectSectorAsync(int sectorId)
     {
-        _sectorId = sectorId == 0 ? null : sectorId;
+        if (sectorId == _sectorId)
+        {
+            return;
+        }
+
+        _sectorId = sectorId;
         ResetFrom(sector: false);
         await LoadOptionsAsync();
     }

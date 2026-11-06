@@ -39,7 +39,9 @@ else
                                Margin="Margin.Dense" Clearable="true" Class="ems-grid-filter" MultiSelectionTextFunc="SectorFilterText">
                         @foreach (var sector in _sectors)
                         {
-                            <MudSelectItem T="int" Value="sector.Id">@sector.Name</MudSelectItem>
+                            <MudSelectItem T="int" Value="sector.Id">
+                                <span class="ems-icon-label"><MudIcon Icon="@SectorIcons.Svg(sector.Icon)" Size="Size.Small" />@sector.Name</span>
+                            </MudSelectItem>
                         }
                     </MudSelect>
                     <MudSwitch T="bool" @bind-Value="_onlyWithoutMeetings" Color="Color.Primary" Label="Without meetings only" />
@@ -67,7 +69,9 @@ else
                         <div class="ems-windows">
                             @foreach (var window in context.Item.Availability)
                             {
-                                <span class="ems-window-tag"><strong>@window.SectorName</strong> @window.Time.ToString()</span>
+                                <span class="ems-window-tag">
+                                    <MudIcon Icon="@SectorIcons.Svg(window.SectorIcon)" Size="Size.Small" /><strong>@window.SectorName</strong> @window.Time.ToString()
+                                </span>
                             }
                         </div>
                     </CellTemplate>

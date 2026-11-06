@@ -16,6 +16,6 @@ internal sealed class SectorConfiguration : IEntityTypeConfiguration<Sector>
         builder.HasIndex(sector => sector.Name).IsUnique();
 
         // The starter sectors ship with the schema, so SSIS, SSRS and the app all begin with the same list.
-        builder.HasData(SectorCatalog.Defaults.Select((name, index) => new { Id = index + 1, Name = name }));
+        builder.HasData(SectorCatalog.Defaults.Select((sector, index) => new { Id = index + 1, sector.Name, sector.Icon }));
     }
 }

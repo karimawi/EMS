@@ -11,9 +11,19 @@ public sealed class Sector : Entity
     {
     }
 
-    public Sector(string name) => Rename(name);
+    public Sector(string name, SectorIcon icon = SectorIcon.General)
+    {
+        Rename(name);
+        ChangeIcon(icon);
+    }
 
     public string Name { get; private set; } = null!;
 
+    /// <summary>The picture shown with the sector wherever people see it or pick it.</summary>
+    public SectorIcon Icon { get; private set; }
+
     public void Rename(string name) => Name = Text.Required(name, "Sector name", NameMaxLength);
+
+    public void ChangeIcon(SectorIcon icon) =>
+        Icon = Enum.IsDefined(icon) ? icon : throw new DomainException("That isn't one of the sector icons.");
 }

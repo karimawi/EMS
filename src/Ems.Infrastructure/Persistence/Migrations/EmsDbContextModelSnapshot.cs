@@ -355,6 +355,11 @@ namespace Ems.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Icon")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(60)
@@ -372,71 +377,85 @@ namespace Ems.Infrastructure.Persistence.Migrations
                         new
                         {
                             Id = 1,
+                            Icon = "Agriculture",
                             Name = "Agriculture"
                         },
                         new
                         {
                             Id = 2,
+                            Icon = "Education",
                             Name = "Education"
                         },
                         new
                         {
                             Id = 3,
+                            Icon = "Energy",
                             Name = "Energy"
                         },
                         new
                         {
                             Id = 4,
+                            Icon = "Finance",
                             Name = "Finance"
                         },
                         new
                         {
                             Id = 5,
+                            Icon = "FinTech",
                             Name = "FinTech"
                         },
                         new
                         {
                             Id = 6,
+                            Icon = "Healthcare",
                             Name = "Healthcare"
                         },
                         new
                         {
                             Id = 7,
+                            Icon = "Technology",
                             Name = "IT"
                         },
                         new
                         {
                             Id = 8,
+                            Icon = "Logistics",
                             Name = "Logistics"
                         },
                         new
                         {
                             Id = 9,
+                            Icon = "Manufacturing",
                             Name = "Manufacturing"
                         },
                         new
                         {
                             Id = 10,
+                            Icon = "RealEstate",
                             Name = "Real Estate"
                         },
                         new
                         {
                             Id = 11,
+                            Icon = "Restaurants",
                             Name = "Restaurants"
                         },
                         new
                         {
                             Id = 12,
+                            Icon = "Retail",
                             Name = "Retail"
                         },
                         new
                         {
                             Id = 13,
+                            Icon = "Telecom",
                             Name = "Telecom"
                         },
                         new
                         {
                             Id = 14,
+                            Icon = "Tourism",
                             Name = "Tourism"
                         });
                 });

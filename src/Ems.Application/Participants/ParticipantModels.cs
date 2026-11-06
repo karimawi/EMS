@@ -2,11 +2,12 @@ using Ems.Application.Common;
 using Ems.Application.Organizations;
 using Ems.Domain.Participants;
 using Ems.Domain.Scheduling;
+using Ems.Domain.Sectors;
 using FluentValidation;
 
 namespace Ems.Application.Participants;
 
-public sealed record AvailabilitySummary(int SectorId, string SectorName, TimeRange Time);
+public sealed record AvailabilitySummary(int SectorId, string SectorName, SectorIcon SectorIcon, TimeRange Time);
 
 public sealed record ParticipantSummary(
     int Id,

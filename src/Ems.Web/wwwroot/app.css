@@ -483,6 +483,9 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 .ems-windows { display: flex; flex-wrap: wrap; gap: 4px; }
 
 .ems-window-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 2px 8px;
   background: var(--ems-surface-sunken);
   border: 1px solid var(--ems-border);
@@ -490,13 +493,96 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
   white-space: nowrap;
 }
 
-.ems-window-tag strong { font-weight: 650; margin-right: 4px; }
+.ems-window-tag .mud-icon-root { font-size: 0.95rem; color: var(--mud-palette-primary); }
+.ems-window-tag strong { font-weight: 650; margin-right: 2px; }
+
+/* An icon in front of a label, as in the sector lists. */
+.ems-icon-label { display: inline-flex; align-items: center; gap: 8px; }
+
+/* Sector tiles, for picking sectors on the participant forms and when booking. */
+.ems-sector-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(116px, 1fr));
+  gap: 8px;
+}
+
+.ems-sector-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 92px;
+  padding: 14px 8px 12px;
+  border: 1px solid var(--ems-border);
+  background: var(--ems-surface-raised);
+  color: var(--mud-palette-text-primary);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 550;
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.ems-sector-tile:hover { border-color: var(--mud-palette-primary); }
+.ems-sector-tile:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+.ems-sector-tile .ems-sector-tile-icon { font-size: 1.75rem; color: var(--mud-palette-primary); }
+
+.ems-sector-tile.is-selected {
+  border-color: var(--mud-palette-primary);
+  background: var(--ems-highlight);
+  color: var(--ems-highlight-text);
+  box-shadow: inset 0 0 0 1px var(--mud-palette-primary);
+}
+
+.ems-sector-tile-check { position: absolute; top: 6px; right: 6px; color: var(--mud-palette-primary); }
+.ems-sector-tile-detail { color: var(--mud-palette-text-secondary); font-size: 0.72rem; font-weight: 400; }
+.ems-sector-tile.is-selected .ems-sector-tile-detail { color: inherit; }
+
+/* The icon picker on the sector form. */
+.ems-icon-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ems-icon-picker .mud-tooltip-root { display: block; }
+
+.ems-icon-choice {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--ems-border);
+  background: var(--ems-surface-raised);
+  color: var(--mud-palette-text-secondary);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.ems-icon-choice:hover { border-color: var(--mud-palette-primary); color: var(--mud-palette-primary); }
+.ems-icon-choice:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+
+.ems-icon-choice.is-selected {
+  border-color: var(--mud-palette-primary);
+  background: var(--mud-palette-primary);
+  color: var(--mud-palette-primary-text);
+}
 
 .ems-availability { margin-top: 8px; }
 
+/* The hours for each sector someone picked. */
+.ems-sector-hours { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ems-border); }
+.ems-sector-hours-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ems-sector-hours-head .mud-button-root { margin-left: auto; }
+
 .ems-availability-row {
   display: grid;
-  grid-template-columns: minmax(150px, 1.4fr) minmax(130px, 1fr) minmax(130px, 1fr) auto;
+  grid-template-columns: minmax(130px, 1fr) minmax(130px, 1fr) auto;
   align-items: start;
   gap: 10px;
   margin-bottom: 8px;
@@ -713,8 +799,8 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 @media (max-width: 600px) {
   .ems-page { padding-top: 16px; }
   .ems-card { padding: 16px; }
-  .ems-availability-row { grid-template-columns: 1fr 1fr; }
-  .ems-availability-row > :first-child { grid-column: 1 / -1; }
+  .ems-availability-row { grid-template-columns: 1fr 1fr auto; gap: 8px; }
+  .ems-sector-tiles { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
   .ems-timeline-lane { grid-template-columns: 72px 1fr; }
   .ems-timeline-axis, .ems-timeline-legend { margin-left: 84px; }
   .ems-bars-row { grid-template-columns: 90px 1fr; }

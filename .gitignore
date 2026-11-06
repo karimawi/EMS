@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Database backups from deploy/backup.sh
+backups/
+
 # User-specific files
 *.rsuser
 *.suo

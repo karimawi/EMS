@@ -1,0 +1,6 @@
+# The web server in front of EFG Events. EMS_SITE_ADDRESS decides how it answers:
+#   :80                  plain HTTP, on whatever address the server has
+#   events.example.com   HTTPS, with a certificate Caddy gets from Let's Encrypt and renews by itself
+{$EMS_SITE_ADDRESS} {
+	reverse_proxy web:8080
+}

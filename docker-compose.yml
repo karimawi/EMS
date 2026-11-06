@@ -1,0 +1,75 @@
+# EFG Events with its database, behind a small web server.
+#
+#   docker compose up -d                       on your own machine: http://localhost:8080
+#   sudo ./deploy/install.sh                   on a server: http://<server address>
+#   sudo ./deploy/install.sh events.example.com   on a server with a domain: https://events.example.com
+#
+# Settings come from .env (see .env.example). Nothing needs changing to try it locally.
+name: efg-events
+
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    # SQL Server only ships for x86-64. Elsewhere, like an ARM Mac, Docker emulates it.
+    platform: linux/amd64
+    environment:
+      ACCEPT_EULA: "Y"
+      # Express is free to use in production. Its limits (10 GB per database) are far beyond one event.
+      MSSQL_PID: Express
+      MSSQL_SA_PASSWORD: ${EMS_DB_PASSWORD:-Efg_Events_Local_1}
+    volumes:
+      - db-data:/var/opt/mssql
+    healthcheck:
+      test: /opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P "$${MSSQL_SA_PASSWORD}" -Q "SELECT 1" -b -o /dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+    # No ports: only the app can reach the database.
+
+  web:
+    build: .
+    image: efg-events:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Ems: Server=db;Database=EMS;User Id=sa;Password=${EMS_DB_PASSWORD:-Efg_Events_Local_1};TrustServerCertificate=True
+      Database__SeedSampleData: ${EMS_SAMPLE_DATA:-true}
+      Event__Date: ${EMS_EVENT_DATE:-}
+      # The web server in front passes on whether the visitor came over HTTPS.
+      ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
+    volumes:
+      - web-keys:/home/app/.aspnet/DataProtection-Keys
+    restart: unless-stopped
+
+  proxy:
+    image: caddy:2
+    depends_on:
+      web:
+        condition: service_healthy
+    environment:
+      # ":80" is plain HTTP. A domain name gets a free HTTPS certificate from Let's Encrypt.
+      EMS_SITE_ADDRESS: ${EMS_SITE_ADDRESS:-:80}
+    ports:
+      - ${EMS_HTTP_PORT:-8080}:80
+      - ${EMS_HTTPS_PORT:-8443}:443
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    healthcheck:
+      # Caddy's admin API, which only listens inside the container.
+      test: wget --quiet --output-document=/dev/null http://localhost:2019/config/ || exit 1
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  web-keys:
+  caddy-data:
+  caddy-config:

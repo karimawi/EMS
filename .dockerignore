@@ -1,0 +1,13 @@
+# The image only needs src/ and the build settings at the root.
+**/bin/
+**/obj/
+.git/
+.github/
+.vs/
+.vscode/
+bi/
+database/
+deploy/
+docs/
+tests/
+.env

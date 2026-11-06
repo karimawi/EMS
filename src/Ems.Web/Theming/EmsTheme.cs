@@ -3,8 +3,8 @@ using MudBlazor;
 namespace Ems.Web.Theming;
 
 /// <summary>
-/// The EFG Events look: EFG Holding's green, a green navigation rail and Inter type, in light and dark. The neutrals
-/// carry a hint of the same green so greys don't look cold next to the brand colour.
+/// The EFG Events look: EFG Holding's green, a green navigation rail, Inter type and square corners, in light and dark.
+/// The neutrals carry a hint of the same green so greys don't look cold next to the brand colour.
 /// </summary>
 public static class EmsTheme
 {
@@ -85,7 +85,7 @@ public static class EmsTheme
         },
         LayoutProperties = new LayoutProperties
         {
-            DefaultBorderRadius = "10px",
+            DefaultBorderRadius = "0",
             DrawerWidthLeft = "264px",
             AppbarHeight = "64px",
         },

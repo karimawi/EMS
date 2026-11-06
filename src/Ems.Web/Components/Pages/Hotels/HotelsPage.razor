@@ -15,7 +15,7 @@
 
 @if (_hotels is null)
 {
-    <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="420px" Class="ems-skeleton" />
+    <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="420px" />
 }
 else if (_hotels.Count == 0)
 {
@@ -55,7 +55,7 @@ else
         <MudItem xs="12" md="8">
             @if (_selected is null)
             {
-                <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="420px" Class="ems-skeleton" />
+                <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="420px" />
             }
             else
             {

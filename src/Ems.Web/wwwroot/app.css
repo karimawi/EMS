@@ -63,7 +63,6 @@ code {
   font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
   font-size: 0.85em;
   padding: 0.1em 0.35em;
-  border-radius: 4px;
   background: var(--mud-palette-action-default-hover);
 }
 
@@ -124,7 +123,6 @@ body:has(.mud-layout) .app-splash { display: none; }
 }
 
 .ems-nav .mud-nav-link {
-  border-radius: 8px;
   margin: 1px 0;
   padding: 8px 12px;
   font-weight: 500;
@@ -143,6 +141,21 @@ body:has(.mud-layout) .app-splash { display: none; }
 .ems-nav .mud-nav-link.active .mud-nav-link-icon { color: #d5e0dc; }
 
 .ems-page { padding-top: 28px; padding-bottom: 48px; }
+
+/* Square corners everywhere. Setting the theme radius to 0 takes care of most of
+   MudBlazor, but these components hard-code their own curves. The analog clock in
+   the time picker keeps its circles, because a clock face has no corners. */
+.mud-chip.mud-chip-size-small,
+.mud-chip.mud-chip-size-medium,
+.mud-chip.mud-chip-size-large,
+.mud-avatar,
+.mud-badge,
+.mud-icon-button,
+.mud-pagination .mud-pagination-item > *,
+.mud-switch-span .mud-switch-track,
+.mud-switch-button .mud-switch-thumb-small,
+.mud-switch-button .mud-switch-thumb-medium,
+.mud-switch-button .mud-switch-thumb-large { border-radius: 0; }
 
 /* 3. Page furniture -------------------------------------------------------- */
 
@@ -194,7 +207,6 @@ body:has(.mud-layout) .app-splash { display: none; }
 .ems-card {
   background: var(--ems-surface-raised);
   border: 1px solid var(--ems-border);
-  border-radius: 14px !important;
   box-shadow: var(--ems-shadow);
   padding: 20px;
 }
@@ -211,7 +223,6 @@ body:has(.mud-layout) .app-splash { display: none; }
 
 .ems-card-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 
-.ems-skeleton { border-radius: 14px; }
 
 .ems-empty {
   display: flex;
@@ -228,7 +239,6 @@ body:has(.mud-layout) .app-splash { display: none; }
   width: 52px;
   height: 52px;
   margin-bottom: 6px;
-  border-radius: 14px;
   color: var(--mud-palette-primary);
   background: rgba(var(--mud-palette-primary-rgb), 0.1);
 }
@@ -269,7 +279,6 @@ body:has(.mud-layout) .app-splash { display: none; }
   place-items: center;
   width: 32px;
   height: 32px;
-  border-radius: 10px;
   color: var(--mud-palette-primary);
   background: rgba(var(--mud-palette-primary-rgb), 0.1);
 }
@@ -280,7 +289,6 @@ body:has(.mud-layout) .app-splash { display: none; }
 .ems-meter {
   display: block;
   height: 8px;
-  border-radius: 4px;
   overflow: hidden;
   background: var(--ems-meter-track);
 }
@@ -288,7 +296,6 @@ body:has(.mud-layout) .app-splash { display: none; }
 .ems-meter-fill {
   display: block;
   height: 100%;
-  border-radius: 0 4px 4px 0;
   background: var(--ems-meter-fill);
   transition: width 0.4s ease;
 }
@@ -307,7 +314,7 @@ body:has(.mud-layout) .app-splash { display: none; }
 .ems-viz-legend { display: flex; flex-wrap: wrap; gap: 16px; color: var(--mud-palette-text-secondary); font-size: 0.82rem; }
 .ems-viz-legend span { display: inline-flex; align-items: center; gap: 6px; }
 
-.ems-swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.ems-swatch { width: 12px; height: 12px; display: inline-block; }
 .ems-swatch.is-investors, .ems-bar.is-investors { background: var(--ems-viz-investors); }
 .ems-swatch.is-presenters, .ems-bar.is-presenters { background: var(--ems-viz-presenters); }
 
@@ -325,7 +332,7 @@ body:has(.mud-layout) .app-splash { display: none; }
 /* Two bars per sector, with a 2px gap between them. */
 .ems-bars-pair { display: flex; flex-direction: column; gap: 2px; }
 .ems-bar-line { display: flex; align-items: center; gap: 8px; height: 12px; }
-.ems-bar { display: block; height: 10px; border-radius: 0 4px 4px 0; transition: width 0.4s ease; }
+.ems-bar { display: block; height: 10px; transition: width 0.4s ease; }
 .ems-bar-value { color: var(--mud-palette-text-secondary); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 
 .ems-numeric-table td:not(:first-child), .ems-numeric-table th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
@@ -356,14 +363,13 @@ body:has(.mud-layout) .app-splash { display: none; }
 .ems-timeline-track {
   position: relative;
   height: 14px;
-  border-radius: 4px;
   background: var(--ems-surface-sunken);
   border: 1px solid var(--ems-border);
 }
 
 .is-compact .ems-timeline-track { height: 8px; }
 
-.ems-timeline-window, .ems-timeline-meeting { position: absolute; top: 0; bottom: 0; border-radius: 3px; }
+.ems-timeline-window, .ems-timeline-meeting { position: absolute; top: 0; bottom: 0; }
 .ems-timeline-window { background: var(--ems-window); }
 .ems-timeline-meeting { background: var(--ems-meeting); box-shadow: 0 0 0 1px var(--ems-surface-raised); }
 
@@ -383,7 +389,6 @@ body:has(.mud-layout) .app-splash { display: none; }
   width: 100%;
   padding: 12px 14px;
   border: 1px solid transparent;
-  border-radius: 10px;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -405,7 +410,6 @@ body:has(.mud-layout) .app-splash { display: none; }
   padding: 14px 16px;
   margin-bottom: 10px;
   border: 1px solid var(--ems-border);
-  border-radius: 12px;
   background: var(--ems-surface-sunken);
 }
 
@@ -419,7 +423,7 @@ body:has(.mud-layout) .app-splash { display: none; }
 
 .ems-slot-legend { display: flex; gap: 14px; margin-left: auto; color: var(--mud-palette-text-secondary); font-size: 0.78rem; }
 .ems-slot-legend span { display: inline-flex; align-items: center; gap: 6px; }
-.ems-slot-legend i { width: 14px; height: 10px; border-radius: 3px; display: inline-block; }
+.ems-slot-legend i { width: 14px; height: 10px; display: inline-block; }
 .ems-slot-legend .is-free { border: 1.5px solid var(--mud-palette-lines-inputs); }
 .ems-slot-legend .is-occupied { background: var(--mud-palette-primary); }
 
@@ -443,7 +447,6 @@ body:has(.mud-layout) .app-splash { display: none; }
 
 .ems-window-tag {
   padding: 2px 8px;
-  border-radius: 6px;
   background: var(--ems-surface-sunken);
   border: 1px solid var(--ems-border);
   font-size: 0.75rem;
@@ -488,7 +491,6 @@ body:has(.mud-layout) .app-splash { display: none; }
   flex-shrink: 0;
   width: 30px;
   height: 30px;
-  border-radius: 50%;
   font-weight: 700;
   font-size: 0.85rem;
   color: var(--mud-palette-primary);
@@ -507,7 +509,6 @@ body:has(.mud-layout) .app-splash { display: none; }
   gap: 4px;
   padding: 12px 14px;
   border: 1px solid var(--ems-border);
-  border-radius: 12px;
   background: var(--ems-surface-raised);
   color: inherit;
   font: inherit;
@@ -531,7 +532,6 @@ body:has(.mud-layout) .app-splash { display: none; }
 .ems-option-badge {
   margin-top: 4px;
   padding: 2px 8px;
-  border-radius: 999px;
   font-size: 0.72rem;
   font-weight: 600;
   background: var(--ems-surface-sunken);
@@ -553,8 +553,8 @@ body:has(.mud-layout) .app-splash { display: none; }
 .ems-steps-list strong { color: var(--mud-palette-text-primary); }
 
 .ems-how { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; counter-reset: how; }
-.ems-how li { counter-increment: how; padding: 14px 16px; border-radius: 12px; background: var(--ems-surface-sunken); border: 1px solid var(--ems-border); color: var(--mud-palette-text-secondary); font-size: 0.84rem; }
-.ems-how li::before { content: counter(how); display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; border-radius: 50%; font-weight: 700; font-size: 0.75rem; color: var(--mud-palette-primary); background: rgba(var(--mud-palette-primary-rgb), 0.12); }
+.ems-how li { counter-increment: how; padding: 14px 16px; background: var(--ems-surface-sunken); border: 1px solid var(--ems-border); color: var(--mud-palette-text-secondary); font-size: 0.84rem; }
+.ems-how li::before { content: counter(how); display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 8px; font-weight: 700; font-size: 0.75rem; color: var(--mud-palette-primary); background: rgba(var(--mud-palette-primary-rgb), 0.12); }
 .ems-how strong { color: var(--mud-palette-text-primary); }
 
 /* 9. Schedule & room board ---------------------------------------------------- */
@@ -571,7 +571,6 @@ body:has(.mud-layout) .app-splash { display: none; }
 .ems-board-track {
   position: relative;
   height: 40px;
-  border-radius: 8px;
   background: var(--ems-surface-sunken);
   border: 1px solid var(--ems-border);
 }
@@ -585,7 +584,6 @@ body:has(.mud-layout) .app-splash { display: none; }
   display: flex;
   align-items: center;
   padding: 0 8px;
-  border-radius: 6px;
   border: 1.5px dashed var(--mud-palette-lines-inputs);
   color: var(--mud-palette-text-secondary);
   font-size: 0.75rem;
@@ -636,7 +634,7 @@ body:has(.mud-layout) .app-splash { display: none; }
 .ems-report-foot { margin-top: 24px; color: var(--mud-palette-text-secondary); font-size: 0.75rem; text-align: right; }
 
 .ems-ssrs-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
-.ems-ssrs-frame { width: 100%; height: 78vh; border: 1px solid var(--ems-border); border-radius: 14px; background: #ffffff; }
+.ems-ssrs-frame { width: 100%; height: 78vh; border: 1px solid var(--ems-border); background: #ffffff; }
 
 /* 11. Import ------------------------------------------------------------------ */
 
@@ -647,7 +645,6 @@ body:has(.mud-layout) .app-splash { display: none; }
   gap: 6px;
   padding: 28px 16px;
   border: 2px dashed var(--mud-palette-lines-inputs);
-  border-radius: 14px;
   background: var(--ems-surface-sunken);
   text-align: center;
   cursor: pointer;

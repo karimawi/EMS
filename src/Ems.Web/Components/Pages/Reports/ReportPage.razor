@@ -36,11 +36,11 @@
     </MudSelect>
 </div>
 
-<MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" KeepPanelsAlive="true" Class="ems-tabs">
+<MudTabs Elevation="0" ApplyEffectsToContainer="true" KeepPanelsAlive="true" Class="ems-tabs">
     <MudTabPanel Text="Report" Icon="@Icons.Material.Rounded.Description">
         @if (_meetings is null)
         {
-            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="360px" Class="ems-skeleton" />
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="360px" />
         }
         else
         {

@@ -6,7 +6,8 @@ share the sector, both are free for the whole hour, and a room is free at that t
 double-booked.
 
 Built with **.NET 10**, **EF Core 10** on **SQL Server**, **Blazor** (interactive server) with **MudBlazor**, an
-**SSRS** report and an **SSIS** package, and dressed in EFG Holding's green with square corners throughout.
+**SSRS** report and an **SSIS** package. It's dressed in EFG Holding's green with square corners throughout, and it works
+on a phone as well as on a desktop.
 
 ![Dashboard](docs/screenshots/dashboard.png)
 
@@ -14,10 +15,10 @@ Built with **.NET 10**, **EF Core 10** on **SQL Server**, **Blazor** (interactiv
 
 | Brief | Where | What you get |
 |---|---|---|
-| 1. Hotel information | **Hotels & rooms** (`/hotels`) | Hotels with their conference rooms and each room's one-hour slots. Slots come from an analog clock picker, singly or as an hourly range ("1 PM to 4 PM" gives 1–2, 2–3 and 3–4), with an overlap preview. Free and occupied slots are told apart at a glance. |
-| 2. Investor information | **Investors** (`/investors`) | Name, mobile, e-mail, website and any number of *sector + time window* rows, such as Finance 10 AM–1 PM and Retail 4 PM–8 PM, with a live day timeline. The company's icon is pulled from its website automatically. |
+| 1. Hotel information | **Hotels & rooms** (`/hotels`) | Hotels with their conference rooms and each room's one-hour slots. Slots come from an analog clock picker, singly or as an hourly range ("1 PM to 4 PM" gives 1–2, 2–3 and 3–4), with an overlap preview. Free and occupied slots are told apart at a glance, and each hotel's icon comes from its website. |
+| 2. Investor information | **Investors** (`/investors`) | Name, mobile, e-mail and website, then the sectors to meet about, picked from a grid of tiles with an icon each, and the hours for each one, such as Finance 10 AM–1 PM and Retail 4 PM–8 PM. A live day timeline shows the result. The company's icon is pulled from its website automatically. |
 | 3. Presenter information | **Presenters** (`/presenters`) | The same form and directory, for presenting companies. |
-| 4. Reservation | **Book a meeting** (`/reservations/new`) | Look up the investor, pick one of their sectors, and see only the hours that have a free room and at least one matching presenter. Pick the presenter, then a hotel, then only the rooms free at that hour, and confirm. |
+| 4. Reservation | **Book a meeting** (`/reservations/new`) | Look up the investor, pick one of their sectors, and see only the hours that have a free room and at least one matching presenter. Pick the presenter, then a hotel, then only the rooms free at that hour, and confirm. Presenters in the sector who can't make any hour are listed with the reason. |
 | 5. Report (SSRS) | **Meeting report** (`/report`) + [`bi/Ems.Reports`](bi/README.md) | Every reserved slot with investor, presenter, hotel and conference room, grouped by hotel and room. In the app it can be printed or exported to CSV; the SSRS version (`MeetingSchedule.rdl`) embeds on the same page once deployed. |
 | 6. SSIS package | [`bi/Ems.HotelImport`](bi/README.md) | `HotelImport.dtsx` loads every hotel CSV in a folder into `dbo.Hotels`, one hotel per line, and can be rerun safely. |
 
@@ -26,10 +27,13 @@ The brief's own example is the seed data: Hilton's two conference rooms (1–2, 
 
 | | |
 |---|---|
-| ![Booking](docs/screenshots/book-meeting.png) | ![Clock picker](docs/screenshots/clock-picker.png) |
+| ![Booking](docs/screenshots/book-meeting.png) | ![Why presenters can't meet](docs/screenshots/why-not.png) |
+| ![Sector tiles](docs/screenshots/sector-tiles.png) | ![Sector icon picker](docs/screenshots/sector-picker.png) |
+| ![Clock picker](docs/screenshots/clock-picker.png) | ![Website icon](docs/screenshots/website-icon.png) |
 | ![Hotels](docs/screenshots/hotels.png) | ![Room board](docs/screenshots/room-board.png) |
-| ![Website icon](docs/screenshots/website-icon.png) | ![Meeting report](docs/screenshots/report.png) |
+| ![Calendar invites and WhatsApp](docs/screenshots/invites.png) | ![Meeting report](docs/screenshots/report.png) |
 | ![Auto-scheduler](docs/screenshots/auto-scheduler.png) | ![Dark mode](docs/screenshots/dashboard-dark.png) |
+| ![On a phone](docs/screenshots/phones.png) | ![Splash screen](docs/screenshots/splash.png) |
 
 ## Business rules
 
@@ -62,10 +66,21 @@ The brief's own example is the seed data: Hilton's two conference rooms (1–2, 
   time: the free investors and presenters form a bipartite graph, and Kuhn's augmenting-path algorithm finds a
   maximum matching, capped at the number of free rooms. Investors with the fewest meetings are served first, so
   meetings spread fairly. You review and untick before anything is booked, and booking re-checks every meeting.
-* **Company icons from their websites.** Type a company's website and the editor finds its icon the way a browser
-  would: the icons the home page links to, its web app manifest, then `/favicon.ico`. It says the icon was pulled
-  automatically; upload your own to replace it, or press Reset to go back. Icons show in the directory and on the
-  booking page, with initials when there isn't one. Because the address comes from a form, the fetch is locked down:
+* **"Why can't they meet?"** When booking, every presenter in the sector who can't make any hour gets a sentence
+  saying why: they already meet this investor, their hours never overlap the investor's for long enough, no room has
+  a slot open while both are available, or one of them is booked at every hour that would work. It reuses
+  `MeetingRules`, so each presenter in the sector is either offered or explained, never both.
+* **Calendar invites and WhatsApp.** Every confirmed meeting has an "Add to calendar" file (iCalendar, times in UTC,
+  for Outlook, Google Calendar or a phone), and each agenda downloads someone's whole day. A WhatsApp button opens a
+  chat with the investor or the presenter with the confirmation already typed in. None of it needs an account, an
+  API key or the internet to produce.
+* **Sector icons.** Each sector has an icon, shown on the tiles, the directory and the sector list. A new sector picks
+  one from its name ("Aviation" gets a plane, "Oil & Gas" a barrel) until someone chooses another in the picker.
+* **Company icons from their websites.** Type an investor's, presenter's or hotel's website and the editor finds its
+  icon the way a browser would: the icons the home page links to, its web app manifest, then `/favicon.ico`. It says
+  the icon was pulled automatically; upload your own to replace it, or press Reset to go back. Icons show in the
+  directory, on the hotels page and on the booking page, with initials when there isn't one. Uploads and found icons
+  are stored in the database, and icons nothing uses any more are deleted. Because the address comes from a form, the fetch is locked down:
   public addresses only, every redirect and every connection checked (so internal or cloud-metadata addresses can't
   be reached), capped downloads, a time limit, and the image type taken from the bytes rather than the name.
 * **Live updates.** A booking in one browser immediately updates every other open screen; the booking page keeps
@@ -78,8 +93,12 @@ The brief's own example is the seed data: Hilton's two conference rooms (1–2, 
 * **Sectors** (`/sectors`). Sector management with a market-balance column ("recruit presenters").
 * **Exports.** CSV (protected against spreadsheet formula injection), a print-ready report, and SSRS PDF and Excel
   links.
-* **Polish.** Dark mode, responsive layout, keyboard-reachable controls, and status shown with an icon and a label,
-  never by colour alone. Chart colours come from a colour-blind-safe palette validated for both themes.
+* **Works on a phone.** Every page and dialog was checked at 360 and 390 px wide, in landscape and on a tablet: grids
+  turn into cards, the report into labelled blocks, the room board keeps room names pinned while the hours scroll, and
+  dialogs use the whole screen.
+* **Polish.** Dark mode, a splash screen in EFG green while the app starts, keyboard-reachable controls, and status
+  shown with an icon and a label, never by colour alone. Chart colours come from a colour-blind-safe palette
+  validated for both themes.
 * **Operations.** `/health` endpoint, automatic migrations, an idempotent SQL deployment script
   ([`database/EMS.schema.sql`](database/EMS.schema.sql)), and CI that tests on SQLite and on SQL Server 2022.
 
@@ -138,6 +157,10 @@ dotnet run --project src/Ems.Web --launch-profile http --ConnectionStrings:Ems="
 | `Database:MigrateOnStartup` | `true` | Apply pending migrations when the app starts |
 | `Database:SeedSampleData` | `true` in Development | Fill an empty database with the sample event |
 | `Reporting:ReportServerUrl` | empty | e.g. `http://localhost/ReportServer`; embeds the deployed SSRS report on the Meeting report page |
+| `Event:Date` | today | The day of the event, e.g. `2026-11-19`, for calendar invites and WhatsApp messages |
+| `Event:TimeZone` | `Africa/Cairo` | The time zone the meeting times are in |
+| `Event:CountryCode` | `20` | Added to local mobile numbers (a single leading 0) in WhatsApp links |
+| `Event:Name` | EFG Holding investor meetings | What calendar invites call the event |
 
 Pulling icons from websites needs the server to reach the internet. It goes through a proxy if `HTTPS_PROXY` is set
 (and honours `NO_PROXY`).
@@ -151,16 +174,20 @@ with SSMS or `sqlcmd -I`. It is idempotent.
 dotnet test
 ```
 
-* **`Ems.Domain.Tests`** (82 tests) cover time ranges, availability merging, the meeting rules, the match finder and
-  the auto-scheduler (including an augmenting-path case, room capacity and fairness), plus website addresses, image
-  type detection and the icon rules.
-* **`Ems.Application.Tests`** (43 tests) run the real services against a database: the brief's Hilton/CIB/Oltob
+* **`Ems.Domain.Tests`** (89 tests) cover time ranges, availability merging, the meeting rules, the match finder and
+  why presenters miss out (every presenter is either offered or explained), the auto-scheduler (including an
+  augmenting-path case, room capacity and fairness), plus website addresses, image type detection, the icon rules and
+  sector icons.
+* **`Ems.Application.Tests`** (78 tests) run the real services against a database: the brief's Hilton/CIB/Oltob
   flow, double-booking attempts, a racing booking that loses on the concurrency stamp, the filtered unique index
   refusing a second booking, stale-form conflicts, case-insensitive unique names, deletes, CSV import, the
-  dashboard, and the whole icon life cycle (detect, upload, reset, replace, clean up).
-* **`Ems.Infrastructure.Tests`** (40 tests) cover how icon links are found and ranked, which addresses count as
-  public, and the icon finder itself against a fake web: redirects, a redirect into a private network, oversized or
-  fake images, manifests, inline icons, the www retry and caching.
+  dashboard, the whole icon life cycle (detect, upload, reset, replace, clean up), sector icon suggestions, the
+  sentences explaining missed matches, and calendar invites and WhatsApp links (UTC times, escaping, line folding,
+  local and international numbers).
+* **`Ems.Infrastructure.Tests`** (41 tests) cover how icon links are found and ranked, which addresses count as
+  public, the icon finder itself against a fake web (redirects, a redirect into a private network, oversized or fake
+  images, manifests, inline icons, the www retry and caching), and that the starter sectors' icons match what their
+  names suggest.
 
 They run on SQLite in memory by default. To run the same suite on SQL Server, through the real migrations:
 
@@ -173,7 +200,7 @@ EMS_TEST_SQLSERVER="Server=localhost,1433;User Id=sa;Password=Your_password1;Tru
 ```
 src/
   Ems.Domain/            entities, value objects, scheduling rules and algorithms
-  Ems.Application/       services, DTOs, validators, Result
+  Ems.Application/       services, DTOs, validators, Result, calendar invites
   Ems.Infrastructure/    EF Core context and mappings, migrations, seed data, CSV reader
   Ems.Web/               Blazor pages, dialogs, shared components, theme
 tests/
@@ -190,7 +217,8 @@ database/EMS.schema.sql  idempotent deployment script generated from the migrati
 ## Assumptions
 
 * **One event day.** The brief describes availability and slots as times of day, so the schedule covers a single
-  day. Extending it to several days would add a date to slots and windows; the `TimeRange` logic stays as it is.
+  day. Calendar invites put it on `Event:Date` in `Event:TimeZone`. Extending it to several days would add a date to
+  slots and windows; the `TimeRange` logic stays as it is.
 * **"More than one sector"** means any number of sectors, each with its own windows. At least one is required.
 * **One meeting per investor–presenter pair.** A second pitch to the same investor adds nothing, so it is refused,
   and the rooms go to other pairs.

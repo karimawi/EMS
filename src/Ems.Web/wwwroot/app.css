@@ -15,38 +15,42 @@
   src: url("fonts/inter-latin-wght-normal.woff2") format("woff2");
 }
 
-/* Every data colour comes from one palette, checked for colour blindness and for
-   at least 3:1 contrast in both themes. Investors are blue and presenters are
-   orange. Meters and timelines use shades of the blue, and the lighter shades
-   fade toward the surface. */
+/* Data colours, checked with a palette validator rather than by eye.
+   Investors are blue and presenters orange: two series need hues that stay
+   apart for colour-blind readers, and EFG's muted green is too grey to be one
+   of them. Meters and timelines only show one thing, so they use a ramp of
+   EFG green instead. Its steps are listed here so the two themes can pick
+   different ones:
+   100 #dcf1e7  150 #cae6d8  250 #a0cdb8  300 #8abfa7  350 #76b096
+   400 #62a286  600 #24664d  650 #1b5741  700 #114834  750 #0a3929 */
 .ems-light {
   --ems-viz-investors: #2a78d6;
   --ems-viz-presenters: #eb6834;
-  --ems-meter-fill: #2a78d6;
-  --ems-meter-track: #cde2fb;
-  --ems-window: #b7d3f6;
-  --ems-meeting: #256abf;
+  --ems-meter-fill: #24664d;
+  --ems-meter-track: #cae6d8;
+  --ems-window: #76b096;
+  --ems-meeting: #114834;
   --ems-surface-raised: #ffffff;
-  --ems-surface-sunken: #f7f8fb;
-  --ems-border: #e4e6ef;
-  --ems-shadow: 0 1px 2px rgba(16, 18, 27, 0.04), 0 4px 16px rgba(16, 18, 27, 0.04);
-  --ems-highlight: #ecfdf3;
-  --ems-highlight-text: #166534;
+  --ems-surface-sunken: #f6f8f7;
+  --ems-border: #e2e7e4;
+  --ems-shadow: 0 1px 2px rgba(18, 33, 27, 0.04), 0 4px 16px rgba(18, 33, 27, 0.04);
+  --ems-highlight: #dcf1e7;
+  --ems-highlight-text: #124734;
 }
 
 .ems-dark {
   --ems-viz-investors: #3987e5;
   --ems-viz-presenters: #d95926;
-  --ems-meter-fill: #3987e5;
-  --ems-meter-track: #0d366b;
-  --ems-window: #104281;
-  --ems-meeting: #6da7ec;
-  --ems-surface-raised: #161925;
-  --ems-surface-sunken: #11141e;
-  --ems-border: #262a3a;
+  --ems-meter-fill: #62a286;
+  --ems-meter-track: #0a3929;
+  --ems-window: #1b5741;
+  --ems-meeting: #8abfa7;
+  --ems-surface-raised: #141b18;
+  --ems-surface-sunken: #0f1512;
+  --ems-border: #24302b;
   --ems-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --ems-highlight: #0f2a1c;
-  --ems-highlight-text: #86efac;
+  --ems-highlight: #0e3426;
+  --ems-highlight-text: #a0cdb8;
 }
 
 html, body {
@@ -72,15 +76,15 @@ code {
   place-content: center;
   justify-items: center;
   gap: 14px;
-  background: #f4f5f9;
-  color: #5a6075;
+  background: #f4f6f5;
+  color: #56635d;
   font: 500 14px "Inter", system-ui, sans-serif;
 }
 
 .app-splash img { animation: ems-breathe 1.6s ease-in-out infinite; }
 
 @media (prefers-color-scheme: dark) {
-  .app-splash { background: #0d0f16; color: #9aa0b6; }
+  .app-splash { background: #0d1210; color: #9db0a8; }
 }
 
 body:has(.mud-layout) .app-splash { display: none; }
@@ -99,21 +103,20 @@ body:has(.mud-layout) .app-splash { display: none; }
 
 .ems-drawer { border-right: none !important; }
 
-.ems-brand {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 18px 20px 14px;
-}
-
-.ems-brand-name { color: #ffffff; font-weight: 750; font-size: 1.05rem; letter-spacing: 0.02em; }
-.ems-brand-tagline { color: #8a8fa6; font-size: 0.75rem; }
+/* EFG's logo stays exactly as they ship it. The product name sits after it,
+   behind a thin rule, set at the logo's cap height. */
+.ems-brand { padding: 22px 20px 14px; }
+.ems-brand-lockup { display: flex; align-items: center; gap: 11px; }
+.ems-brand-logo { display: block; height: 20px; width: auto; }
+.ems-brand-rule { width: 1px; height: 20px; background: rgba(255, 255, 255, 0.35); }
+.ems-brand-product { color: #ffffff; font-size: 1.12rem; font-weight: 600; line-height: 1; letter-spacing: 0.01em; }
+.ems-brand-tagline { margin-top: 10px; color: #a8c7ba; font-size: 0.75rem; }
 
 .ems-nav { padding: 4px 12px 24px; }
 
 .ems-nav-section {
   margin: 18px 12px 6px;
-  color: #6b7089;
+  color: #9ebdb0;
   font-size: 0.68rem;
   font-weight: 700;
   letter-spacing: 0.09em;
@@ -127,14 +130,17 @@ body:has(.mud-layout) .app-splash { display: none; }
   font-weight: 500;
 }
 
-.ems-nav .mud-nav-link:hover { background: rgba(255, 255, 255, 0.06); }
+.ems-nav .mud-nav-link:hover { background: rgba(255, 255, 255, 0.08); }
 
-.ems-nav .mud-nav-link.active {
-  background: rgba(129, 140, 248, 0.16);
+/* MudBlazor paints the active link in the primary colour, which is the drawer's
+   own green here, so these selectors have to outrank its five-class ones. */
+.ems-nav.mud-navmenu .mud-nav-link.active:not(.mud-nav-link-disabled),
+.ems-nav.mud-navmenu .mud-nav-link.active:not(.mud-nav-link-disabled):hover:not(.mud-nav-link-disabled) {
+  background: rgba(255, 255, 255, 0.14);
   color: #ffffff;
 }
 
-.ems-nav .mud-nav-link.active .mud-nav-link-icon { color: #a5b4fc; }
+.ems-nav .mud-nav-link.active .mud-nav-link-icon { color: #d5e0dc; }
 
 .ems-page { padding-top: 28px; padding-bottom: 48px; }
 

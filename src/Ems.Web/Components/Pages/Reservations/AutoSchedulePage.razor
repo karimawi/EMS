@@ -6,7 +6,7 @@
 @inject Feedback Feedback
 
 <PageHeader Title="Auto-scheduler" Eyebrow="Scheduling"
-            Subtitle="EMS proposes the fullest, fairest schedule the free rooms allow. Review it, untick anything you disagree with, then book.">
+            Subtitle="We propose the fullest, fairest schedule the free rooms allow. Review it, untick anything you disagree with, then book.">
     <Actions>
         <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.AutoAwesome" Disabled="_working" OnClick="ProposeAsync">
             @(_proposal is null ? "Generate proposal" : "Regenerate")

@@ -134,7 +134,7 @@
                     <Value>=CountRows("MeetingSchedule") &amp; " meetings  ·  " &amp; CountDistinct(Fields!HotelId.Value, "MeetingSchedule") &amp; " hotels  ·  " &amp; CountDistinct(Fields!InvestorName.Value, "MeetingSchedule") &amp; " investors  ·  " &amp; CountDistinct(Fields!PresenterName.Value, "MeetingSchedule") &amp; " presenters"</Value>
                     <Style>
                       <FontSize>9pt</FontSize>
-                      <Color>#5A6075</Color>
+                      <Color>#56635D</Color>
                     </Style>
                   </TextRun>
                 </TextRuns>
@@ -190,7 +190,7 @@
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>SemiBold</FontWeight>
-                                    <Color>#5A6075</Color>
+                                    <Color>#56635D</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -199,11 +199,11 @@
                           </Paragraphs>
                           <Style>
                             <BottomBorder>
-                              <Color>#C9CCDA</Color>
+                              <Color>#C5CFCA</Color>
                               <Style>Solid</Style>
                               <Width>1pt</Width>
                             </BottomBorder>
-                            <BackgroundColor>#F4F5F9</BackgroundColor>
+                            <BackgroundColor>#F4F6F5</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>6pt</PaddingLeft>
                             <PaddingRight>6pt</PaddingRight>
@@ -224,7 +224,7 @@
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>SemiBold</FontWeight>
-                                    <Color>#5A6075</Color>
+                                    <Color>#56635D</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -233,11 +233,11 @@
                           </Paragraphs>
                           <Style>
                             <BottomBorder>
-                              <Color>#C9CCDA</Color>
+                              <Color>#C5CFCA</Color>
                               <Style>Solid</Style>
                               <Width>1pt</Width>
                             </BottomBorder>
-                            <BackgroundColor>#F4F5F9</BackgroundColor>
+                            <BackgroundColor>#F4F6F5</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>6pt</PaddingLeft>
                             <PaddingRight>6pt</PaddingRight>
@@ -258,7 +258,7 @@
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>SemiBold</FontWeight>
-                                    <Color>#5A6075</Color>
+                                    <Color>#56635D</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -267,11 +267,11 @@
                           </Paragraphs>
                           <Style>
                             <BottomBorder>
-                              <Color>#C9CCDA</Color>
+                              <Color>#C5CFCA</Color>
                               <Style>Solid</Style>
                               <Width>1pt</Width>
                             </BottomBorder>
-                            <BackgroundColor>#F4F5F9</BackgroundColor>
+                            <BackgroundColor>#F4F6F5</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>6pt</PaddingLeft>
                             <PaddingRight>6pt</PaddingRight>
@@ -292,7 +292,7 @@
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>SemiBold</FontWeight>
-                                    <Color>#5A6075</Color>
+                                    <Color>#56635D</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -301,11 +301,11 @@
                           </Paragraphs>
                           <Style>
                             <BottomBorder>
-                              <Color>#C9CCDA</Color>
+                              <Color>#C5CFCA</Color>
                               <Style>Solid</Style>
                               <Width>1pt</Width>
                             </BottomBorder>
-                            <BackgroundColor>#F4F5F9</BackgroundColor>
+                            <BackgroundColor>#F4F6F5</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>6pt</PaddingLeft>
                             <PaddingRight>6pt</PaddingRight>
@@ -326,7 +326,7 @@
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>SemiBold</FontWeight>
-                                    <Color>#5A6075</Color>
+                                    <Color>#56635D</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -335,11 +335,11 @@
                           </Paragraphs>
                           <Style>
                             <BottomBorder>
-                              <Color>#C9CCDA</Color>
+                              <Color>#C5CFCA</Color>
                               <Style>Solid</Style>
                               <Width>1pt</Width>
                             </BottomBorder>
-                            <BackgroundColor>#F4F5F9</BackgroundColor>
+                            <BackgroundColor>#F4F6F5</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>6pt</PaddingLeft>
                             <PaddingRight>6pt</PaddingRight>
@@ -360,7 +360,7 @@
                                   <Style>
                                     <FontSize>8.5pt</FontSize>
                                     <FontWeight>SemiBold</FontWeight>
-                                    <Color>#5A6075</Color>
+                                    <Color>#56635D</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -369,11 +369,11 @@
                           </Paragraphs>
                           <Style>
                             <BottomBorder>
-                              <Color>#C9CCDA</Color>
+                              <Color>#C5CFCA</Color>
                               <Style>Solid</Style>
                               <Width>1pt</Width>
                             </BottomBorder>
-                            <BackgroundColor>#F4F5F9</BackgroundColor>
+                            <BackgroundColor>#F4F6F5</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>6pt</PaddingLeft>
                             <PaddingRight>6pt</PaddingRight>
@@ -399,14 +399,14 @@
                                   <Style>
                                     <FontSize>12pt</FontSize>
                                     <FontWeight>Bold</FontWeight>
-                                    <Color>#1F2333</Color>
+                                    <Color>#17211D</Color>
                                   </Style>
                                 </TextRun>
                                 <TextRun>
                                   <Value>="   " &amp; Fields!HotelCity.Value &amp; "  ·  " &amp; CountRows("Hotel") &amp; IIf(CountRows("Hotel") = 1, " meeting", " meetings")</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
-                                    <Color>#5A6075</Color>
+                                    <Color>#56635D</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -415,7 +415,7 @@
                           </Paragraphs>
                           <Style>
                             <BottomBorder>
-                              <Color>#4F46E5</Color>
+                              <Color>#124734</Color>
                               <Style>Solid</Style>
                               <Width>1.5pt</Width>
                             </BottomBorder>
@@ -452,7 +452,7 @@
                                   <Style>
                                     <FontSize>9.5pt</FontSize>
                                     <FontWeight>SemiBold</FontWeight>
-                                    <Color>#4F46E5</Color>
+                                    <Color>#124734</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -493,7 +493,7 @@
                                   <Style>
                                     <FontSize>9pt</FontSize>
                                     <FontWeight>SemiBold</FontWeight>
-                                    <Color>#1F2333</Color>
+                                    <Color>#17211D</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -502,11 +502,11 @@
                           </Paragraphs>
                           <Style>
                             <BottomBorder>
-                              <Color>#E4E6EF</Color>
+                              <Color>#E2E7E4</Color>
                               <Style>Solid</Style>
                               <Width>0.75pt</Width>
                             </BottomBorder>
-                            <BackgroundColor>=IIf(RowNumber("Room") Mod 2 = 0, "#F7F8FB", "#FFFFFF")</BackgroundColor>
+                            <BackgroundColor>=IIf(RowNumber("Room") Mod 2 = 0, "#F6F8F7", "#FFFFFF")</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>6pt</PaddingLeft>
                             <PaddingRight>6pt</PaddingRight>
@@ -526,7 +526,7 @@
                                   <Value>=Fields!InvestorName.Value</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
-                                    <Color>#1F2333</Color>
+                                    <Color>#17211D</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -535,11 +535,11 @@
                           </Paragraphs>
                           <Style>
                             <BottomBorder>
-                              <Color>#E4E6EF</Color>
+                              <Color>#E2E7E4</Color>
                               <Style>Solid</Style>
                               <Width>0.75pt</Width>
                             </BottomBorder>
-                            <BackgroundColor>=IIf(RowNumber("Room") Mod 2 = 0, "#F7F8FB", "#FFFFFF")</BackgroundColor>
+                            <BackgroundColor>=IIf(RowNumber("Room") Mod 2 = 0, "#F6F8F7", "#FFFFFF")</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>6pt</PaddingLeft>
                             <PaddingRight>6pt</PaddingRight>
@@ -559,7 +559,7 @@
                                   <Value>=Fields!InvestorMobile.Value</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
-                                    <Color>#5A6075</Color>
+                                    <Color>#56635D</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -568,11 +568,11 @@
                           </Paragraphs>
                           <Style>
                             <BottomBorder>
-                              <Color>#E4E6EF</Color>
+                              <Color>#E2E7E4</Color>
                               <Style>Solid</Style>
                               <Width>0.75pt</Width>
                             </BottomBorder>
-                            <BackgroundColor>=IIf(RowNumber("Room") Mod 2 = 0, "#F7F8FB", "#FFFFFF")</BackgroundColor>
+                            <BackgroundColor>=IIf(RowNumber("Room") Mod 2 = 0, "#F6F8F7", "#FFFFFF")</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>6pt</PaddingLeft>
                             <PaddingRight>6pt</PaddingRight>
@@ -592,7 +592,7 @@
                                   <Value>=Fields!PresenterName.Value</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
-                                    <Color>#1F2333</Color>
+                                    <Color>#17211D</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -601,11 +601,11 @@
                           </Paragraphs>
                           <Style>
                             <BottomBorder>
-                              <Color>#E4E6EF</Color>
+                              <Color>#E2E7E4</Color>
                               <Style>Solid</Style>
                               <Width>0.75pt</Width>
                             </BottomBorder>
-                            <BackgroundColor>=IIf(RowNumber("Room") Mod 2 = 0, "#F7F8FB", "#FFFFFF")</BackgroundColor>
+                            <BackgroundColor>=IIf(RowNumber("Room") Mod 2 = 0, "#F6F8F7", "#FFFFFF")</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>6pt</PaddingLeft>
                             <PaddingRight>6pt</PaddingRight>
@@ -625,7 +625,7 @@
                                   <Value>=Fields!PresenterMobile.Value</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
-                                    <Color>#5A6075</Color>
+                                    <Color>#56635D</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -634,11 +634,11 @@
                           </Paragraphs>
                           <Style>
                             <BottomBorder>
-                              <Color>#E4E6EF</Color>
+                              <Color>#E2E7E4</Color>
                               <Style>Solid</Style>
                               <Width>0.75pt</Width>
                             </BottomBorder>
-                            <BackgroundColor>=IIf(RowNumber("Room") Mod 2 = 0, "#F7F8FB", "#FFFFFF")</BackgroundColor>
+                            <BackgroundColor>=IIf(RowNumber("Room") Mod 2 = 0, "#F6F8F7", "#FFFFFF")</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>6pt</PaddingLeft>
                             <PaddingRight>6pt</PaddingRight>
@@ -658,7 +658,7 @@
                                   <Value>=Fields!SectorName.Value</Value>
                                   <Style>
                                     <FontSize>9pt</FontSize>
-                                    <Color>#1F2333</Color>
+                                    <Color>#17211D</Color>
                                   </Style>
                                 </TextRun>
                               </TextRuns>
@@ -667,11 +667,11 @@
                           </Paragraphs>
                           <Style>
                             <BottomBorder>
-                              <Color>#E4E6EF</Color>
+                              <Color>#E2E7E4</Color>
                               <Style>Solid</Style>
                               <Width>0.75pt</Width>
                             </BottomBorder>
-                            <BackgroundColor>=IIf(RowNumber("Room") Mod 2 = 0, "#F7F8FB", "#FFFFFF")</BackgroundColor>
+                            <BackgroundColor>=IIf(RowNumber("Room") Mod 2 = 0, "#F6F8F7", "#FFFFFF")</BackgroundColor>
                             <VerticalAlign>Middle</VerticalAlign>
                             <PaddingLeft>6pt</PaddingLeft>
                             <PaddingRight>6pt</PaddingRight>
@@ -758,7 +758,7 @@
             <ZIndex>1</ZIndex>
             <Style>
               <FontSize>9pt</FontSize>
-              <Color>#5A6075</Color>
+              <Color>#56635D</Color>
             </Style>
           </Tablix>
         </ReportItems>
@@ -783,7 +783,7 @@
                       <Style>
                         <FontSize>18pt</FontSize>
                         <FontWeight>Bold</FontWeight>
-                        <Color>#1F2333</Color>
+                        <Color>#17211D</Color>
                       </Style>
                     </TextRun>
                   </TextRuns>
@@ -808,7 +808,7 @@
                       <Value>=IIf(IsNothing(Parameters!HotelId.Value), "All hotels", Parameters!HotelId.Label) &amp; "  ·  " &amp; IIf(IsNothing(Parameters!SectorId.Value), "All sectors", Parameters!SectorId.Label)</Value>
                       <Style>
                         <FontSize>9.5pt</FontSize>
-                        <Color>#5A6075</Color>
+                        <Color>#56635D</Color>
                       </Style>
                     </TextRun>
                   </TextRuns>
@@ -831,11 +831,11 @@
                 <Paragraph>
                   <TextRuns>
                     <TextRun>
-                      <Value>EMS · Event Management System</Value>
+                      <Value>EFG Events</Value>
                       <Style>
                         <FontSize>9pt</FontSize>
                         <FontWeight>SemiBold</FontWeight>
-                        <Color>#4F46E5</Color>
+                        <Color>#124734</Color>
                       </Style>
                     </TextRun>
                   </TextRuns>
@@ -861,7 +861,7 @@
               <ZIndex>3</ZIndex>
               <Style>
                 <Border>
-                  <Color>#4F46E5</Color>
+                  <Color>#124734</Color>
                   <Style>Solid</Style>
                   <Width>2pt</Width>
                 </Border>
@@ -885,7 +885,7 @@
                       <Value>="Generated " &amp; Format(Globals!ExecutionTime, "yyyy-MM-dd HH:mm")</Value>
                       <Style>
                         <FontSize>8pt</FontSize>
-                        <Color>#8A8FA6</Color>
+                        <Color>#6B7A73</Color>
                       </Style>
                     </TextRun>
                   </TextRuns>
@@ -910,7 +910,7 @@
                       <Value>="Page " &amp; Globals!PageNumber &amp; " of " &amp; Globals!TotalPages</Value>
                       <Style>
                         <FontSize>8pt</FontSize>
-                        <Color>#8A8FA6</Color>
+                        <Color>#6B7A73</Color>
                       </Style>
                     </TextRun>
                   </TextRuns>

@@ -2,65 +2,75 @@ using MudBlazor;
 
 namespace Ems.Web.Theming;
 
-/// <summary>How the app looks: indigo accents, a dark navigation rail, Inter type and soft rounded corners, light and dark.</summary>
+/// <summary>
+/// The EFG Events look: EFG Holding's green, a green navigation rail and Inter type, in light and dark. The neutrals
+/// carry a hint of the same green so greys don't look cold next to the brand colour.
+/// </summary>
 public static class EmsTheme
 {
+    /// <summary>EFG Holding's primary brand green, as their own site defines it.</summary>
+    public const string BrandGreen = "#124734";
+
     private static readonly string[] FontStack = ["Inter", "Segoe UI", "system-ui", "-apple-system", "sans-serif"];
 
     public static MudTheme Instance { get; } = new()
     {
         PaletteLight = new PaletteLight
         {
-            Primary = "#4f46e5",
-            Secondary = "#0f766e",
-            Tertiary = "#7c3aed",
+            Primary = BrandGreen,
+            PrimaryContrastText = "#ffffff",
+            Secondary = "#9a5b35",
+            Tertiary = "#3e6b8a",
             Info = "#0369a1",
             Success = "#15803d",
             Warning = "#b45309",
             Error = "#dc2626",
-            Background = "#f4f5f9",
+            Background = "#f4f6f5",
             Surface = "#ffffff",
             AppbarBackground = "#ffffffd9",
-            AppbarText = "#1f2333",
-            DrawerBackground = "#10121b",
-            DrawerText = "#c9ccda",
-            DrawerIcon = "#8a8fa6",
-            TextPrimary = "#1f2333",
-            TextSecondary = "#5a6075",
-            ActionDefault = "#5a6075",
-            LinesDefault = "#e4e6ef",
-            LinesInputs = "#c9ccda",
-            Divider = "#e4e6ef",
-            TableLines = "#eceef4",
-            TableHover = "#f6f7fb",
-            Skeleton = "#eceef4",
+            AppbarText = "#17211d",
+            DrawerBackground = BrandGreen,
+            DrawerText = "#e2f0ea",
+            DrawerIcon = "#a8c7ba",
+            TextPrimary = "#17211d",
+            TextSecondary = "#56635d",
+            ActionDefault = "#56635d",
+            LinesDefault = "#e2e7e4",
+            LinesInputs = "#c5cfca",
+            Divider = "#e2e7e4",
+            TableLines = "#e9eeeb",
+            TableHover = "#f3f6f4",
+            Skeleton = "#e9eeeb",
         },
+
+        // The brand green is too dark to read on a dark surface, so dark mode uses a lighter step of the same hue
+        // with dark text on top of it.
         PaletteDark = new PaletteDark
         {
-            Primary = "#8b93ff",
-            PrimaryContrastText = "#0d0f16",
-            Secondary = "#2dd4bf",
-            Tertiary = "#a78bfa",
+            Primary = "#7cc4a3",
+            PrimaryContrastText = "#08140f",
+            Secondary = "#e5ac8e",
+            Tertiary = "#8fb8d6",
             Info = "#38bdf8",
             Success = "#4ade80",
             Warning = "#fbbf24",
             Error = "#f87171",
-            Background = "#0d0f16",
-            Surface = "#161925",
-            AppbarBackground = "#161925d9",
-            AppbarText = "#e5e7f0",
-            DrawerBackground = "#0a0c12",
-            DrawerText = "#c9ccda",
-            DrawerIcon = "#8a8fa6",
-            TextPrimary = "#e5e7f0",
-            TextSecondary = "#9aa0b6",
-            ActionDefault = "#9aa0b6",
-            LinesDefault = "#262a3a",
-            LinesInputs = "#3a3f54",
-            Divider = "#262a3a",
-            TableLines = "#222636",
-            TableHover = "#1b1f2d",
-            Skeleton = "#222636",
+            Background = "#0d1210",
+            Surface = "#141b18",
+            AppbarBackground = "#141b18d9",
+            AppbarText = "#e3eae7",
+            DrawerBackground = "#0e3426",
+            DrawerText = "#e2f0ea",
+            DrawerIcon = "#8fb3a5",
+            TextPrimary = "#e3eae7",
+            TextSecondary = "#9db0a8",
+            ActionDefault = "#9db0a8",
+            LinesDefault = "#24302b",
+            LinesInputs = "#3a4a43",
+            Divider = "#24302b",
+            TableLines = "#1f2925",
+            TableHover = "#19221e",
+            Skeleton = "#1f2925",
         },
         Typography = new Typography
         {

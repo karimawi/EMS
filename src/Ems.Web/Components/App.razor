@@ -5,6 +5,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#124734" />
     <meta name="description" content="EFG Events: schedule investor and presenter meetings across hotel conference rooms." />
     <base href="/" />
     <ResourcePreloader />
@@ -19,8 +20,13 @@
 
 <body>
     <div class="app-splash" role="status" aria-live="polite">
-        <img src="@Assets["favicon.svg"]" alt="" width="48" height="48" />
-        <span>Loading EFG Events…</span>
+        <div class="app-splash-lockup">
+            <img src="@Assets["brand/efg-holding.svg"]" alt="EFG Holding" width="252" height="40" />
+            <span class="app-splash-rule" aria-hidden="true"></span>
+            <span class="app-splash-product">Events</span>
+        </div>
+        <span class="app-splash-progress" aria-hidden="true"></span>
+        <span class="ems-visually-hidden">Loading EFG Events…</span>
     </div>
     <Routes @rendermode="RenderMode" />
     <ReconnectModal />

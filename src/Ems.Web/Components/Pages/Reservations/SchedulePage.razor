@@ -1,9 +1,11 @@
 @page "/reservations"
 @using Ems.Application.Hotels
+@using Ems.Application.Invites
 @using Ems.Application.Reservations
 @using Ems.Domain.Reservations
 @inject IReservationService Reservations
 @inject IHotelService Hotels
+@inject IInviteService Invites
 @inject IDialogService Dialogs
 @inject BrowserFiles Files
 
@@ -67,6 +69,17 @@
                             <CellTemplate>
                                 @if (context.Item.Status == ReservationStatus.Confirmed)
                                 {
+                                    <MudTooltip Text="Add to calendar">
+                                        <MudIconButton Icon="@Icons.Material.Rounded.EventAvailable" Size="Size.Small" Href="@($"meetings/{context.Item.Id}/invite.ics")"
+                                                       download="" aria-label="@($"Calendar invite for {context.Item.InvestorName} and {context.Item.PresenterName}")" />
+                                    </MudTooltip>
+                                    <MudMenu Icon="@Icons.Custom.Brands.WhatsApp" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
+                                             AriaLabel="@($"Confirm on WhatsApp with {context.Item.InvestorName} or {context.Item.PresenterName}")">
+                                        <MudMenuItem Href="@Invites.WhatsAppLink(context.Item, toInvestor: true)?.AbsoluteUri" Target="_blank"
+                                                     Disabled="@(Invites.WhatsAppLink(context.Item, toInvestor: true) is null)">@($"Message {context.Item.InvestorName}")</MudMenuItem>
+                                        <MudMenuItem Href="@Invites.WhatsAppLink(context.Item, toInvestor: false)?.AbsoluteUri" Target="_blank"
+                                                     Disabled="@(Invites.WhatsAppLink(context.Item, toInvestor: false) is null)">@($"Message {context.Item.PresenterName}")</MudMenuItem>
+                                    </MudMenu>
                                     <MudTooltip Text="Cancel meeting">
                                         <MudIconButton Icon="@Icons.Material.Rounded.EventBusy" Size="Size.Small" Color="Color.Error" OnClick="() => CancelAsync(context.Item)"
                                                        aria-label="@($"Cancel {context.Item.InvestorName} and {context.Item.PresenterName}")" />

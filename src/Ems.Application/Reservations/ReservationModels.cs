@@ -40,6 +40,8 @@ public sealed record MeetingQuery
     public int? InvestorId { get; init; }
 
     public int? PresenterId { get; init; }
+
+    public int? ReservationId { get; init; }
 }
 
 public sealed record BookingRequest(int InvestorId, int PresenterId, int SectorId, int SlotId, string? Notes = null);

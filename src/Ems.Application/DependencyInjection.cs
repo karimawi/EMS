@@ -1,5 +1,6 @@
 using Ems.Application.Dashboard;
 using Ems.Application.Hotels;
+using Ems.Application.Invites;
 using Ems.Application.Organizations;
 using Ems.Application.Participants;
 using Ems.Application.Reservations;
@@ -27,6 +28,9 @@ public static class DependencyInjection
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<IReservationService, ReservationService>();
         services.AddScoped<IDashboardService, DashboardService>();
+        services.AddScoped<IInviteService, InviteService>();
+        services.AddOptions<EventOptions>();
+        services.AddSingleton<EventCalendar>();
 
         return services;
     }

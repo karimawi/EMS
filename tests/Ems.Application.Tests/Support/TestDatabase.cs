@@ -1,5 +1,6 @@
 using System.Data.Common;
 using Ems.Application.Abstractions;
+using Ems.Application.Invites;
 using Ems.Infrastructure.Import;
 using Ems.Infrastructure.Messaging;
 using Ems.Infrastructure.Persistence;
@@ -7,6 +8,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Ems.Application.Tests.Support;
 
@@ -38,9 +40,13 @@ public sealed class TestDatabase : IAsyncDisposable
             .AddSingleton<IChangeNotifier, InProcessChangeNotifier>()
             .AddSingleton<IHotelCsvReader, CsvHotelReader>()
             .AddSingleton<IWebsiteIconFinder>(Icons)
+            .AddSingleton(Options.Create(new EventOptions { Date = EventDay, TimeZone = "Africa/Cairo" }))
             .BuildServiceProvider(validateScopes: true);
         _scope = _services.CreateAsyncScope();
     }
+
+    /// <summary>The day the test event takes place, a Sunday in Cairo's winter time (UTC+2).</summary>
+    public static readonly DateOnly EventDay = new(2026, 11, 8);
 
     /// <summary>What each website "has" as its icon in this test.</summary>
     internal FakeIconFinder Icons { get; } = new();

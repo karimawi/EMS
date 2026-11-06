@@ -525,6 +525,7 @@ body:has(.mud-layout) .app-splash { opacity: 0; display: none; }
 .ems-grid-search { max-width: 340px; }
 .ems-grid-filter { max-width: 220px; }
 .ems-actions-cell { white-space: nowrap; text-align: right; }
+.ems-actions-cell > * { vertical-align: middle; }
 .ems-col-day { min-width: 160px; }
 
 .ems-person { display: flex; align-items: center; gap: 10px; }

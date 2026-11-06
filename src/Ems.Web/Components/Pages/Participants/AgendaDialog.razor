@@ -33,6 +33,11 @@
         }
     </DialogContent>
     <DialogActions>
+        @if (_meetings is { Count: > 0 })
+        {
+            <MudButton Href="@($"{(Role.IsInvestor ? "investors" : "presenters")}/{Participant.Id}/agenda.ics")" download="" Variant="Variant.Text"
+                       Color="Color.Primary" StartIcon="@Icons.Material.Rounded.CalendarMonth">Add to calendar</MudButton>
+        }
         @if (Role.IsInvestor)
         {
             <MudButton Href="@($"reservations/new?investor={Participant.Id}")" Variant="Variant.Text" Color="Color.Primary"

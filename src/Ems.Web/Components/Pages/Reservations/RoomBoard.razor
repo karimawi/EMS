@@ -38,7 +38,7 @@
                 @foreach (var room in hotel.Rooms.Where(room => room.Slots.Count > 0))
                 {
                     <div class="ems-board-row">
-                        <div class="ems-board-label" title="@room.Name">@room.Name</div>
+                        <div class="ems-board-label" title="@room.Name"><span>@room.Name</span></div>
                         <div class="ems-board-track">
                             @foreach (var slot in room.Slots)
                             {

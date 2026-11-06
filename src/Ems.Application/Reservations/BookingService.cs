@@ -20,6 +20,12 @@ public interface IBookingService
     /// </summary>
     Task<Result<IReadOnlyList<TimeOption>>> FindOptionsAsync(int investorId, int sectorId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// The presenters who offer the sector but can't meet the investor at any open hour, each with the reason. With
+    /// <see cref="FindOptionsAsync"/>, that accounts for every presenter in the sector.
+    /// </summary>
+    Task<Result<IReadOnlyList<MissedPresenter>>> ExplainMissesAsync(int investorId, int sectorId, CancellationToken cancellationToken = default);
+
     /// <summary>Checks every rule again against the latest data, then confirms the meeting.</summary>
     Task<Result<int>> BookAsync(BookingRequest request, CancellationToken cancellationToken = default);
 
@@ -40,25 +46,13 @@ internal sealed class BookingService(
         int investorId, int sectorId, CancellationToken cancellationToken = default)
     {
         await using var db = await dbFactory.CreateAsync(cancellationToken);
-
-        var investor = (await AgendaQueries.LoadAsync(db.Investors.Where(investor => investor.Id == investorId), cancellationToken))
-            .SingleOrDefault();
-        if (investor is null)
+        var market = await LoadMarketAsync(db, investorId, sectorId, cancellationToken);
+        if (!market.IsSuccess)
         {
-            return Error.NotFound("The investor");
+            return market.Error;
         }
 
-        var windows = investor.Windows.Where(window => window.SectorId == sectorId).ToList();
-        if (windows.Count == 0)
-        {
-            return Error.Validation("The investor is not interested in this sector any more. Refresh and choose again.");
-        }
-
-        var presenters = await AgendaQueries.LoadAsync(
-            db.Presenters.Where(presenter => presenter.Availability.Any(window => window.SectorId == sectorId)), cancellationToken);
-        var openSlots = await SlotQueries.OpenSlotsAsync(
-            db, cancellationToken, from: windows.Min(window => window.Time.Start), to: windows.Max(window => window.Time.End));
-
+        var (investor, presenters, openSlots) = market.Value;
         var options = MatchFinder.FindOptions(investor, sectorId, presenters, openSlots.Select(slot => slot.ToOpenSlot()));
 
         var matchedIds = options.SelectMany(option => option.PresenterIds).Distinct().ToList();
@@ -93,6 +87,66 @@ internal sealed class BookingService(
                 ])),
         ];
         return Result.Success(times);
+    }
+
+    public async Task<Result<IReadOnlyList<MissedPresenter>>> ExplainMissesAsync(
+        int investorId, int sectorId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateAsync(cancellationToken);
+        var market = await LoadMarketAsync(db, investorId, sectorId, cancellationToken);
+        if (!market.IsSuccess)
+        {
+            return market.Error;
+        }
+
+        var (investor, presenters, openSlots) = market.Value;
+        var misses = MatchFinder.ExplainMisses(investor, sectorId, presenters, openSlots.Select(slot => slot.ToOpenSlot()));
+
+        var missedIds = misses.Select(miss => miss.PresenterId).ToList();
+        var contacts = await db.Presenters
+            .Where(presenter => missedIds.Contains(presenter.Id))
+            .Select(presenter => new { presenter.Id, presenter.Name, IconId = presenter.CustomIconId ?? presenter.DetectedIconId })
+            .ToDictionaryAsync(presenter => presenter.Id, cancellationToken);
+        var investorName = await db.Investors.Where(row => row.Id == investorId).Select(row => row.Name).SingleAsync(cancellationToken);
+        var sectorName = await db.Sectors.Where(sector => sector.Id == sectorId).Select(sector => sector.Name).SingleAsync(cancellationToken);
+        var agendas = presenters.ToDictionary(agenda => agenda.ParticipantId);
+
+        IReadOnlyList<MissedPresenter> explained =
+        [
+            .. misses
+                .Select(miss =>
+                {
+                    var contact = contacts[miss.PresenterId];
+                    var why = MissExplanations.Describe(miss, investor, agendas[miss.PresenterId], sectorId, new MatchNames(investorName, contact.Name, sectorName));
+                    return new MissedPresenter(contact.Id, contact.Name, contact.IconId, miss.Reason, why);
+                })
+                .OrderBy(presenter => presenter.Name),
+        ];
+        return Result.Success(explained);
+    }
+
+    /// <summary>The investor, the presenters who offer the sector, and the open room slots inside the investor's hours for it.</summary>
+    private static async Task<Result<(ParticipantAgenda Investor, IReadOnlyList<ParticipantAgenda> Presenters, IReadOnlyList<OpenSlotRow> OpenSlots)>> LoadMarketAsync(
+        IEmsDbContext db, int investorId, int sectorId, CancellationToken cancellationToken)
+    {
+        var investor = (await AgendaQueries.LoadAsync(db.Investors.Where(investor => investor.Id == investorId), cancellationToken))
+            .SingleOrDefault();
+        if (investor is null)
+        {
+            return Error.NotFound("The investor");
+        }
+
+        var windows = investor.Windows.Where(window => window.SectorId == sectorId).ToList();
+        if (windows.Count == 0)
+        {
+            return Error.Validation("The investor is not interested in this sector any more. Refresh and choose again.");
+        }
+
+        var presenters = await AgendaQueries.LoadAsync(
+            db.Presenters.Where(presenter => presenter.Availability.Any(window => window.SectorId == sectorId)), cancellationToken);
+        var openSlots = await SlotQueries.OpenSlotsAsync(
+            db, cancellationToken, from: windows.Min(window => window.Time.Start), to: windows.Max(window => window.Time.End));
+        return (investor, presenters, openSlots);
     }
 
     public async Task<Result<int>> BookAsync(BookingRequest request, CancellationToken cancellationToken = default)

@@ -1,3 +1,4 @@
+using Ems.Domain.Matchmaking;
 using Ems.Domain.Reservations;
 using Ems.Domain.Scheduling;
 
@@ -55,6 +56,9 @@ public sealed record PresenterOption(int Id, string Name, string Mobile, Guid? I
 public sealed record HotelOption(int Id, string Name, string City, Guid? IconId, IReadOnlyList<RoomOption> Rooms);
 
 public sealed record RoomOption(int SlotId, int RoomId, string Name, int Capacity);
+
+/// <summary>A presenter who offers the sector but can't meet the investor at any open hour, and a sentence saying why.</summary>
+public sealed record MissedPresenter(int Id, string Name, Guid? IconId, MissReason Reason, string Why);
 
 public sealed record BookingFailure(BookingRequest Request, string Reason);
 

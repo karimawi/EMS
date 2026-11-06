@@ -686,6 +686,40 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 
 /* 8. Booking ----------------------------------------------------------------- */
 
+/* Why the other presenters in a sector can't meet the investor. */
+.ems-misses { margin-top: 16px; border: 1px solid var(--ems-border); background: var(--ems-surface-sunken); }
+
+.ems-misses > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.ems-misses > summary::-webkit-details-marker { display: none; }
+.ems-misses > summary:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+
+.ems-misses > summary::before {
+  content: "";
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease;
+}
+
+.ems-misses[open] > summary::before { transform: rotate(45deg); }
+.ems-misses ul { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 2px 14px 14px; list-style: none; }
+.ems-misses li { display: flex; align-items: flex-start; gap: 10px; }
+.ems-misses li > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ems-misses-why { color: var(--mud-palette-text-secondary); font-size: 0.8125rem; line-height: 1.45; }
+
 .ems-steps { display: flex; flex-direction: column; gap: 14px; }
 .ems-step.is-disabled { opacity: 0.6; }
 .ems-step-head { display: flex; align-items: flex-start; gap: 14px; }

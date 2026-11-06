@@ -1,4 +1,4 @@
-using Ems.Application.Participants;
+using Ems.Application.Organizations;
 using Microsoft.AspNetCore.Diagnostics;
 
 namespace Ems.Web.Endpoints;

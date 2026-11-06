@@ -103,7 +103,7 @@ else
                         {
                             <div class="ems-occupancy-row">
                                 <div class="ems-occupancy-head">
-                                    <span class="ems-occupancy-name">@hotel.Name</span>
+                                    <span class="ems-occupancy-name"><CompanyAvatar Name="@hotel.Name" IconId="@hotel.IconId" />@hotel.Name</span>
                                     <span class="ems-occupancy-figure">@($"{hotel.BookedSlotCount} / {Format.Plural(hotel.SlotCount, "slot")}")</span>
                                 </div>
                                 <MudTooltip Text="@($"{hotel.Name}: {Format.Percent(hotel.Occupancy)} of {Format.Plural(hotel.SlotCount, "slot")} booked")" Placement="Placement.Top" Arrow="true" RootClass="ems-bar-hit">

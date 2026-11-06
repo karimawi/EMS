@@ -1,19 +1,9 @@
 using Ems.Application.Abstractions;
 using Ems.Application.Common;
-using Ems.Domain.Participants;
+using Ems.Domain.Organizations;
 using Microsoft.EntityFrameworkCore;
 
-namespace Ems.Application.Participants;
-
-/// <summary>An icon ready to show: the bytes and their media type.</summary>
-public sealed record IconImage(byte[] Content, string ContentType)
-{
-    /// <summary>The image as a data: URL, which is handy for a preview before anything is saved.</summary>
-    public string ToDataUrl() => $"data:{ContentType};base64,{Convert.ToBase64String(Content)}";
-}
-
-/// <summary>An icon we found on a website that hasn't been saved anywhere yet.</summary>
-public sealed record DetectedIcon(IconImage Image, Uri Source);
+namespace Ems.Application.Organizations;
 
 /// <summary>Company icons: finding them on websites, checking uploads and handing out saved ones.</summary>
 public interface ICompanyIconService

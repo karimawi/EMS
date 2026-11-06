@@ -573,3 +573,72 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106143829_HotelWebsitesAndIcons'
+)
+BEGIN
+    ALTER TABLE [Hotels] ADD [CustomIconId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106143829_HotelWebsitesAndIcons'
+)
+BEGIN
+    ALTER TABLE [Hotels] ADD [DetectedIconId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106143829_HotelWebsitesAndIcons'
+)
+BEGIN
+    ALTER TABLE [Hotels] ADD [Website] nvarchar(300) COLLATE Latin1_General_100_CI_AS NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106143829_HotelWebsitesAndIcons'
+)
+BEGIN
+    CREATE INDEX [IX_Hotels_CustomIconId] ON [Hotels] ([CustomIconId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106143829_HotelWebsitesAndIcons'
+)
+BEGIN
+    CREATE INDEX [IX_Hotels_DetectedIconId] ON [Hotels] ([DetectedIconId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106143829_HotelWebsitesAndIcons'
+)
+BEGIN
+    ALTER TABLE [Hotels] ADD CONSTRAINT [FK_Hotels_CompanyIcons_CustomIconId] FOREIGN KEY ([CustomIconId]) REFERENCES [CompanyIcons] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106143829_HotelWebsitesAndIcons'
+)
+BEGIN
+    ALTER TABLE [Hotels] ADD CONSTRAINT [FK_Hotels_CompanyIcons_DetectedIconId] FOREIGN KEY ([DetectedIconId]) REFERENCES [CompanyIcons] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106143829_HotelWebsitesAndIcons'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261106143829_HotelWebsitesAndIcons', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

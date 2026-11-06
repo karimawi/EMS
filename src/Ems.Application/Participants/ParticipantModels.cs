@@ -1,4 +1,5 @@
 using Ems.Application.Common;
+using Ems.Application.Organizations;
 using Ems.Domain.Participants;
 using Ems.Domain.Scheduling;
 using FluentValidation;
@@ -21,7 +22,7 @@ public sealed record ParticipantSummary(
 }
 
 /// <summary>What the investor and presenter forms edit.</summary>
-public sealed class ParticipantInput
+public sealed class ParticipantInput : IIconForm
 {
     public string Name { get; set; } = string.Empty;
 
@@ -31,10 +32,8 @@ public sealed class ParticipantInput
 
     public string? Website { get; set; }
 
-    /// <summary>An icon the user uploaded in this form. It replaces any icon they uploaded before.</summary>
     public IconImage? UploadedIcon { get; set; }
 
-    /// <summary>Set when the user hits Reset: drop their own icon and go back to the one from the website.</summary>
     public bool UseDetectedIcon { get; set; }
 
     public List<AvailabilityInput> Availability { get; } = [];
@@ -43,15 +42,8 @@ public sealed class ParticipantInput
     public Guid? ConcurrencyStamp { get; set; }
 }
 
-/// <summary>
-/// An existing participant loaded for editing, plus the icons they have saved, so the editor can show them without
-/// sending the images back and forth.
-/// </summary>
-/// <param name="Input">The form, filled in with what's saved.</param>
-/// <param name="DetectedIconId">The icon we found on their website, if any.</param>
-/// <param name="DetectedIconSource">The address we found that icon at.</param>
-/// <param name="CustomIconId">The icon somebody uploaded for them, if any.</param>
-public sealed record ParticipantForm(ParticipantInput Input, Guid? DetectedIconId, string? DetectedIconSource, Guid? CustomIconId);
+/// <summary>An existing participant loaded for editing, along with the icons they have saved.</summary>
+public sealed record ParticipantForm(ParticipantInput Input, SavedIcons Icons);
 
 /// <summary>One "interested in this sector between these times" row on the form.</summary>
 public sealed class AvailabilityInput

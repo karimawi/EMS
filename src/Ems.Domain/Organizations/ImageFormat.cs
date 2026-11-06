@@ -1,6 +1,6 @@
 using System.Text;
 
-namespace Ems.Domain.Participants;
+namespace Ems.Domain.Organizations;
 
 /// <summary>
 /// Tells what kind of image some bytes are by looking at how the file starts. We never go by a file name or a

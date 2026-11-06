@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
 using Ems.Application.Abstractions;
-using Ems.Domain.Participants;
+using Ems.Domain.Organizations;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 

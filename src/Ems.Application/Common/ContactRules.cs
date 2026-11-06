@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using Ems.Domain.Participants;
+using Ems.Domain.Organizations;
 
 namespace Ems.Application.Common;
 

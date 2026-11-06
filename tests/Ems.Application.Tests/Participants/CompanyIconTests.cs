@@ -1,4 +1,5 @@
 using Ems.Application.Common;
+using Ems.Application.Organizations;
 using Ems.Application.Participants;
 using Ems.Application.Tests.Support;
 using Ems.Domain.Participants;
@@ -41,7 +42,7 @@ public sealed class CompanyIconTests : IAsyncLifetime
         Assert.Equal(EfgWebsite, investor.Website);
         Assert.Equal("image/png", icon!.ContentType);
         Assert.Equal(Images.Png(1), icon.Content);
-        Assert.Equal("https://efgholding.com/apple-touch-icon.png", form.DetectedIconSource);
+        Assert.Equal("https://efgholding.com/apple-touch-icon.png", form.Icons.DetectedIconSource);
     }
 
     [Fact]

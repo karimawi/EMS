@@ -103,7 +103,12 @@
                                ToStringFunc="@(hotel => hotel is null ? string.Empty : $"{hotel.Name}, {hotel.City}")" Class="mb-3">
                         @foreach (var hotel in _time.Hotels)
                         {
-                            <MudSelectItem T="HotelOption" Value="hotel">@($"{hotel.Name}, {hotel.City} · {Format.Plural(hotel.Rooms.Count, "free room")}")</MudSelectItem>
+                            <MudSelectItem T="HotelOption" Value="hotel">
+                                <span class="ems-select-option">
+                                    <CompanyAvatar Name="@hotel.Name" IconId="@hotel.IconId" />
+                                    @($"{hotel.Name}, {hotel.City} · {Format.Plural(hotel.Rooms.Count, "free room")}")
+                                </span>
+                            </MudSelectItem>
                         }
                     </MudSelect>
                     <div class="ems-options">

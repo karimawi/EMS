@@ -1,4 +1,5 @@
 using Ems.Domain.Common;
+using Ems.Domain.Organizations;
 using Ems.Domain.Reservations;
 using Ems.Domain.Scheduling;
 
@@ -8,7 +9,7 @@ namespace Ems.Domain.Participants;
 /// Someone who comes to meetings. We describe investors and presenters in exactly the same way (contact details,
 /// plus the sectors they want to talk about and when), so they share this base class and all of its rules.
 /// </summary>
-public abstract class Participant : Entity
+public abstract class Participant : Organization
 {
     public const int NameMaxLength = 150;
     public const int MobileMaxLength = 20;
@@ -30,18 +31,6 @@ public abstract class Participant : Entity
 
     public string? Email { get; private set; }
 
-    /// <summary>The company's website, tidied up. See <see cref="WebAddress"/>.</summary>
-    public string? Website { get; private set; }
-
-    /// <summary>The icon we found on their website, if we found one.</summary>
-    public Guid? DetectedIconId { get; private set; }
-
-    /// <summary>An icon somebody uploaded for them. It wins over the one from the website.</summary>
-    public Guid? CustomIconId { get; private set; }
-
-    /// <summary>The icon to show: their own upload if there is one, otherwise the one from their website.</summary>
-    public Guid? IconId => CustomIconId ?? DetectedIconId;
-
     /// <summary>
     /// Changes whenever the participant does, bookings included. EF Core uses it as an optimistic concurrency token,
     /// so if two people try to book the same person at the same moment, only one of them gets through.
@@ -60,52 +49,8 @@ public abstract class Participant : Entity
         Name = Text.Required(name, "Name", NameMaxLength);
         Mobile = Text.Phone(mobile, "Mobile", MobileMaxLength) ?? throw new DomainException("Mobile is required.");
         Email = Text.Optional(email, "Email", EmailMaxLength);
-
-        var tidyWebsite = WebAddress.Normalize(website);
-        if (tidyWebsite != Website)
-        {
-            // The icon we found belonged to the old address, so it has to go too.
-            Website = tidyWebsite;
-            DetectedIconId = null;
-        }
-
+        SetWebsite(website);
         RenewConcurrencyStamp();
-    }
-
-    /// <summary>Uses an icon we found on the participant's website.</summary>
-    public void UseDetectedIcon(CompanyIcon icon)
-    {
-        ArgumentNullException.ThrowIfNull(icon);
-        if (Website is null)
-        {
-            throw new DomainException("There's no website to take an icon from.");
-        }
-
-        if (icon.SourceUrl is null)
-        {
-            throw new DomainException("That icon was uploaded, not found on the website.");
-        }
-
-        DetectedIconId = icon.Id;
-        RenewConcurrencyStamp();
-    }
-
-    /// <summary>Uses an icon somebody uploaded instead of the one from the website.</summary>
-    public void UseCustomIcon(CompanyIcon icon)
-    {
-        ArgumentNullException.ThrowIfNull(icon);
-        CustomIconId = icon.Id;
-        RenewConcurrencyStamp();
-    }
-
-    /// <summary>Forgets the uploaded icon, so the one from the website shows again.</summary>
-    public void ResetIcon()
-    {
-        if (CustomIconId is not null)
-        {
-            CustomIconId = null;
-            RenewConcurrencyStamp();
-        }
     }
 
     /// <summary>Replaces the participant's sector availability.</summary>
@@ -145,4 +90,7 @@ public abstract class Participant : Entity
 
     /// <summary>Marks the participant as changed, so anyone still holding the old stamp fails when they save.</summary>
     internal void RenewConcurrencyStamp() => ConcurrencyStamp = Guid.NewGuid();
+
+    // A new website or icon is a change like any other, so a stale form can't quietly undo it.
+    protected override void WebsiteOrIconChanged() => RenewConcurrencyStamp();
 }

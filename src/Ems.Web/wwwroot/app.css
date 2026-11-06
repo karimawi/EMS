@@ -339,7 +339,9 @@ body:has(.mud-layout) .app-splash { display: none; }
 
 .ems-occupancy { display: flex; flex-direction: column; gap: 16px; }
 .ems-occupancy-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 0.86rem; }
-.ems-occupancy-name { font-weight: 600; }
+.ems-occupancy-name { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+.ems-occupancy-name .ems-avatar { width: 24px; height: 24px; font-size: 0.6rem; }
+.ems-select-option { display: inline-flex; align-items: center; gap: 10px; }
 .ems-occupancy-figure { color: var(--mud-palette-text-secondary); font-variant-numeric: tabular-nums; }
 
 .ems-timeline { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
@@ -400,7 +402,10 @@ body:has(.mud-layout) .app-splash { display: none; }
 .ems-list-item:hover { background: var(--mud-palette-action-default-hover); }
 .ems-list-item.is-selected { border-color: rgba(var(--mud-palette-primary-rgb), 0.5); background: rgba(var(--mud-palette-primary-rgb), 0.07); }
 .ems-list-item:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+.ems-list-item-head { display: flex; align-items: center; gap: 10px; }
+.ems-list-item-head > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ems-list-item-title { font-weight: 600; }
+.ems-hotel-identity { display: flex; align-items: flex-start; gap: 16px; }
 .ems-list-item-meta { color: var(--mud-palette-text-secondary); font-size: 0.8rem; }
 
 .ems-contact { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 6px; color: var(--mud-palette-text-secondary); font-size: 0.85rem; }

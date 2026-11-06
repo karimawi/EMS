@@ -1,4 +1,4 @@
-using Ems.Domain.Participants;
+using Ems.Domain.Organizations;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 

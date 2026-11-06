@@ -1,5 +1,6 @@
 using Ems.Application.Dashboard;
 using Ems.Application.Hotels;
+using Ems.Application.Organizations;
 using Ems.Application.Participants;
 using Ems.Application.Reservations;
 using Ems.Application.Sectors;

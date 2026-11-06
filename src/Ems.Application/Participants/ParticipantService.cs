@@ -1,5 +1,6 @@
 using Ems.Application.Abstractions;
 using Ems.Application.Common;
+using Ems.Application.Organizations;
 using Ems.Application.Scheduling;
 using Ems.Domain.Participants;
 using Ems.Domain.Reservations;
@@ -84,10 +85,7 @@ internal sealed class ParticipantService<TParticipant>(
             .OrderBy(window => window.StartTime)
             .Select(window => new AvailabilityInput { SectorId = window.SectorId, Start = window.StartTime, End = window.EndTime }));
 
-        var detectedSource = participant.DetectedIconId is { } detectedId
-            ? await db.CompanyIcons.Where(icon => icon.Id == detectedId).Select(icon => icon.SourceUrl).SingleOrDefaultAsync(cancellationToken)
-            : null;
-        return new ParticipantForm(input, participant.DetectedIconId, detectedSource, participant.CustomIconId);
+        return new ParticipantForm(input, await SavedIconsQuery.LoadAsync(db, participant, cancellationToken));
     }
 
     public async Task<Result<int>> CreateAsync(ParticipantInput input, CancellationToken cancellationToken = default)
@@ -114,7 +112,7 @@ internal sealed class ParticipantService<TParticipant>(
         }
 
         // The icon comes last, because looking at their website is the slow part.
-        var icons = await ApplyIconsAsync(db, participant, input, cancellationToken);
+        var icons = await OrganizationIcons.ApplyAsync(db, participant, input, iconFinder, Now, cancellationToken);
         if (!icons.IsSuccess)
         {
             return icons.Error;
@@ -161,7 +159,7 @@ internal sealed class ParticipantService<TParticipant>(
             return applied;
         }
 
-        var icons = await ApplyIconsAsync(db, participant, input, cancellationToken);
+        var icons = await OrganizationIcons.ApplyAsync(db, participant, input, iconFinder, Now, cancellationToken);
         return icons.IsSuccess ? await SaveAsync(db, DataArea.Participants, cancellationToken) : icons;
     }
 
@@ -209,45 +207,7 @@ internal sealed class ParticipantService<TParticipant>(
             : Error.Conflict("One of the chosen sectors no longer exists. Refresh and choose again.");
     }
 
-    /// <summary>
-    /// Sorts out the participant's icons. First whatever the user did (uploaded their own, or hit Reset), then a look
-    /// at their website if we don't have an icon for the address they have now. A website without a usable icon just
-    /// means no icon, never an error.
-    /// </summary>
-    private async Task<Result> ApplyIconsAsync(
-        IEmsDbContext db, TParticipant participant, ParticipantInput input, CancellationToken cancellationToken)
-    {
-        var now = clock.GetUtcNow().UtcDateTime;
-        if (input.UseDetectedIcon)
-        {
-            participant.ResetIcon();
-        }
-        else if (input.UploadedIcon is { } upload)
-        {
-            var custom = UnitOfWork.Apply(() => CompanyIcon.Create(upload.Content, source: null, now));
-            if (!custom.IsSuccess)
-            {
-                return custom.Error;
-            }
-
-            db.CompanyIcons.Add(custom.Value);
-            participant.UseCustomIcon(custom.Value);
-        }
-
-        if (participant.Website is { } website
-            && participant.DetectedIconId is null
-            && await iconFinder.FindAsync(new Uri(website), cancellationToken) is { } found)
-        {
-            var detected = UnitOfWork.Apply(() => CompanyIcon.Create(found.Content, found.Source, now));
-            if (detected.IsSuccess)
-            {
-                db.CompanyIcons.Add(detected.Value);
-                participant.UseDetectedIcon(detected.Value);
-            }
-        }
-
-        return Result.Success();
-    }
+    private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
     private async Task<Result> SaveAsync(IEmsDbContext db, DataArea area, CancellationToken cancellationToken)
     {

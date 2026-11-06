@@ -1,4 +1,5 @@
 @using Ems.Application.Hotels
+@using Ems.Application.Organizations
 @using FluentValidation
 @inject IHotelService Hotels
 @inject IValidator<HotelInput> Validator
@@ -10,6 +11,14 @@
             <MudGrid Spacing="2">
                 <MudItem xs="12">
                     <MudTextField @bind-Value="_input.Name" For="@(() => _input.Name)" Label="Hotel name" Variant="Variant.Outlined" AutoFocus="true" Immediate="true" />
+                </MudItem>
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_input.Website" For="@(() => _input.Website)" Label="Website (optional)"
+                                  Variant="Variant.Outlined" InputType="InputType.Url" Placeholder="hilton.com"
+                                  Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Language" DebounceInterval="600" />
+                </MudItem>
+                <MudItem xs="12">
+                    <CompanyIconPanel Name="@_input.Name" Website="@_input.Website" Input="_input" Saved="Saved" />
                 </MudItem>
                 <MudItem xs="12" sm="6">
                     <MudTextField @bind-Value="_input.City" For="@(() => _input.City)" Label="City" Variant="Variant.Outlined" Immediate="true" />
@@ -50,6 +59,10 @@
 
     [Parameter]
     public HotelInput? Initial { get; set; }
+
+    /// <summary>The website and icons the hotel has saved, when editing one.</summary>
+    [Parameter]
+    public SavedIcons? Saved { get; set; }
 
     protected override void OnInitialized() => _input = Initial ?? new HotelInput();
 

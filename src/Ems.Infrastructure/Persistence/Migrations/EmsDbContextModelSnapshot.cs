@@ -133,6 +133,37 @@ namespace Ems.Infrastructure.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Ems.Domain.Participants.CompanyIcon", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<byte[]>("Content")
+                        .IsRequired()
+                        .HasMaxLength(262144)
+                        .HasColumnType("varbinary(max)");
+
+                    b.Property<string>("ContentType")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .IsUnicode(false)
+                        .HasColumnType("varchar(32)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("SourceUrl")
+                        .HasMaxLength(2048)
+                        .HasColumnType("nvarchar(2048)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("CompanyIcons", (string)null);
+                });
+
             modelBuilder.Entity("Ems.Domain.Participants.Investor", b =>
                 {
                     b.Property<int>("Id")
@@ -143,6 +174,12 @@ namespace Ems.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("ConcurrencyStamp")
                         .IsConcurrencyToken()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("CustomIconId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("DetectedIconId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<string>("Email")
@@ -163,7 +200,16 @@ namespace Ems.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(150)")
                         .UseCollation("Latin1_General_100_CI_AS");
 
+                    b.Property<string>("Website")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CustomIconId");
+
+                    b.HasIndex("DetectedIconId");
 
                     b.HasIndex("Name")
                         .IsUnique();
@@ -183,6 +229,12 @@ namespace Ems.Infrastructure.Persistence.Migrations
                         .IsConcurrencyToken()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("CustomIconId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("DetectedIconId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Email")
                         .HasMaxLength(254)
                         .HasColumnType("nvarchar(254)")
@@ -201,7 +253,16 @@ namespace Ems.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(150)")
                         .UseCollation("Latin1_General_100_CI_AS");
 
+                    b.Property<string>("Website")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CustomIconId");
+
+                    b.HasIndex("DetectedIconId");
 
                     b.HasIndex("Name")
                         .IsUnique();
@@ -389,6 +450,16 @@ namespace Ems.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Ems.Domain.Participants.Investor", b =>
                 {
+                    b.HasOne("Ems.Domain.Participants.CompanyIcon", null)
+                        .WithMany()
+                        .HasForeignKey("CustomIconId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Ems.Domain.Participants.CompanyIcon", null)
+                        .WithMany()
+                        .HasForeignKey("DetectedIconId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.OwnsMany("Ems.Domain.Participants.SectorAvailability", "Availability", b1 =>
                         {
                             b1.Property<int>("Id")
@@ -439,6 +510,16 @@ namespace Ems.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Ems.Domain.Participants.Presenter", b =>
                 {
+                    b.HasOne("Ems.Domain.Participants.CompanyIcon", null)
+                        .WithMany()
+                        .HasForeignKey("CustomIconId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Ems.Domain.Participants.CompanyIcon", null)
+                        .WithMany()
+                        .HasForeignKey("DetectedIconId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.OwnsMany("Ems.Domain.Participants.SectorAvailability", "Availability", b1 =>
                         {
                             b1.Property<int>("Id")

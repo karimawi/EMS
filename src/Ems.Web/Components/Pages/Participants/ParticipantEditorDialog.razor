@@ -20,6 +20,14 @@
                         <MudTextField @bind-Value="_input.Name" For="@(() => _input.Name)" Label="@($"{Role.Singular} name")"
                                       Variant="Variant.Outlined" AutoFocus="true" Immediate="true" />
                     </MudItem>
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="_input.Website" For="@(() => _input.Website)" Label="Website (optional)"
+                                      Variant="Variant.Outlined" InputType="InputType.Url" Placeholder="efgholding.com"
+                                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Language" DebounceInterval="600" />
+                    </MudItem>
+                    <MudItem xs="12">
+                        <CompanyIconPanel Name="@_input.Name" Website="@_input.Website" Input="_input" Saved="_saved" />
+                    </MudItem>
                     <MudItem xs="12" sm="6">
                         <MudTextField @bind-Value="_input.Mobile" For="@(() => _input.Mobile)" Label="Mobile" Variant="Variant.Outlined"
                                       InputType="InputType.Telephone" Placeholder="+20 100 123 4567" />
@@ -51,6 +59,7 @@
 @code {
     private MudForm _form = null!;
     private ParticipantInput? _input;
+    private ParticipantForm? _saved;
     private ILookup<string, string>? _errors;
     private bool _submitted;
     private bool _saving;
@@ -86,7 +95,8 @@
             return;
         }
 
-        _input = await Participants.GetForEditAsync(participantId);
+        _saved = await Participants.GetForEditAsync(participantId);
+        _input = _saved?.Input;
         if (_input is null)
         {
             Feedback.Warning($"This {Role.Singular.ToLowerInvariant()} no longer exists.");

@@ -132,7 +132,7 @@ internal static class SampleData
     private static TParticipant BuildParticipant<TParticipant>(ParticipantSeed seed, Dictionary<string, int> sectorIds)
         where TParticipant : Participant, IParticipantRole<TParticipant>
     {
-        var participant = TParticipant.Create(seed.Name, seed.Mobile, seed.Email);
+        var participant = TParticipant.Create(seed.Name, seed.Mobile, seed.Email, website: null);
         participant.SetAvailability(
             seed.Windows.Select(window => new SectorWindow(
                 sectorIds[window.Sector], new TimeRange(new TimeOnly(window.FromHour, 0), new TimeOnly(window.ToHour, 0)))),

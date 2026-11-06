@@ -2,6 +2,7 @@ using Ems.Application;
 using Ems.Infrastructure;
 using Ems.Infrastructure.Persistence;
 using Ems.Web.Components;
+using Ems.Web.Endpoints;
 using Ems.Web.Services;
 using MudBlazor;
 using MudBlazor.Services;
@@ -35,6 +36,7 @@ app.UseAntiforgery();
 
 app.MapStaticAssets();
 app.MapHealthChecks("/health");
+app.MapCompanyIcons();
 app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 await app.Services.InitializeDatabaseAsync();

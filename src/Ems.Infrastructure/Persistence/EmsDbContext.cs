@@ -27,6 +27,8 @@ public sealed class EmsDbContext(DbContextOptions<EmsDbContext> options) : DbCon
 
     public DbSet<Presenter> Presenters => Set<Presenter>();
 
+    public DbSet<CompanyIcon> CompanyIcons => Set<CompanyIcon>();
+
     public DbSet<Reservation> Reservations => Set<Reservation>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

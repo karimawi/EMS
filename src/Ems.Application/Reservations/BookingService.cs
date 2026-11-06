@@ -64,7 +64,7 @@ internal sealed class BookingService(
         var matchedIds = options.SelectMany(option => option.PresenterIds).Distinct().ToList();
         var contacts = await db.Presenters
             .Where(presenter => matchedIds.Contains(presenter.Id))
-            .Select(presenter => new { presenter.Id, presenter.Name, presenter.Mobile })
+            .Select(presenter => new { presenter.Id, presenter.Name, presenter.Mobile, IconId = presenter.CustomIconId ?? presenter.DetectedIconId })
             .ToDictionaryAsync(presenter => presenter.Id, cancellationToken);
         var meetingCounts = presenters.ToDictionary(agenda => agenda.ParticipantId, agenda => agenda.Meetings.Count);
         var slots = openSlots.ToDictionary(slot => slot.SlotId);
@@ -75,7 +75,7 @@ internal sealed class BookingService(
                 option.Time,
                 [
                     .. option.PresenterIds
-                        .Select(id => new PresenterOption(id, contacts[id].Name, contacts[id].Mobile, meetingCounts[id]))
+                        .Select(id => new PresenterOption(id, contacts[id].Name, contacts[id].Mobile, contacts[id].IconId, meetingCounts[id]))
                         .OrderBy(presenter => presenter.MeetingCount)
                         .ThenBy(presenter => presenter.Name),
                 ],

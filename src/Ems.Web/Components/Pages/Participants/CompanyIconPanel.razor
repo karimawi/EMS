@@ -1,0 +1,167 @@
+@using Ems.Application.Participants
+@using Ems.Domain.Participants
+@implements IDisposable
+@inject ICompanyIconService CompanyIcons
+
+@* The icon part of the investor and presenter forms. It looks the company's icon up on their website as they type,
+   and lets them upload their own or go back to the one we found. Nothing is saved until the form is. *@
+<div class="ems-icon-panel" aria-live="polite">
+    <CompanyAvatar Name="@Name" ImageUrl="@ShownUrl" Size="Size.Large" />
+    <div class="ems-icon-panel-text">
+        <MudText Typo="Typo.body2">@Note</MudText>
+        @if (_uploadError is not null)
+        {
+            <MudText Typo="Typo.caption" Color="Color.Error">@_uploadError</MudText>
+        }
+        <div class="ems-icon-panel-actions">
+            <MudFileUpload T="IBrowserFile" FilesChanged="UploadAsync" Accept="@AcceptedTypes">
+                <CustomContent>
+                    <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Upload"
+                               OnClick="@context.OpenFilePickerAsync">@(UsingCustom ? "Upload another" : "Upload custom icon")</MudButton>
+                </CustomContent>
+                @* The tile already shows what they picked, so skip the file chip MudBlazor adds by default. *@
+                <SelectedTemplate />
+            </MudFileUpload>
+            @if (UsingCustom)
+            {
+                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Restore"
+                           OnClick="Reset">Reset</MudButton>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private const string AcceptedTypes = "image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/x-icon,.ico";
+
+    private CancellationTokenSource? _lookup;
+    private Uri? _website;
+    private string? _detectedUrl;
+    private string? _uploadedUrl;
+    private string? _uploadError;
+    private bool _detecting;
+
+    /// <summary>The company's name, for the initials we show when there's no icon.</summary>
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>Whatever is in the website box right now.</summary>
+    [Parameter]
+    public string? Website { get; set; }
+
+    /// <summary>The form. The panel records an upload or a reset on it, and the save does the rest.</summary>
+    [Parameter, EditorRequired]
+    public ParticipantInput Input { get; set; } = null!;
+
+    /// <summary>What's saved already when editing someone, or <see langword="null"/> for a new participant.</summary>
+    [Parameter]
+    public ParticipantForm? Saved { get; set; }
+
+    private bool UsingCustom => Input.UploadedIcon is not null || (!Input.UseDetectedIcon && Saved?.CustomIconId is not null);
+
+    private string? CustomUrl => _uploadedUrl ?? (!Input.UseDetectedIcon && Saved?.CustomIconId is { } customId ? $"icons/{customId}" : null);
+
+    private string? ShownUrl => CustomUrl ?? _detectedUrl;
+
+    private string? Host => _website is null ? null : Format.Website(_website.AbsoluteUri);
+
+    private string Note => (UsingCustom, _detecting, _detectedUrl, Host) switch
+    {
+        (true, _, not null, { } host) => $"This is the icon you uploaded. Press Reset to go back to the one we pulled from {host}.",
+        (true, _, _, _) => "This is the icon you uploaded. Press Reset if you'd rather not use it.",
+        (false, true, _, { } host) => $"Looking for an icon on {host}…",
+        (false, false, not null, { } host) => $"We pulled this icon from {host} automatically. If it isn't right, upload your own. You can always reset back to this one.",
+        (false, false, null, { } host) => $"We couldn't find an icon on {host}. You can upload one instead.",
+        _ => "Add the company's website and we'll pull its icon from there automatically, or upload one yourself.",
+    };
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var website = WebAddress.TryParse(Website, out var parsed) ? parsed : null;
+        if (website == _website)
+        {
+            return;
+        }
+
+        _website = website;
+        _detectedUrl = null;
+        _detecting = false;
+        _lookup?.Cancel();
+        if (website is null)
+        {
+            return;
+        }
+
+        // Editing someone whose website hasn't changed: show the icon we already saved instead of fetching it again.
+        if (Saved is { DetectedIconId: { } savedId } && Saved.Input.Website == website.AbsoluteUri)
+        {
+            _detectedUrl = $"icons/{savedId}";
+            return;
+        }
+
+        _lookup = new CancellationTokenSource();
+        var token = _lookup.Token;
+        _detecting = true;
+        try
+        {
+            var found = await CompanyIcons.DetectAsync(website, token);
+            if (!token.IsCancellationRequested)
+            {
+                _detectedUrl = found?.Image.ToDataUrl();
+                _detecting = false;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // They kept typing, and a newer lookup has taken over.
+        }
+    }
+
+    private async Task UploadAsync(IBrowserFile? file)
+    {
+        _uploadError = null;
+        if (file is null)
+        {
+            return;
+        }
+
+        byte[] content;
+        try
+        {
+            await using var upload = file.OpenReadStream(CompanyIcon.MaxBytes);
+            using var buffer = new MemoryStream();
+            await upload.CopyToAsync(buffer);
+            content = buffer.ToArray();
+        }
+        catch (IOException)
+        {
+            _uploadError = $"Icons can be up to {CompanyIcon.MaxBytes / 1024} KB. Try a smaller image.";
+            return;
+        }
+
+        var image = CompanyIcons.CheckUpload(content);
+        if (!image.IsSuccess)
+        {
+            _uploadError = image.Error.Message;
+            return;
+        }
+
+        Input.UploadedIcon = image.Value;
+        Input.UseDetectedIcon = false;
+        _uploadedUrl = image.Value.ToDataUrl();
+    }
+
+    private void Reset()
+    {
+        Input.UploadedIcon = null;
+        Input.UseDetectedIcon = true;
+        _uploadedUrl = null;
+        _uploadError = null;
+    }
+
+    public void Dispose()
+    {
+        _lookup?.Cancel();
+        _lookup?.Dispose();
+    }
+}

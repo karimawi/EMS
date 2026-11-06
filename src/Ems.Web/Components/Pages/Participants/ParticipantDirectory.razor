@@ -33,7 +33,7 @@ else
         <MudDataGrid T="ParticipantSummary" Items="VisibleParticipants" Hover="true" Elevation="0" SortMode="SortMode.Single" RowsPerPage="25" Class="ems-grid">
             <ToolBarContent>
                 <div class="ems-grid-toolbar">
-                    <MudTextField @bind-Value="_search" Placeholder="Search name, mobile or email" Variant="Variant.Outlined" Margin="Margin.Dense"
+                    <MudTextField @bind-Value="_search" Placeholder="Search name, mobile, email or website" Variant="Variant.Outlined" Margin="Margin.Dense"
                                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Search" Immediate="true" Clearable="true" Class="ems-grid-search" />
                     <MudSelect T="int" MultiSelection="true" @bind-SelectedValues="_sectorFilter" Label="Sectors" Variant="Variant.Outlined"
                                Margin="Margin.Dense" Clearable="true" Class="ems-grid-filter" MultiSelectionTextFunc="SectorFilterText">
@@ -49,10 +49,14 @@ else
                 <PropertyColumn Property="participant => participant.Name" Title="Name">
                     <CellTemplate>
                         <div class="ems-person">
-                            <MudAvatar Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">@Initials(context.Item.Name)</MudAvatar>
+                            <CompanyAvatar Name="@context.Item.Name" IconId="@context.Item.IconId" Size="Size.Medium" />
                             <div>
                                 <div class="ems-person-name">@context.Item.Name</div>
                                 <div class="ems-person-meta">@(context.Item.Email ?? "No email on file")</div>
+                                @if (context.Item.Website is { } website)
+                                {
+                                    <a class="ems-person-link" href="@website" target="_blank" rel="noopener noreferrer">@Format.Website(website)</a>
+                                }
                             </div>
                         </div>
                     </CellTemplate>
@@ -118,7 +122,8 @@ else
             .Where(participant => string.IsNullOrWhiteSpace(_search)
                 || participant.Name.Contains(_search, StringComparison.OrdinalIgnoreCase)
                 || participant.Mobile.Contains(_search, StringComparison.OrdinalIgnoreCase)
-                || (participant.Email?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false))
+                || (participant.Email?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (participant.Website?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false))
             .Where(participant => _sectorFilter.Count == 0 || participant.Availability.Any(window => _sectorFilter.Contains(window.SectorId)))
             .Where(participant => !_onlyWithoutMeetings || participant.MeetingCount == 0);
 
@@ -183,6 +188,4 @@ else
         _ => Format.Plural(selected.Count, "sector"),
     };
 
-    private static string Initials(string name) =>
-        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(word => char.ToUpperInvariant(word[0])));
 }

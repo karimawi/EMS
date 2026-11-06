@@ -37,7 +37,7 @@ public sealed class ParticipantServiceTests : IAsyncLifetime
         var created = await Investors.CreateAsync(Person(
             "Investor X", Window(_brief.Finance, 10, 13), Window(_brief.Sectors["Retail"], 16, 20)));
 
-        var form = await Investors.GetForEditAsync(created.Value);
+        var form = (await Investors.GetForEditAsync(created.Value))?.Input;
 
         Assert.NotNull(form);
         Assert.Equal([(10, 13), (16, 20)], form.Availability.Select(window => (window.Start!.Value.Hour, window.End!.Value.Hour)));
@@ -70,7 +70,7 @@ public sealed class ParticipantServiceTests : IAsyncLifetime
     public async Task Availability_cannot_shrink_under_a_confirmed_meeting()
     {
         await BookCibWithOltobAt(14);
-        var form = (await Investors.GetForEditAsync(_brief.CibId))!;
+        var form = (await Investors.GetForEditAsync(_brief.CibId))!.Input;
         form.Availability.RemoveAll(window => window.SectorId == _brief.Restaurants);
 
         var outcome = await Investors.UpdateAsync(_brief.CibId, form);
@@ -82,8 +82,8 @@ public sealed class ParticipantServiceTests : IAsyncLifetime
     [Fact]
     public async Task Saving_a_stale_form_reports_a_conflict_instead_of_overwriting()
     {
-        var staleForm = (await Investors.GetForEditAsync(_brief.CibId))!;
-        var freshForm = (await Investors.GetForEditAsync(_brief.CibId))!;
+        var staleForm = (await Investors.GetForEditAsync(_brief.CibId))!.Input;
+        var freshForm = (await Investors.GetForEditAsync(_brief.CibId))!.Input;
         freshForm.Email = "deals@cib.example";
         Assert.True((await Investors.UpdateAsync(_brief.CibId, freshForm)).IsSuccess);
 

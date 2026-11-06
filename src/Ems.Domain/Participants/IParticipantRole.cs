@@ -7,7 +7,7 @@ namespace Ems.Domain.Participants;
 public interface IParticipantRole<TSelf>
     where TSelf : Participant, IParticipantRole<TSelf>
 {
-    static abstract TSelf Create(string name, string mobile, string? email);
+    static abstract TSelf Create(string name, string mobile, string? email, string? website);
 
     /// <summary>Who's on the other side of the table. For an investor that's the presenter, and the other way round.</summary>
     static abstract int CounterpartOf(int investorId, int presenterId);

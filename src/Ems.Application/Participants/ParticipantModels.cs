@@ -8,7 +8,14 @@ namespace Ems.Application.Participants;
 public sealed record AvailabilitySummary(int SectorId, string SectorName, TimeRange Time);
 
 public sealed record ParticipantSummary(
-    int Id, string Name, string Mobile, string? Email, IReadOnlyList<AvailabilitySummary> Availability, int MeetingCount)
+    int Id,
+    string Name,
+    string Mobile,
+    string? Email,
+    string? Website,
+    Guid? IconId,
+    IReadOnlyList<AvailabilitySummary> Availability,
+    int MeetingCount)
 {
     public IEnumerable<string> SectorNames => Availability.Select(window => window.SectorName).Distinct();
 }
@@ -22,11 +29,29 @@ public sealed class ParticipantInput
 
     public string? Email { get; set; }
 
+    public string? Website { get; set; }
+
+    /// <summary>An icon the user uploaded in this form. It replaces any icon they uploaded before.</summary>
+    public IconImage? UploadedIcon { get; set; }
+
+    /// <summary>Set when the user hits Reset: drop their own icon and go back to the one from the website.</summary>
+    public bool UseDetectedIcon { get; set; }
+
     public List<AvailabilityInput> Availability { get; } = [];
 
     /// <summary>The version the form was loaded from. Saving fails if someone else changed the participant in the meantime.</summary>
     public Guid? ConcurrencyStamp { get; set; }
 }
+
+/// <summary>
+/// An existing participant loaded for editing, plus the icons they have saved, so the editor can show them without
+/// sending the images back and forth.
+/// </summary>
+/// <param name="Input">The form, filled in with what's saved.</param>
+/// <param name="DetectedIconId">The icon we found on their website, if any.</param>
+/// <param name="DetectedIconSource">The address we found that icon at.</param>
+/// <param name="CustomIconId">The icon somebody uploaded for them, if any.</param>
+public sealed record ParticipantForm(ParticipantInput Input, Guid? DetectedIconId, string? DetectedIconSource, Guid? CustomIconId);
 
 /// <summary>One "interested in this sector between these times" row on the form.</summary>
 public sealed class AvailabilityInput
@@ -49,6 +74,9 @@ public sealed class ParticipantInputValidator : AbstractValidator<ParticipantInp
         RuleFor(input => input.Email)
             .EmailAddress().MaximumLength(Participant.EmailMaxLength)
             .When(input => !string.IsNullOrWhiteSpace(input.Email));
+        RuleFor(input => input.Website)
+            .Must(ContactRules.IsValidWebsite).WithMessage(ContactRules.WebsiteHint)
+            .When(input => !string.IsNullOrWhiteSpace(input.Website));
         RuleFor(input => input.Availability)
             .NotEmpty().WithMessage("Add at least one sector together with the times to meet about it.");
         RuleForEach(input => input.Availability).SetValidator(new AvailabilityInputValidator());

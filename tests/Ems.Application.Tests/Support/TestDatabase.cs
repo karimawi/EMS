@@ -37,9 +37,13 @@ public sealed class TestDatabase : IAsyncDisposable
             .AddSingleton<IEmsDbContextFactory>(new Factory(options))
             .AddSingleton<IChangeNotifier, InProcessChangeNotifier>()
             .AddSingleton<IHotelCsvReader, CsvHotelReader>()
+            .AddSingleton<IWebsiteIconFinder>(Icons)
             .BuildServiceProvider(validateScopes: true);
         _scope = _services.CreateAsyncScope();
     }
+
+    /// <summary>What each website "has" as its icon in this test.</summary>
+    internal FakeIconFinder Icons { get; } = new();
 
     public static bool IsSqlServer => Environment.GetEnvironmentVariable(SqlServerVariable) is { Length: > 0 };
 

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>EMS infrastructure: EF Core persistence for SQL Server, migrations, seeding and CSV parsing.</Description>
+    <Description>EMS infrastructure: EF Core persistence for SQL Server, migrations, seeding, CSV parsing and the website icon finder.</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -9,9 +9,12 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="AngleSharp" />
     <PackageReference Include="CsvHelper" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
     <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
+    <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
@@ -21,6 +24,7 @@
 
   <ItemGroup>
     <InternalsVisibleTo Include="Ems.Application.Tests" />
+    <InternalsVisibleTo Include="Ems.Infrastructure.Tests" />
   </ItemGroup>
 
 </Project>

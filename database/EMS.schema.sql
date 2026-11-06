@@ -433,3 +433,143 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    ALTER TABLE [Presenters] ADD [CustomIconId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    ALTER TABLE [Presenters] ADD [DetectedIconId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    ALTER TABLE [Presenters] ADD [Website] nvarchar(300) COLLATE Latin1_General_100_CI_AS NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    ALTER TABLE [Investors] ADD [CustomIconId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    ALTER TABLE [Investors] ADD [DetectedIconId] uniqueidentifier NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    ALTER TABLE [Investors] ADD [Website] nvarchar(300) COLLATE Latin1_General_100_CI_AS NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    CREATE TABLE [CompanyIcons] (
+        [Id] uniqueidentifier NOT NULL,
+        [Content] varbinary(max) NOT NULL,
+        [ContentType] varchar(32) COLLATE Latin1_General_100_CI_AS NOT NULL,
+        [SourceUrl] nvarchar(2048) COLLATE Latin1_General_100_CI_AS NULL,
+        [CreatedAtUtc] datetime2(3) NOT NULL,
+        CONSTRAINT [PK_CompanyIcons] PRIMARY KEY ([Id])
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    CREATE INDEX [IX_Presenters_CustomIconId] ON [Presenters] ([CustomIconId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    CREATE INDEX [IX_Presenters_DetectedIconId] ON [Presenters] ([DetectedIconId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    CREATE INDEX [IX_Investors_CustomIconId] ON [Investors] ([CustomIconId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    CREATE INDEX [IX_Investors_DetectedIconId] ON [Investors] ([DetectedIconId]);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    ALTER TABLE [Investors] ADD CONSTRAINT [FK_Investors_CompanyIcons_CustomIconId] FOREIGN KEY ([CustomIconId]) REFERENCES [CompanyIcons] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    ALTER TABLE [Investors] ADD CONSTRAINT [FK_Investors_CompanyIcons_DetectedIconId] FOREIGN KEY ([DetectedIconId]) REFERENCES [CompanyIcons] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    ALTER TABLE [Presenters] ADD CONSTRAINT [FK_Presenters_CompanyIcons_CustomIconId] FOREIGN KEY ([CustomIconId]) REFERENCES [CompanyIcons] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    ALTER TABLE [Presenters] ADD CONSTRAINT [FK_Presenters_CompanyIcons_DetectedIconId] FOREIGN KEY ([DetectedIconId]) REFERENCES [CompanyIcons] ([Id]) ON DELETE NO ACTION;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106112056_ParticipantWebsitesAndIcons'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261106112056_ParticipantWebsitesAndIcons', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

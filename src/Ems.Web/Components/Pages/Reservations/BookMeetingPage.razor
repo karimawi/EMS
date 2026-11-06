@@ -22,8 +22,11 @@
                                  Clearable="true" ResetValueOnEmptyText="true" MaxItems="null" Strict="false">
                     <ItemTemplate Context="investor">
                         <div class="ems-autocomplete-item">
-                            <span>@investor.Name</span>
-                            <span class="mud-text-secondary">@string.Join(", ", investor.SectorNames)</span>
+                            <CompanyAvatar Name="@investor.Name" IconId="@investor.IconId" />
+                            <div>
+                                <span>@investor.Name</span>
+                                <span class="mud-text-secondary">@string.Join(", ", investor.SectorNames)</span>
+                            </div>
                         </div>
                     </ItemTemplate>
                     <NoItemsTemplate>
@@ -79,7 +82,10 @@
                     @foreach (var presenter in _time?.Presenters ?? [])
                     {
                         <button type="button" class="@Selected(presenter == _presenter)" aria-pressed="@(presenter == _presenter)" @onclick="() => SelectPresenter(presenter)">
-                            <span class="ems-option-title">@presenter.Name</span>
+                            <span class="ems-option-head">
+                                <CompanyAvatar Name="@presenter.Name" IconId="@presenter.IconId" />
+                                <span class="ems-option-title">@presenter.Name</span>
+                            </span>
                             <span class="ems-option-meta">@presenter.Mobile</span>
                             <span class="@($"ems-option-badge{(presenter.MeetingCount == 0 ? " is-highlight" : string.Empty)}")">
                                 @(presenter.MeetingCount == 0 ? "No meetings yet" : Format.Plural(presenter.MeetingCount, "meeting"))

@@ -442,6 +442,38 @@ body:has(.mud-layout) .app-splash { display: none; }
 .ems-person { display: flex; align-items: center; gap: 10px; }
 .ems-person-name { font-weight: 600; }
 .ems-person-meta { color: var(--mud-palette-text-secondary); font-size: 0.78rem; }
+.ems-person-link { color: var(--mud-palette-primary); font-size: 0.78rem; text-decoration: none; }
+.ems-person-link:hover { text-decoration: underline; }
+
+/* A company's icon sits on a white tile in both themes, because most logos are
+   drawn for a light background and a dark one would swallow them. */
+.ems-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--ems-border);
+  overflow: hidden;
+}
+
+img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
+.ems-avatar.is-medium { width: 40px; height: 40px; }
+.ems-avatar.is-large { width: 64px; height: 64px; }
+.ems-avatar.is-initials { color: var(--mud-palette-primary); background: rgba(var(--mud-palette-primary-rgb), 0.08); font-size: 0.72rem; font-weight: 650; }
+.ems-avatar.is-large.is-initials { font-size: 1.2rem; }
+
+.ems-icon-panel {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--ems-border);
+  background: var(--ems-surface-sunken);
+}
+
+.ems-icon-panel-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ems-icon-panel-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-left: -8px; }
 
 .ems-windows { display: flex; flex-wrap: wrap; gap: 4px; }
 
@@ -526,6 +558,7 @@ body:has(.mud-layout) .app-splash { display: none; }
   background: rgba(var(--mud-palette-primary-rgb), 0.06);
 }
 
+.ems-option-head { display: flex; align-items: center; gap: 10px; }
 .ems-option-title { font-weight: 650; }
 .ems-option-meta { color: var(--mud-palette-text-secondary); font-size: 0.8rem; }
 
@@ -540,7 +573,8 @@ body:has(.mud-layout) .app-splash { display: none; }
 
 .ems-option-badge.is-highlight { background: var(--ems-highlight); color: var(--ems-highlight-text); }
 
-.ems-autocomplete-item { display: flex; flex-direction: column; }
+.ems-autocomplete-item { display: flex; align-items: center; gap: 10px; }
+.ems-autocomplete-item > div { display: flex; flex-direction: column; }
 .ems-autocomplete-item span:last-child { font-size: 0.78rem; }
 
 .ems-summary { position: sticky; top: 88px; }

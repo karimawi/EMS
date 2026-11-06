@@ -23,6 +23,8 @@ public interface IEmsDbContext : IAsyncDisposable
 
     DbSet<Presenter> Presenters { get; }
 
+    DbSet<CompanyIcon> CompanyIcons { get; }
+
     DbSet<Reservation> Reservations { get; }
 
     [SuppressMessage("Naming", "CA1716:Identifiers should not match keywords", Justification = "Mirrors DbContext.Set<TEntity>() so the EF context implements it as is.")]

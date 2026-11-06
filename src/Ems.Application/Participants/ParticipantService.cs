@@ -17,8 +17,9 @@ public interface IParticipantService<TParticipant>
     Task<IReadOnlyList<ParticipantSummary>> ListAsync(CancellationToken cancellationToken = default);
 
     /// <summary>The participant loaded into a form for editing, or <see langword="null"/> if they don't exist.</summary>
-    Task<ParticipantInput?> GetForEditAsync(int participantId, CancellationToken cancellationToken = default);
+    Task<ParticipantForm?> GetForEditAsync(int participantId, CancellationToken cancellationToken = default);
 
+    /// <summary>Registers the participant, and pulls their icon from their website if they gave one.</summary>
     Task<Result<int>> CreateAsync(ParticipantInput input, CancellationToken cancellationToken = default);
 
     /// <summary>Saves the form. It fails if someone changed the participant after the form was loaded, or if a confirmed meeting wouldn't fit the new availability.</summary>
@@ -31,7 +32,9 @@ public interface IParticipantService<TParticipant>
 internal sealed class ParticipantService<TParticipant>(
     IEmsDbContextFactory dbFactory,
     IValidator<ParticipantInput> validator,
+    IWebsiteIconFinder iconFinder,
     IChangeNotifier notifier,
+    TimeProvider clock,
     ILogger<ParticipantService<TParticipant>> logger) : IParticipantService<TParticipant>
     where TParticipant : Participant, IParticipantRole<TParticipant>
 {
@@ -47,6 +50,8 @@ internal sealed class ParticipantService<TParticipant>(
                 participant.Name,
                 participant.Mobile,
                 participant.Email,
+                participant.Website,
+                participant.CustomIconId ?? participant.DetectedIconId,
                 participant.Availability
                     .OrderBy(window => window.Sector.Name)
                     .ThenBy(window => window.StartTime)
@@ -56,7 +61,7 @@ internal sealed class ParticipantService<TParticipant>(
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<ParticipantInput?> GetForEditAsync(int participantId, CancellationToken cancellationToken = default)
+    public async Task<ParticipantForm?> GetForEditAsync(int participantId, CancellationToken cancellationToken = default)
     {
         await using var db = await dbFactory.CreateAsync(cancellationToken);
         var participant = await db.Set<TParticipant>()
@@ -72,12 +77,17 @@ internal sealed class ParticipantService<TParticipant>(
             Name = participant.Name,
             Mobile = participant.Mobile,
             Email = participant.Email,
+            Website = participant.Website,
             ConcurrencyStamp = participant.ConcurrencyStamp,
         };
         input.Availability.AddRange(participant.Availability
             .OrderBy(window => window.StartTime)
             .Select(window => new AvailabilityInput { SectorId = window.SectorId, Start = window.StartTime, End = window.EndTime }));
-        return input;
+
+        var detectedSource = participant.DetectedIconId is { } detectedId
+            ? await db.CompanyIcons.Where(icon => icon.Id == detectedId).Select(icon => icon.SourceUrl).SingleOrDefaultAsync(cancellationToken)
+            : null;
+        return new ParticipantForm(input, participant.DetectedIconId, detectedSource, participant.CustomIconId);
     }
 
     public async Task<Result<int>> CreateAsync(ParticipantInput input, CancellationToken cancellationToken = default)
@@ -89,7 +99,7 @@ internal sealed class ParticipantService<TParticipant>(
         }
 
         await using var db = await dbFactory.CreateAsync(cancellationToken);
-        var participant = TParticipant.Create(input.Name, input.Mobile, input.Email);
+        var participant = TParticipant.Create(input.Name, input.Mobile, input.Email, input.Website);
 
         var checkedInput = await CheckReferencesAsync(db, participant, participantId: null, input, cancellationToken);
         if (!checkedInput.IsSuccess)
@@ -101,6 +111,13 @@ internal sealed class ParticipantService<TParticipant>(
         if (!applied.IsSuccess)
         {
             return applied.Error;
+        }
+
+        // The icon comes last, because looking at their website is the slow part.
+        var icons = await ApplyIconsAsync(db, participant, input, cancellationToken);
+        if (!icons.IsSuccess)
+        {
+            return icons.Error;
         }
 
         db.Set<TParticipant>().Add(participant);
@@ -130,7 +147,7 @@ internal sealed class ParticipantService<TParticipant>(
             db.Entry(participant).Property(entity => entity.ConcurrencyStamp).OriginalValue = loadedStamp;
         }
 
-        participant.UpdateContact(input.Name, input.Mobile, input.Email);
+        participant.UpdateContact(input.Name, input.Mobile, input.Email, input.Website);
         var checkedInput = await CheckReferencesAsync(db, participant, participantId, input, cancellationToken);
         if (!checkedInput.IsSuccess)
         {
@@ -139,7 +156,13 @@ internal sealed class ParticipantService<TParticipant>(
 
         var agenda = (await AgendaQueries.LoadAsync(participants.Where(entity => entity.Id == participantId), cancellationToken)).Single();
         var applied = UnitOfWork.Apply(() => participant.SetAvailability(ToWindows(input), agenda.Meetings));
-        return applied.IsSuccess ? await SaveAsync(db, DataArea.Participants, cancellationToken) : applied;
+        if (!applied.IsSuccess)
+        {
+            return applied;
+        }
+
+        var icons = await ApplyIconsAsync(db, participant, input, cancellationToken);
+        return icons.IsSuccess ? await SaveAsync(db, DataArea.Participants, cancellationToken) : icons;
     }
 
     public async Task<Result> DeleteAsync(int participantId, CancellationToken cancellationToken = default)
@@ -186,11 +209,52 @@ internal sealed class ParticipantService<TParticipant>(
             : Error.Conflict("One of the chosen sectors no longer exists. Refresh and choose again.");
     }
 
+    /// <summary>
+    /// Sorts out the participant's icons. First whatever the user did (uploaded their own, or hit Reset), then a look
+    /// at their website if we don't have an icon for the address they have now. A website without a usable icon just
+    /// means no icon, never an error.
+    /// </summary>
+    private async Task<Result> ApplyIconsAsync(
+        IEmsDbContext db, TParticipant participant, ParticipantInput input, CancellationToken cancellationToken)
+    {
+        var now = clock.GetUtcNow().UtcDateTime;
+        if (input.UseDetectedIcon)
+        {
+            participant.ResetIcon();
+        }
+        else if (input.UploadedIcon is { } upload)
+        {
+            var custom = UnitOfWork.Apply(() => CompanyIcon.Create(upload.Content, source: null, now));
+            if (!custom.IsSuccess)
+            {
+                return custom.Error;
+            }
+
+            db.CompanyIcons.Add(custom.Value);
+            participant.UseCustomIcon(custom.Value);
+        }
+
+        if (participant.Website is { } website
+            && participant.DetectedIconId is null
+            && await iconFinder.FindAsync(new Uri(website), cancellationToken) is { } found)
+        {
+            var detected = UnitOfWork.Apply(() => CompanyIcon.Create(found.Content, found.Source, now));
+            if (detected.IsSuccess)
+            {
+                db.CompanyIcons.Add(detected.Value);
+                participant.UseDetectedIcon(detected.Value);
+            }
+        }
+
+        return Result.Success();
+    }
+
     private async Task<Result> SaveAsync(IEmsDbContext db, DataArea area, CancellationToken cancellationToken)
     {
         var saved = await db.TrySaveAsync(logger, cancellationToken);
         if (saved.IsSuccess)
         {
+            await CompanyIconCleanup.DeleteUnusedAsync(db, cancellationToken);
             notifier.Publish(area);
         }
 

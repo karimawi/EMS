@@ -1,0 +1,38 @@
+@* A company's icon when we have one, and their initials when we don't. *@
+@if (Source is { } source)
+{
+    <img class="@($"ems-avatar {SizeClass}")" src="@source" alt="" loading="lazy" decoding="async" />
+}
+else
+{
+    <span class="@($"ems-avatar {SizeClass} is-initials")" aria-hidden="true">@Initials(Name)</span>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>A saved icon to show.</summary>
+    [Parameter]
+    public Guid? IconId { get; set; }
+
+    /// <summary>An image address that wins over <see cref="IconId"/>, like a preview that isn't saved yet.</summary>
+    [Parameter]
+    public string? ImageUrl { get; set; }
+
+    [Parameter]
+    public Size Size { get; set; } = Size.Small;
+
+    private string? Source => ImageUrl ?? (IconId is { } iconId ? $"icons/{iconId}" : null);
+
+    private string SizeClass => Size switch
+    {
+        Size.Large => "is-large",
+        Size.Medium => "is-medium",
+        _ => "is-small",
+    };
+
+    // "Nile Capital Partners" becomes "NC", and "CIB" becomes "C".
+    private static string Initials(string name) =>
+        string.Concat(name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(word => char.ToUpperInvariant(word[0])));
+}

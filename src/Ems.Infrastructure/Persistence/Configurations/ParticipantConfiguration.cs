@@ -18,11 +18,18 @@ internal abstract class ParticipantConfiguration<TParticipant>(string entityName
         builder.Property(participant => participant.Name).HasMaxLength(Participant.NameMaxLength);
         builder.Property(participant => participant.Mobile).HasMaxLength(Participant.MobileMaxLength).IsUnicode(false);
         builder.Property(participant => participant.Email).HasMaxLength(Participant.EmailMaxLength);
+        builder.Property(participant => participant.Website).HasMaxLength(WebAddress.MaxLength);
         builder.Property(participant => participant.ConcurrencyStamp).IsConcurrencyToken();
 
         builder.HasIndex(participant => participant.Name).IsUnique();
 
         builder.Ignore(participant => participant.Windows);
+        builder.Ignore(participant => participant.IconId);
+
+        // Icons live in a table of their own, so loading a participant never drags the images along. The participant
+        // just points at them, and the cleanup deletes the ones nobody points at any more.
+        builder.HasOne<CompanyIcon>().WithMany().HasForeignKey(participant => participant.DetectedIconId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<CompanyIcon>().WithMany().HasForeignKey(participant => participant.CustomIconId).OnDelete(DeleteBehavior.Restrict);
 
         builder.OwnsMany(participant => participant.Availability, availability =>
         {

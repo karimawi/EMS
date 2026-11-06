@@ -3,8 +3,8 @@ using Ems.Domain.Common;
 namespace Ems.Domain.Scheduling;
 
 /// <summary>
-/// Everything the scheduler needs to know about one participant: the sectors and times they are open to,
-/// and the meetings they already have.
+/// Everything the scheduler needs to know about one participant: which sectors and times they're open to, and the
+/// meetings they already have.
 /// </summary>
 public sealed class ParticipantAgenda
 {
@@ -32,7 +32,7 @@ public sealed class ParticipantAgenda
 
     public bool IsMeeting(int counterpartId) => _meetings.Exists(meeting => meeting.CounterpartId == counterpartId);
 
-    /// <summary>Adds a meeting, so later scheduling decisions see it.</summary>
+    /// <summary>Adds a meeting so that later scheduling decisions take it into account.</summary>
     public void Add(BookedMeeting meeting)
     {
         ArgumentNullException.ThrowIfNull(meeting);
@@ -44,6 +44,6 @@ public sealed class ParticipantAgenda
         _meetings.Add(meeting);
     }
 
-    /// <summary>An independent copy, so planners can explore without changing the caller's agenda.</summary>
+    /// <summary>A separate copy, so a planner can try things out without touching the caller's agenda.</summary>
     public ParticipantAgenda Clone() => new(ParticipantId, Windows, _meetings);
 }

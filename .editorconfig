@@ -39,14 +39,14 @@ dotnet_style_prefer_collection_expression = when_types_loosely_match:suggestion
 dotnet_style_readonly_field = true:warning
 dotnet_style_require_accessibility_modifiers = for_non_interface_members:warning
 
-# Code quality gates enforced at build time
+# Rules the build enforces
 dotnet_diagnostic.IDE0005.severity = warning   # unnecessary using
 dotnet_diagnostic.IDE0161.severity = warning   # file-scoped namespace
 dotnet_diagnostic.IDE0044.severity = warning   # make field readonly
 dotnet_diagnostic.IDE0040.severity = warning   # accessibility modifiers
 
-# Naming: constants and static readonly fields are PascalCase, other private fields are _camelCase.
-# The more specific rules (with required modifiers) take precedence over the general private-field rule.
+# Naming. Constants and static readonly fields are PascalCase, and other private fields are _camelCase.
+# The rules with required modifiers are more specific, so they win over the general private-field rule.
 dotnet_naming_style.pascal_case.capitalization = pascal_case
 dotnet_naming_style.underscore_camel_case.capitalization = camel_case
 dotnet_naming_style.underscore_camel_case.required_prefix = _
@@ -69,7 +69,7 @@ dotnet_naming_rule.private_fields_underscore.symbols = private_fields
 dotnet_naming_rule.private_fields_underscore.style = underscore_camel_case
 dotnet_naming_rule.private_fields_underscore.severity = warning
 
-# EF Core migrations are generated code
+# EF Core writes the migrations, so treat them as generated code
 [**/Migrations/*.cs]
 generated_code = true
 dotnet_diagnostic.IDE0005.severity = none

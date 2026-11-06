@@ -10,21 +10,21 @@ using Microsoft.Extensions.Logging;
 
 namespace Ems.Application.Participants;
 
-/// <summary>Registers and maintains investors or presenters; one implementation serves both roles.</summary>
+/// <summary>Registers and looks after investors or presenters. The same implementation serves both roles.</summary>
 public interface IParticipantService<TParticipant>
     where TParticipant : Participant
 {
     Task<IReadOnlyList<ParticipantSummary>> ListAsync(CancellationToken cancellationToken = default);
 
-    /// <summary>The participant as an editable form, or <see langword="null"/> if it does not exist.</summary>
+    /// <summary>The participant loaded into a form for editing, or <see langword="null"/> if they don't exist.</summary>
     Task<ParticipantInput?> GetForEditAsync(int participantId, CancellationToken cancellationToken = default);
 
     Task<Result<int>> CreateAsync(ParticipantInput input, CancellationToken cancellationToken = default);
 
-    /// <summary>Saves the form; fails if the participant changed since the form was loaded or if a confirmed meeting would fall outside the new availability.</summary>
+    /// <summary>Saves the form. It fails if someone changed the participant after the form was loaded, or if a confirmed meeting wouldn't fit the new availability.</summary>
     Task<Result> UpdateAsync(int participantId, ParticipantInput input, CancellationToken cancellationToken = default);
 
-    /// <summary>Deletes the participant. Refused while they have confirmed meetings.</summary>
+    /// <summary>Deletes the participant, as long as they have no confirmed meetings.</summary>
     Task<Result> DeleteAsync(int participantId, CancellationToken cancellationToken = default);
 }
 
@@ -126,7 +126,7 @@ internal sealed class ParticipantService<TParticipant>(
 
         if (input.ConcurrencyStamp is { } loadedStamp)
         {
-            // Compare against the version the user edited, not the one just read, to catch lost updates.
+            // Compare against the version the user was editing, not the one we just read, or we'd miss lost updates.
             db.Entry(participant).Property(entity => entity.ConcurrencyStamp).OriginalValue = loadedStamp;
         }
 
@@ -170,7 +170,7 @@ internal sealed class ParticipantService<TParticipant>(
     private static IEnumerable<SectorWindow> ToWindows(ParticipantInput input) =>
         input.Availability.Select(window => new SectorWindow(window.SectorId!.Value, new TimeRange(window.Start!.Value, window.End!.Value)));
 
-    /// <summary>Checks what the validator cannot: the name is free and every chosen sector still exists.</summary>
+    /// <summary>Checks the things the validator can't: that the name is free and every chosen sector still exists.</summary>
     private static async Task<Result> CheckReferencesAsync(
         IEmsDbContext db, TParticipant participant, int? participantId, ParticipantInput input, CancellationToken cancellationToken)
     {

@@ -155,7 +155,7 @@
     private string? _notes;
     private bool _booking;
 
-    /// <summary>Pre-selects an investor, e.g. from the dashboard's "needs attention" list.</summary>
+    /// <summary>Picks an investor up front, for example when you come from the dashboard's "needs attention" list.</summary>
     [SupplyParameterFromQuery(Name = "investor")]
     public int? InvestorId { get; set; }
 
@@ -194,7 +194,7 @@
         ResetFrom(sector: true);
         _investorMeetings = investor is null ? [] : await Reservations.ListAsync(new MeetingQuery { InvestorId = investor.Id });
 
-        // One sector of interest means there is nothing to choose.
+        // If they're only interested in one sector, there's nothing to choose.
         if (InvestorSectors.Select(window => window.SectorId).Distinct().ToList() is [var onlySector])
         {
             await SelectSectorAsync(onlySector);
@@ -235,7 +235,7 @@
                 _notes = null;
             }
 
-            // Booked or beaten to it, the options must reflect the new state of the schedule.
+            // Whether we booked it or someone beat us to it, the options need to show the schedule as it is now.
             await ReloadAsync();
         }
         finally
@@ -244,12 +244,12 @@
         }
     }
 
-    /// <summary>Another session changed the schedule: refresh, keeping every choice that is still possible.</summary>
+    /// <summary>Someone else changed the schedule. Refresh, and keep every choice that's still possible.</summary>
     private async Task OnDataChangedAsync()
     {
         if (_booking)
         {
-            return; // Our own booking: ConfirmAsync is already reloading.
+            return; // That was our own booking, and ConfirmAsync is already reloading.
         }
 
         var before = (_time?.Time, _presenter?.Id, _room?.SlotId);

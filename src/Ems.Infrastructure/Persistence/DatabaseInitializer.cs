@@ -8,7 +8,7 @@ namespace Ems.Infrastructure.Persistence;
 
 public static partial class DatabaseInitializer
 {
-    /// <summary>Migrates the schema and seeds demo data, as configured by <see cref="DatabaseOptions"/>.</summary>
+    /// <summary>Migrates the schema and seeds the demo data, depending on what <see cref="DatabaseOptions"/> says.</summary>
     public static async Task InitializeDatabaseAsync(this IServiceProvider services, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(services);

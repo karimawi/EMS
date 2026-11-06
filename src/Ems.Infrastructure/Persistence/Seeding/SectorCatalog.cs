@@ -1,6 +1,6 @@
 namespace Ems.Infrastructure.Persistence.Seeding;
 
-/// <summary>The sectors every new database starts with. Users can add more from the Sectors page.</summary>
+/// <summary>The sectors every new database starts with. People can add more on the Sectors page.</summary>
 internal static class SectorCatalog
 {
     public static readonly IReadOnlyList<string> Defaults =

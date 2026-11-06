@@ -7,7 +7,7 @@ namespace Ems.Domain.Tests.Matchmaking;
 
 public sealed class MatchFinderTests
 {
-    /// <summary>Hilton from the brief: room 1 offers 1, 2 and 3 PM; room 2 offers 1 and 3 PM.</summary>
+    /// <summary>Hilton from the brief. Room 1 has slots at 1, 2 and 3 PM, and room 2 at 1 and 3 PM.</summary>
     private static readonly OpenSlot[] HiltonSlots =
     [
         new(11, Hour(13)), new(12, Hour(14)), new(13, Hour(15)),

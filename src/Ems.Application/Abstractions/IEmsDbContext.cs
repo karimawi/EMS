@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 
 namespace Ems.Application.Abstractions;
 
-/// <summary>The unit of work the use cases run against; implemented by the EF Core context in Infrastructure.</summary>
+/// <summary>The unit of work the use cases run against. The EF Core context in Infrastructure implements it.</summary>
 public interface IEmsDbContext : IAsyncDisposable
 {
     DbSet<Hotel> Hotels { get; }

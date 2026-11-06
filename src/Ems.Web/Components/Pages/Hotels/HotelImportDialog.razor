@@ -94,7 +94,7 @@
         {
             foreach (var file in files)
             {
-                // Buffer each upload: the browser stream only supports asynchronous reads, and files are small.
+                // Copy each upload into memory first. The browser stream only does async reads, and the files are small anyway.
                 var content = new MemoryStream();
                 await using (var upload = file.OpenReadStream(MaxFileSizeKb * 1024L))
                 {

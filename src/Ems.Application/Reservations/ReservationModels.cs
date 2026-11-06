@@ -3,7 +3,7 @@ using Ems.Domain.Scheduling;
 
 namespace Ems.Application.Reservations;
 
-/// <summary>A meeting with everything a schedule, an itinerary or the report needs to show.</summary>
+/// <summary>A meeting with everything a schedule, an agenda or the report needs to show.</summary>
 public sealed record MeetingSummary(
     int Id,
     TimeRange Time,
@@ -25,7 +25,7 @@ public sealed record MeetingSummary(
     DateTime? CancelledAtUtc,
     string? CancellationReason);
 
-/// <summary>Filters for listing meetings; unset criteria match everything.</summary>
+/// <summary>Filters for listing meetings. Anything left unset matches everything.</summary>
 public sealed record MeetingQuery
 {
     public static readonly MeetingQuery Confirmed = new();
@@ -43,13 +43,13 @@ public sealed record MeetingQuery
 
 public sealed record BookingRequest(int InvestorId, int PresenterId, int SectorId, int SlotId, string? Notes = null);
 
-/// <summary>A bookable hour for the chosen investor and sector: who could present and where.</summary>
+/// <summary>An hour that can be booked for the chosen investor and sector, with who could present and where.</summary>
 public sealed record TimeOption(TimeRange Time, IReadOnlyList<PresenterOption> Presenters, IReadOnlyList<HotelOption> Hotels)
 {
     public int RoomCount => Hotels.Sum(hotel => hotel.Rooms.Count);
 }
 
-/// <summary>A presenter who fits the hour; <see cref="MeetingCount"/> helps spread meetings fairly.</summary>
+/// <summary>A presenter who fits the hour. <see cref="MeetingCount"/> helps the organizer spread meetings fairly.</summary>
 public sealed record PresenterOption(int Id, string Name, string Mobile, int MeetingCount);
 
 public sealed record HotelOption(int Id, string Name, string City, IReadOnlyList<RoomOption> Rooms);
@@ -60,6 +60,6 @@ public sealed record BookingFailure(BookingRequest Request, string Reason);
 
 public sealed record BatchBookingResult(IReadOnlyList<int> ReservationIds, IReadOnlyList<BookingFailure> Failures);
 
-/// <summary>A meeting the auto-scheduler suggests, ready to be confirmed as a <see cref="BookingRequest"/>.</summary>
+/// <summary>A meeting the auto-scheduler suggests, ready to go through as a <see cref="BookingRequest"/>.</summary>
 public sealed record ProposedMeeting(
     BookingRequest Request, TimeRange Time, string InvestorName, string PresenterName, string SectorName, string HotelName, string RoomName);

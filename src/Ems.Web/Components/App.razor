@@ -31,7 +31,7 @@
 </html>
 
 @code {
-    // Every page is an interactive dashboard, so render on the server without prerendering: data loads once,
-    // and the splash above covers the moment it takes the circuit to start.
+    // Every page is an interactive dashboard, so we render on the server and skip prerendering. The data only loads
+    // once that way, and the splash above covers the second or so the circuit takes to start.
     private static readonly IComponentRenderMode RenderMode = new InteractiveServerRenderMode(prerender: false);
 }

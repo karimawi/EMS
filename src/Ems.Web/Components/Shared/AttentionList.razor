@@ -26,7 +26,7 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<ParticipantReference> People { get; set; } = [];
 
-    /// <summary>Where a chip leads: the place to fix the gap for that person.</summary>
+    /// <summary>Where a chip takes you, which is wherever you'd fix the gap for that person.</summary>
     [Parameter, EditorRequired]
     public Func<ParticipantReference, string> LinkFor { get; set; } = _ => string.Empty;
 }

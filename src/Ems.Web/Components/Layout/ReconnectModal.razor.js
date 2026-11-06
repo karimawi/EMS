@@ -1,4 +1,4 @@
-// Set up event handlers
+// Hook up the reconnect events and the two buttons.
 const reconnectModal = document.getElementById("components-reconnect-modal");
 reconnectModal.addEventListener("components-reconnect-state-changed", handleReconnectStateChanged);
 
@@ -24,14 +24,12 @@ async function retry() {
     document.removeEventListener("visibilitychange", retryWhenDocumentBecomesVisible);
 
     try {
-        // Reconnect will asynchronously return:
-        // - true to mean success
-        // - false to mean we reached the server, but it rejected the connection (e.g., unknown circuit ID)
-        // - exception to mean we didn't reach the server (this can be sync or async)
+        // reconnect() resolves to true when it works, or to false when the server answered but turned us down
+        // (an unknown circuit ID, say). If it can't reach the server at all, it throws, right away or later.
         const successful = await Blazor.reconnect();
         if (!successful) {
-            // We have been able to reach the server, but the circuit is no longer available.
-            // We'll reload the page so the user can continue using the app as quickly as possible.
+            // The server's up, but our circuit is gone. Try to resume it, and if that doesn't work, reload the
+            // page so the user can carry on as quickly as possible.
             const resumeSuccessful = await Blazor.resumeCircuit();
             if (!resumeSuccessful) {
                 location.reload();
@@ -40,7 +38,7 @@ async function retry() {
             }
         }
     } catch (err) {
-        // We got an exception, server is currently unavailable
+        // We can't reach the server right now. Try again once the tab is visible.
         document.addEventListener("visibilitychange", retryWhenDocumentBecomesVisible);
     }
 }

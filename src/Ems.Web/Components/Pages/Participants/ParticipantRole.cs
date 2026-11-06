@@ -2,7 +2,7 @@ using MudBlazor;
 
 namespace Ems.Web.Components.Pages.Participants;
 
-/// <summary>How one participant role is named and explained on screen.</summary>
+/// <summary>How a participant role is named and described on screen.</summary>
 public sealed record ParticipantRole(string Singular, string Plural, string Description, string Icon, string Counterpart)
 {
     public static readonly ParticipantRole Investor = new(

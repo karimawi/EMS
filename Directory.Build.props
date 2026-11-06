@@ -6,12 +6,12 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
 
-    <!-- Quality gates: every analyzer warning breaks the build. -->
+    <!-- Any analyzer warning fails the build. -->
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
 
-    <!-- Needed for IDE0005 (unused usings) to run during build; public API docs are optional. -->
+    <!-- IDE0005 (unused usings) only runs during the build when docs are generated. Docs on every public API aren't required though. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <NoWarn>$(NoWarn);CS1591</NoWarn>
   </PropertyGroup>

@@ -2,18 +2,18 @@ using Ems.Domain.Scheduling;
 
 namespace Ems.Domain.Matchmaking;
 
-/// <summary>A bookable hour for an investor: the presenters who fit and the open room slots at that time.</summary>
+/// <summary>An hour an investor could book, with the presenters who'd fit and the room slots still open then.</summary>
 public sealed record MeetingOption(TimeRange Time, IReadOnlyList<int> PresenterIds, IReadOnlyList<int> SlotIds);
 
-/// <summary>Finds every hour at which one investor can meet a presenter about one sector.</summary>
+/// <summary>Finds every hour when one investor could meet a presenter about a given sector.</summary>
 public static class MatchFinder
 {
-    /// <summary>Lists the bookable hours, earliest first.</summary>
+    /// <summary>Lists the hours that can be booked, earliest first.</summary>
     /// <remarks>
-    /// Candidate hours come from the open room slots, because a meeting needs a room. An hour qualifies when the
-    /// investor is open to the sector and free, and at least one presenter passes <see cref="MeetingRules"/> as well.
-    /// The cost is O(T·P·(W+M)) for T distinct slot times, P presenters, W windows and M meetings per participant:
-    /// negligible at event scale, and it keeps the rules in one readable place.
+    /// We only look at times that have an open room slot, since a meeting needs a room. An hour counts when the
+    /// investor is free and open to the sector, and at least one presenter passes <see cref="MeetingRules"/> too.
+    /// It's O(T·P·(W+M)) for T distinct slot times, P presenters, and W windows and M meetings per participant.
+    /// That's nothing at the size of an event, and it keeps all the rules in one place you can actually read.
     /// </remarks>
     public static IReadOnlyList<MeetingOption> FindOptions(
         ParticipantAgenda investor,

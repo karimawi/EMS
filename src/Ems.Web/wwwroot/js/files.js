@@ -1,4 +1,4 @@
-// Saves a .NET stream as a file in the browser.
+// Takes a .NET stream and saves it as a file in the browser.
 export async function download(fileName, streamReference) {
   const buffer = await streamReference.arrayBuffer();
   const url = URL.createObjectURL(new Blob([buffer]));

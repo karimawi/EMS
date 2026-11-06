@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ems.Application.Scheduling;
 
-/// <summary>Loads <see cref="ParticipantAgenda"/>s, the input of every scheduling decision, in one round trip per role.</summary>
+/// <summary>Loads the <see cref="ParticipantAgenda"/>s every scheduling decision starts from, in one round trip per role.</summary>
 internal static class AgendaQueries
 {
     public static async Task<List<ParticipantAgenda>> LoadAsync<TParticipant>(

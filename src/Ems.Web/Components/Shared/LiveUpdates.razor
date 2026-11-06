@@ -2,11 +2,11 @@
 @inject IChangeNotifier Notifier
 
 @code {
-    /// <summary>The parts of the model the host page displays.</summary>
+    /// <summary>The parts of the data the host page shows.</summary>
     [Parameter, EditorRequired]
     public DataArea Areas { get; set; }
 
-    /// <summary>Runs on the host page's renderer whenever another session (or this one) commits a relevant change.</summary>
+    /// <summary>Runs on the host page's renderer whenever any session, this one included, saves a change it cares about.</summary>
     [Parameter]
     public EventCallback OnChanged { get; set; }
 
@@ -29,7 +29,7 @@
             }
             catch (Exception exception)
             {
-                // Surface it through the page's error boundary rather than losing it on a background thread.
+                // Send it to the page's error boundary, otherwise it'd get lost on a background thread.
                 await DispatchExceptionAsync(exception);
             }
         });

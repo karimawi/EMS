@@ -5,7 +5,7 @@ using Ems.Application.Abstractions;
 
 namespace Ems.Infrastructure.Import;
 
-/// <summary>Reads hotel CSV files with CsvHelper: RFC 4180 quoting, case-insensitive headers, optional columns.</summary>
+/// <summary>Reads hotel CSV files with CsvHelper. Quoting follows RFC 4180, headers ignore case, and the extra columns are optional.</summary>
 internal sealed class CsvHotelReader : IHotelCsvReader
 {
     private static readonly string[] RequiredColumns = ["Name", "City"];

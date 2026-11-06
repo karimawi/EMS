@@ -5,7 +5,7 @@ using Ems.Domain.Sectors;
 
 namespace Ems.Domain.Reservations;
 
-/// <summary>A one-hour meeting between an investor and a presenter, held in a conference room slot.</summary>
+/// <summary>A one-hour meeting between an investor and a presenter in one of the conference room slots.</summary>
 public sealed class Reservation : Entity
 {
     public const int NotesMaxLength = 500;
@@ -52,11 +52,11 @@ public sealed class Reservation : Entity
 
     public string? CancellationReason { get; private set; }
 
-    /// <summary>Confirms a meeting.</summary>
+    /// <summary>Books the meeting.</summary>
     /// <remarks>
-    /// The scheduling rules span several aggregates, so the booking workflow checks them with
-    /// <see cref="Scheduling.MeetingRules"/> before calling this. Confirming renews both participants' concurrency
-    /// stamps, and the database allows one confirmed reservation per slot, so a racing booking cannot slip through.
+    /// The scheduling rules involve several aggregates, so the booking code checks them with
+    /// <see cref="Scheduling.MeetingRules"/> before it gets here. Confirming also renews both participants' concurrency
+    /// stamps, and the database only allows one confirmed reservation per slot, so a racing booking can't sneak in.
     /// </remarks>
     public static Reservation Confirm(Investor investor, Presenter presenter, RoomSlot slot, int sectorId, string? notes, DateTime createdAtUtc)
     {
@@ -69,7 +69,7 @@ public sealed class Reservation : Entity
         return new Reservation(investor, presenter, slot, sectorId, notes, createdAtUtc);
     }
 
-    /// <summary>Calls the meeting off, which frees the room slot and both participants for that hour.</summary>
+    /// <summary>Calls the meeting off. The room slot and both people are free again for that hour.</summary>
     public void Cancel(string? reason, DateTime cancelledAtUtc)
     {
         if (Status == ReservationStatus.Cancelled)

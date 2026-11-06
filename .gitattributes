@@ -1,6 +1,6 @@
 * text=auto eol=lf
 
-# Visual Studio / SSDT artifacts keep Windows line endings so the designers stay happy.
+# Visual Studio and SSDT files keep Windows line endings, which keeps the designers happy.
 *.sln     text eol=crlf
 *.rdl     text eol=crlf
 *.rds     text eol=crlf

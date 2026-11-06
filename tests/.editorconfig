@@ -1,7 +1,7 @@
 [*.cs]
-# Test names are sentences: Books_no_more_meetings_than_there_are_rooms.
+# Test names read as sentences, like Books_no_more_meetings_than_there_are_rooms.
 dotnet_diagnostic.CA1707.severity = none
 
-# Each call is a millisecond-scale in-memory operation; threading TestContext.Current.CancellationToken
-# through every one of them would only add noise to the tests.
+# Every call here is a quick in-memory operation, and passing TestContext.Current.CancellationToken
+# through all of them would just clutter the tests.
 dotnet_diagnostic.xUnit1051.severity = none

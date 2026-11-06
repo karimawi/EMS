@@ -2,7 +2,7 @@ using MudBlazor;
 
 namespace Ems.Web.Theming;
 
-/// <summary>The EMS look: indigo accents, a dark navigation rail, Inter type and generous rounding, in both modes.</summary>
+/// <summary>How the app looks: indigo accents, a dark navigation rail, Inter type and soft rounded corners, light and dark.</summary>
 public static class EmsTheme
 {
     private static readonly string[] FontStack = ["Inter", "Segoe UI", "system-ui", "-apple-system", "sans-serif"];

@@ -28,11 +28,11 @@
     [CascadingParameter]
     private IMudDialogInstance Dialog { get; set; } = null!;
 
-    /// <summary>The hotel a new room is added to.</summary>
+    /// <summary>The hotel a new room goes into.</summary>
     [Parameter]
     public int? HotelId { get; set; }
 
-    /// <summary>The room being edited; <see langword="null"/> adds a new one.</summary>
+    /// <summary>The room being edited, or <see langword="null"/> to add a new one.</summary>
     [Parameter]
     public int? RoomId { get; set; }
 

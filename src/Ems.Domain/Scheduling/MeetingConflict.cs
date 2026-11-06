@@ -1,20 +1,20 @@
 namespace Ems.Domain.Scheduling;
 
-/// <summary>The reason an investor and a presenter cannot meet at a given time.</summary>
+/// <summary>Why an investor and a presenter can't meet at a particular time.</summary>
 public enum MeetingConflict
 {
-    /// <summary>No investor availability window for the sector covers the whole hour.</summary>
+    /// <summary>The investor has no window for this sector that covers the whole hour.</summary>
     InvestorUnavailable,
 
-    /// <summary>No presenter availability window for the sector covers the whole hour.</summary>
+    /// <summary>The presenter has no window for this sector that covers the whole hour.</summary>
     PresenterUnavailable,
 
-    /// <summary>The investor already has a meeting that overlaps the hour.</summary>
+    /// <summary>The investor already has a meeting during that hour.</summary>
     InvestorBusy,
 
-    /// <summary>The presenter already has a meeting that overlaps the hour.</summary>
+    /// <summary>The presenter already has a meeting during that hour.</summary>
     PresenterBusy,
 
-    /// <summary>The two already have a confirmed meeting; a company pitches to an investor once.</summary>
+    /// <summary>They already have a meeting booked together. A company only pitches to the same investor once.</summary>
     AlreadyMeeting,
 }

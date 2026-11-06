@@ -25,14 +25,14 @@ public sealed record HotelImportPreview(IReadOnlyList<HotelImportRow> Rows, IRea
 }
 
 /// <summary>
-/// Imports hotels from CSV files: the in-app twin of the SSIS package (same file format, same skip-existing rule),
-/// with a preview so nothing is written before the user has seen what will happen.
+/// Imports hotels from CSV files. It's the in-app version of the SSIS package, with the same file format and the same
+/// rule about skipping hotels we already have, plus a preview so nothing gets written before the user has seen it.
 /// </summary>
 public interface IHotelImportService
 {
     Task<HotelImportPreview> PreviewAsync(IReadOnlyList<ImportFile> files, CancellationToken cancellationToken = default);
 
-    /// <summary>Inserts the hotels, skipping names that exist by now; returns how many were added.</summary>
+    /// <summary>Adds the hotels, skipping any name that exists by now, and returns how many went in.</summary>
     Task<Result<int>> ImportAsync(IReadOnlyCollection<HotelInput> hotels, CancellationToken cancellationToken = default);
 }
 
@@ -111,7 +111,7 @@ internal sealed class HotelImportService(
         return new HashSet<string>(names, StringComparer.OrdinalIgnoreCase);
     }
 
-    /// <summary>Validates one line and marks names already in the database or earlier in the batch as duplicates.</summary>
+    /// <summary>Checks one line, and flags it as a duplicate if we already have the name or saw it earlier in the batch.</summary>
     private async Task<HotelImportRow> ClassifyAsync(HotelCsvRow row, HashSet<string> taken, CancellationToken cancellationToken)
     {
         var input = new HotelInput
@@ -141,7 +141,7 @@ internal sealed class HotelImportService(
             return Classified(ImportRowStatus.Invalid, validation.ToError().Message);
         }
 
-        // The domain owns name normalization ("  Hilton   Cairo " is "Hilton Cairo"), so duplicates are judged on its result.
+        // The domain decides how names are normalized ("  Hilton   Cairo " is "Hilton Cairo"), so compare what it gives us.
         var hotel = new Hotel(input.Name, input.City, input.Address, input.Phone, input.Email, input.StarRating);
         return taken.Add(hotel.Name)
             ? Classified(ImportRowStatus.Ready)

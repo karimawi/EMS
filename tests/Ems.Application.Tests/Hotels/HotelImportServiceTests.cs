@@ -61,7 +61,7 @@ public sealed class HotelImportServiceTests : IAsyncLifetime
     [Fact]
     public async Task Reads_the_sample_files_shipped_for_the_SSIS_package()
     {
-        // The SSIS package and the in-app import share one file format; this keeps them from drifting apart.
+        // The SSIS package and the in-app import read the same files. This test stops the two drifting apart.
         var folder = Path.Combine(RepositoryRoot(), "bi", "sample-data", "hotels");
         var files = Directory.GetFiles(folder, "*.csv").Order(StringComparer.Ordinal)
             .Select(path => new ImportFile(Path.GetFileName(path), new MemoryStream(File.ReadAllBytes(path))))

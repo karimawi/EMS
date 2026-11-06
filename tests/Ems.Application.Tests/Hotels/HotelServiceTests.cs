@@ -56,7 +56,7 @@ public sealed class HotelServiceTests : IAsyncLifetime
     [Fact]
     public async Task The_database_itself_treats_names_differing_only_in_case_as_duplicates()
     {
-        // Bypass the services: the unique index's pinned collation must refuse on its own.
+        // Go around the services. The unique index and its collation have to say no on their own.
         await using var context = _db.CreateContext();
         context.Hotels.Add(new Hotel("hilton", "Giza"));
 

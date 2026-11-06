@@ -3,11 +3,11 @@ using Ems.Domain.Common;
 namespace Ems.Domain.Scheduling;
 
 /// <summary>
-/// A half-open interval of clock time, <c>[Start, End)</c>, inside a single day and at whole-minute precision.
+/// A half-open range of clock time, <c>[Start, End)</c>, within a single day and to the minute.
 /// </summary>
 /// <remarks>
-/// Half-open semantics let back-to-back ranges such as 1–2 PM and 2–3 PM touch without overlapping,
-/// which is exactly how consecutive meeting slots behave.
+/// Half-open means back-to-back ranges like 1-2 PM and 2-3 PM touch without overlapping, which is exactly how
+/// consecutive meeting slots should behave.
 /// </remarks>
 public readonly record struct TimeRange
 {
@@ -34,7 +34,7 @@ public readonly record struct TimeRange
 
     public TimeSpan Duration => End - Start;
 
-    /// <summary>Creates the range that begins at <paramref name="start"/> and lasts <paramref name="duration"/>.</summary>
+    /// <summary>The range that starts at <paramref name="start"/> and lasts <paramref name="duration"/>.</summary>
     /// <exception cref="DomainException">The range would run past midnight.</exception>
     public static TimeRange StartingAt(TimeOnly start, TimeSpan duration)
     {
@@ -45,7 +45,7 @@ public readonly record struct TimeRange
                 $"A {duration.TotalMinutes:0}-minute range starting at {start.ToDisplayString()} would run past midnight.");
     }
 
-    /// <summary>Unions overlapping or touching ranges into the fewest disjoint ranges, ordered by start time.</summary>
+    /// <summary>Combines overlapping or touching ranges into as few separate ranges as possible, sorted by start.</summary>
     public static IReadOnlyList<TimeRange> Merge(IEnumerable<TimeRange> ranges)
     {
         ArgumentNullException.ThrowIfNull(ranges);
@@ -71,7 +71,7 @@ public readonly record struct TimeRange
 
     public bool Overlaps(TimeRange other) => Start < other.End && other.Start < End;
 
-    /// <summary>Cuts the range into back-to-back blocks of <paramref name="length"/>; a shorter remainder is dropped.</summary>
+    /// <summary>Chops the range into back-to-back blocks of <paramref name="length"/>. A shorter leftover at the end is dropped.</summary>
     public IEnumerable<TimeRange> Split(TimeSpan length)
     {
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(length, TimeSpan.Zero);

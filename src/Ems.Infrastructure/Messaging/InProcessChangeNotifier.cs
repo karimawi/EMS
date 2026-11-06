@@ -3,8 +3,8 @@ using Ems.Application.Abstractions;
 namespace Ems.Infrastructure.Messaging;
 
 /// <summary>
-/// Fans changes out to every circuit hosted by this server. A web farm would swap this for a backplane
-/// (SignalR, Redis pub/sub) behind the same interface.
+/// Passes changes on to every circuit running on this server. If we ever run more than one server, this gets swapped
+/// for a backplane (SignalR or Redis pub/sub) behind the same interface.
 /// </summary>
 internal sealed class InProcessChangeNotifier : IChangeNotifier
 {

@@ -1,12 +1,12 @@
 namespace Ems.Domain.Scheduling;
 
 /// <summary>
-/// The single definition of when an investor and a presenter can meet. Manual booking, the match finder and the
-/// auto-scheduler all ask this class, so the rules cannot drift apart.
+/// The one place that decides whether an investor and a presenter can meet. Manual booking, the match finder and
+/// the auto-scheduler all ask this class, so they can never disagree about the rules.
 /// </summary>
 public static class MeetingRules
 {
-    /// <summary>Returns the first rule the meeting would break, or <see langword="null"/> when they can meet.</summary>
+    /// <summary>Returns the first rule the meeting would break, or <see langword="null"/> if they're good to meet.</summary>
     public static MeetingConflict? FindConflict(
         ParticipantAgenda investor, ParticipantAgenda presenter, int sectorId, TimeRange time)
     {
@@ -25,7 +25,7 @@ public static class MeetingRules
     public static bool CanMeet(ParticipantAgenda investor, ParticipantAgenda presenter, int sectorId, TimeRange time) =>
         FindConflict(investor, presenter, sectorId, time) is null;
 
-    /// <summary>The lowest-id sector in which the two can meet at <paramref name="time"/>, if there is one.</summary>
+    /// <summary>A sector the two could meet about at <paramref name="time"/> (the lowest id wins), if there is one.</summary>
     public static int? FindCommonSector(ParticipantAgenda investor, ParticipantAgenda presenter, TimeRange time)
     {
         ArgumentNullException.ThrowIfNull(investor);

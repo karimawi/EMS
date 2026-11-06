@@ -1,13 +1,13 @@
 @using System.Globalization
 
-@* A single ratio against its limit: the fill and its lighter track come from the same ramp.
-   Spans rather than divs, so a meter is valid inside buttons. *@
+@* One ratio against its limit. The fill and its lighter track come from the same colour ramp.
+   It's built from spans rather than divs so it's still valid HTML inside a button. *@
 <span class="ems-meter" role="meter" aria-label="@Label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Percent">
     <span class="ems-meter-fill" style="@($"width: {Percent.ToString(CultureInfo.InvariantCulture)}%")"></span>
 </span>
 
 @code {
-    /// <summary>The filled share, from 0 to 1.</summary>
+    /// <summary>How much is filled, from 0 to 1.</summary>
     [Parameter, EditorRequired]
     public double Value { get; set; }
 

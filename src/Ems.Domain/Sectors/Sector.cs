@@ -2,7 +2,7 @@ using Ems.Domain.Common;
 
 namespace Ems.Domain.Sectors;
 
-/// <summary>An industry or topic (Finance, IT, Restaurants…) that investors and presenters meet about.</summary>
+/// <summary>An industry or topic, like Finance, IT or Restaurants, that investors and presenters meet about.</summary>
 public sealed class Sector : Entity
 {
     public const int NameMaxLength = 60;

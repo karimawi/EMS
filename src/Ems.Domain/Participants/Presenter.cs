@@ -1,6 +1,6 @@
 namespace Ems.Domain.Participants;
 
-/// <summary>A company that presents itself to investors in search of investment.</summary>
+/// <summary>A company pitching itself to investors.</summary>
 public sealed class Presenter : Participant, IParticipantRole<Presenter>
 {
     private Presenter()

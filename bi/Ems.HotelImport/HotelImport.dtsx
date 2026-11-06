@@ -5,7 +5,7 @@
   DTS:CreationName="Microsoft.Package"
   DTS:CreatorComputerName="EMS"
   DTS:CreatorName="EMS"
-  DTS:Description="Loads every hotel CSV file in SourceFolder into dbo.Hotels. Values are normalized like the web app does, incomplete rows are dropped and hotels that already exist are skipped, so the package can be rerun safely."
+  DTS:Description="Loads every hotel CSV file in SourceFolder into dbo.Hotels. It cleans the values up the same way the web app does, drops incomplete rows and skips hotels we already have, so it's safe to run again."
   DTS:DTSID="{612A3738-5DF9-50F9-B4C6-8BCB6AEAC4C5}"
   DTS:ExecutableType="Microsoft.Package"
   DTS:LastModifiedProductVersion="16.0.5685.0"
@@ -118,7 +118,7 @@
     <DTS:PackageParameter
       DTS:CreationName=""
       DTS:DataType="8"
-      DTS:Description="Folder that holds the hotel CSV files (header: Name,City,Address,Phone,Email,StarRating)."
+      DTS:Description="The folder with the hotel CSV files in it. Each file starts with the header Name,City,Address,Phone,Email,StarRating."
       DTS:DTSID="{08EEDA07-AC54-5C0F-9C07-B6986FDB4B86}"
       DTS:ObjectName="SourceFolder">
       <DTS:Property
@@ -128,7 +128,7 @@
     <DTS:PackageParameter
       DTS:CreationName=""
       DTS:DataType="8"
-      DTS:Description="Which files in SourceFolder to load."
+      DTS:Description="Which files in SourceFolder to pick up."
       DTS:DTSID="{39C3F66C-8734-50B1-B098-730B1CCFB31A}"
       DTS:ObjectName="FileSpec">
       <DTS:Property
@@ -138,7 +138,7 @@
     <DTS:PackageParameter
       DTS:CreationName=""
       DTS:DataType="8"
-      DTS:Description="OLE DB connection string of the EMS database."
+      DTS:Description="The OLE DB connection string for the EMS database."
       DTS:DTSID="{A15852A8-CF9B-5446-9BF9-98F08DFFDEAF}"
       DTS:ObjectName="EmsConnectionString">
       <DTS:Property
@@ -149,7 +149,7 @@
   <DTS:Variables>
     <DTS:Variable
       DTS:CreationName=""
-      DTS:Description="The file the loop is currently loading (fully qualified path)."
+      DTS:Description="The full path of the file the loop is loading right now."
       DTS:DTSID="{C24F8A91-0032-53E4-A9D6-EBCD23FE41F4}"
       DTS:IncludeInDebugDump="2345"
       DTS:Namespace="User"
@@ -162,7 +162,7 @@
     <DTS:Executable
       DTS:refId="Package\Each hotel file"
       DTS:CreationName="STOCK:FOREACHLOOP"
-      DTS:Description="Runs the data flow once for every matching file in SourceFolder."
+      DTS:Description="Runs the data flow once for each matching file in SourceFolder."
       DTS:DTSID="{C9825C48-1676-5AC9-8CFB-558097DBC6C3}"
       DTS:ExecutableType="STOCK:FOREACHLOOP"
       DTS:LocaleID="-1"
@@ -196,7 +196,7 @@
           DTS:refId="Package\Each hotel file\Load hotel file"
           DTS:CreationName="Microsoft.Pipeline"
           DTS:DelayValidation="True"
-          DTS:Description="Reads one hotel file and appends the hotels it does not know yet."
+          DTS:Description="Reads one hotel file and adds any hotels we don't have yet."
           DTS:DTSID="{9A91D055-213D-55B8-827F-F9BC91E3E0B3}"
           DTS:ExecutableType="Microsoft.Pipeline"
           DTS:LocaleID="-1"
@@ -286,7 +286,7 @@
                 refId="Package\Each hotel file\Load hotel file\Normalize values"
                 componentClassID="Microsoft.DerivedColumn"
                 contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
-                description="Trims every value, turns blank optional values into NULL, strips phone separators, converts the star rating to an integer and builds an upper-case name key for a case-insensitive lookup."
+                description="Trims every value, turns blank optional values into NULL, strips the separators out of phone numbers, converts the star rating to a number, and builds an upper-case name key so the lookup can ignore case."
                 name="Normalize values"
                 usesDispositions="true">
                 <inputs>
@@ -363,7 +363,7 @@
                 refId="Package\Each hotel file\Load hotel file\Drop incomplete rows"
                 componentClassID="Microsoft.ConditionalSplit"
                 contactInfo="Conditional Split;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
-                description="Rows without a hotel name or city cannot become hotels; they leave through the Incomplete output."
+                description="A row without a hotel name or city can't become a hotel, so it goes out through the Incomplete output."
                 name="Drop incomplete rows"
                 usesDispositions="true">
                 <inputs>
@@ -376,7 +376,7 @@
                   </input>
                 </inputs>
                 <outputs>
-                  <output refId="Package\Each hotel file\Load hotel file\Drop incomplete rows.Outputs[Incomplete]" description="Rows that lack a name or a city" exclusionGroup="1" name="Incomplete" synchronousInputId="Package\Each hotel file\Load hotel file\Drop incomplete rows.Inputs[Conditional Split Input]">
+                  <output refId="Package\Each hotel file\Load hotel file\Drop incomplete rows.Outputs[Incomplete]" description="Rows missing a name or a city" exclusionGroup="1" name="Incomplete" synchronousInputId="Package\Each hotel file\Load hotel file\Drop incomplete rows.Inputs[Conditional Split Input]">
                     <properties>
                       <property dataType="System.Int32" description="Specifies the position of the condition in the list of conditions that the transformation evaluates. The evaluation order is from the lowest to the highest value." name="EvaluationOrder">0</property>
                       <property containsID="true" dataType="System.String" description="Specifies the expression. This expression should evaluate to True or False." name="Expression">ISNULL(#{Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output].Columns[HotelName]}) || #{Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output].Columns[HotelName]} == "" || ISNULL(#{Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output].Columns[City]}) || #{Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output].Columns[City]} == ""</property>
@@ -403,7 +403,7 @@
                 refId="Package\Each hotel file\Load hotel file\Skip existing hotels"
                 componentClassID="Microsoft.Lookup"
                 contactInfo="Lookup;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;6"
-                description="Hotels whose upper-case name already exists are routed to the match output and dropped, so rerunning the package never duplicates a hotel. Upper-casing both sides mirrors the case-insensitive unique index on dbo.Hotels.Name."
+                description="A hotel whose upper-cased name we already have goes to the match output and gets dropped, so running the package again never duplicates a hotel. Upper-casing both sides matches the case-insensitive unique index on dbo.Hotels.Name."
                 name="Skip existing hotels"
                 usesDispositions="true"
                 version="6">
@@ -458,7 +458,7 @@ where [refTable].[NameKey] = ?</property>
                 refId="Package\Each hotel file\Load hotel file\Insert new hotels"
                 componentClassID="Microsoft.OLEDBDestination"
                 contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
-                description="Bulk-inserts the new hotels. CHECK_CONSTRAINTS keeps the table's rules (such as the 1-5 star rating) enforced during the fast load."
+                description="Bulk-inserts the new hotels. CHECK_CONSTRAINTS keeps the table's rules, like the 1 to 5 star rating, in force during the fast load."
                 name="Insert new hotels"
                 usesDispositions="true"
                 version="4">

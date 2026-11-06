@@ -5,8 +5,8 @@ using Ems.Domain.Scheduling;
 namespace Ems.Domain.Participants;
 
 /// <summary>
-/// Someone who attends meetings. Investors and presenters are described identically: contact details plus the
-/// sectors they want to meet about and when, so both derive from this type and share every rule.
+/// Someone who comes to meetings. We describe investors and presenters in exactly the same way (contact details,
+/// plus the sectors they want to talk about and when), so they share this base class and all of its rules.
 /// </summary>
 public abstract class Participant : Entity
 {
@@ -30,14 +30,14 @@ public abstract class Participant : Entity
     public string? Email { get; private set; }
 
     /// <summary>
-    /// Renewed on every change to the participant, bookings included. EF Core uses it as an optimistic-concurrency
-    /// token, so two sessions racing to book the same person at the same time cannot both succeed.
+    /// Changes whenever the participant does, bookings included. EF Core uses it as an optimistic concurrency token,
+    /// so if two people try to book the same person at the same moment, only one of them gets through.
     /// </summary>
     public Guid ConcurrencyStamp { get; private set; } = Guid.NewGuid();
 
     public IReadOnlyCollection<SectorAvailability> Availability => _availability.AsReadOnly();
 
-    /// <summary>The reservations this participant takes part in, cancelled ones included.</summary>
+    /// <summary>Every reservation this participant is part of, including the cancelled ones.</summary>
     public IReadOnlyCollection<Reservation> Reservations => _reservations.AsReadOnly();
 
     public IEnumerable<SectorWindow> Windows => _availability.Select(availability => availability.Window);
@@ -50,11 +50,11 @@ public abstract class Participant : Entity
         RenewConcurrencyStamp();
     }
 
-    /// <summary>Replaces the sector availability windows.</summary>
-    /// <param name="windows">The new windows. Overlapping or touching windows of the same sector are merged.</param>
+    /// <summary>Replaces the participant's sector availability.</summary>
+    /// <param name="windows">The new windows. Overlapping or touching windows for the same sector get merged.</param>
     /// <param name="confirmedMeetings">
-    /// The participant's confirmed meetings. Each must remain inside a window of its sector, otherwise the change
-    /// would silently invalidate a booking.
+    /// Their confirmed meetings. Each one still has to fit inside a window for its sector, or the change would quietly
+    /// break a booking.
     /// </param>
     public void SetAvailability(IEnumerable<SectorWindow> windows, IEnumerable<BookedMeeting> confirmedMeetings)
     {
@@ -85,6 +85,6 @@ public abstract class Participant : Entity
         RenewConcurrencyStamp();
     }
 
-    /// <summary>Marks the participant as changed; a concurrent writer still holding the old stamp will fail to save.</summary>
+    /// <summary>Marks the participant as changed, so anyone still holding the old stamp fails when they save.</summary>
     internal void RenewConcurrencyStamp() => ConcurrencyStamp = Guid.NewGuid();
 }

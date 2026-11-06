@@ -11,11 +11,11 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Ems.Application.Tests.Support;
 
 /// <summary>
-/// A fresh, isolated database per test, wired into the real application services.
+/// A fresh database for each test, wired into the real application services.
 /// </summary>
 /// <remarks>
-/// SQLite in memory by default, so the suite runs anywhere in seconds. Set <c>EMS_TEST_SQLSERVER</c> to a SQL Server
-/// connection string (without a database name) to run the same tests through the real migrations on SQL Server.
+/// By default it's SQLite in memory, so the tests run anywhere in a few seconds. Set <c>EMS_TEST_SQLSERVER</c> to a SQL
+/// Server connection string (leave the database name out) to run the same tests through the real migrations instead.
 /// </remarks>
 public sealed class TestDatabase : IAsyncDisposable
 {
@@ -60,8 +60,8 @@ public sealed class TestDatabase : IAsyncDisposable
             return new TestDatabase(options, keepAlive: null);
         }
 
-        // A named, shared-cache in-memory database lives as long as one connection stays open, and lets every
-        // context open its own connection, so concurrent reads behave like they do against a real server.
+        // A named in-memory database with a shared cache stays alive as long as one connection is open. Every context
+        // can still open its own connection, so concurrent reads behave the way they would against a real server.
         var sqlite = $"Data Source=EmsTests_{Guid.NewGuid():N};Mode=Memory;Cache=Shared";
         var keepAlive = new SqliteConnection(sqlite);
         await keepAlive.OpenAsync();
@@ -106,8 +106,8 @@ public sealed class TestDatabase : IAsyncDisposable
     }
 
     /// <summary>
-    /// Gives every SQLite connection the SQL Server collation the model names for text columns, with the same meaning
-    /// (case-insensitive), so unique names behave as they do on SQL Server.
+    /// SQLite has never heard of the SQL Server collation our text columns use, so we register one with that name
+    /// on every connection. It ignores case, like the real one, so unique names behave the same as on SQL Server.
     /// </summary>
     private sealed class TextCollation : DbConnectionInterceptor
     {

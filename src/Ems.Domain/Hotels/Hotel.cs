@@ -2,7 +2,7 @@ using Ems.Domain.Common;
 
 namespace Ems.Domain.Hotels;
 
-/// <summary>A venue whose conference rooms host the meetings.</summary>
+/// <summary>A venue. Its conference rooms are where the meetings happen.</summary>
 public sealed class Hotel : Entity
 {
     public const int NameMaxLength = 150;

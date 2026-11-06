@@ -2,29 +2,30 @@ using Ems.Domain.Scheduling;
 
 namespace Ems.Domain.Matchmaking;
 
-/// <summary>A meeting proposed by the <see cref="AutoScheduler"/>.</summary>
+/// <summary>A meeting the <see cref="AutoScheduler"/> is suggesting.</summary>
 public sealed record PlannedMeeting(int InvestorId, int PresenterId, int SectorId, int SlotId, TimeRange Time);
 
-/// <summary>Proposes an event-wide schedule that books as many meetings as the rooms allow.</summary>
+/// <summary>Suggests a schedule for the whole event that fits in as many meetings as the rooms allow.</summary>
 /// <remarks>
 /// <para>
-/// Slot times are processed chronologically. At each time the free investors and presenters form a bipartite graph
-/// (an edge means they share a sector both are open to and have not met yet) and Kuhn's augmenting-path algorithm
-/// finds a maximum matching, capped at the number of open rooms at that time.
+/// We go through the slot times in order. At each one, the free investors and presenters form a bipartite graph
+/// (there's an edge when they share a sector they're both open to and haven't met yet), and Kuhn's augmenting-path
+/// algorithm finds a maximum matching, capped at the number of rooms still open at that time.
 /// </para>
 /// <para>
-/// Investors are tried in order of fewest meetings so far. The sets of investors that can be matched together form a
-/// transversal matroid, so this greedy order picks, among all maximum matchings, the one that favours the
-/// least-booked investors: meetings spread out instead of piling onto the same people.
+/// Investors with the fewest meetings so far go first. The sets of investors that can be matched together form a
+/// transversal matroid, so trying them greedily in that order gives the maximum matching that favours the
+/// least-booked investors. In practice the meetings spread out instead of piling onto the same few people.
 /// </para>
 /// <para>
-/// Planning time by time is a heuristic. A globally optimal plan is a three-dimensional matching problem (NP-hard),
-/// whereas this runs in O(T·I·E) for T slot times, I investors and E candidate pairs, and is optimal per slot time.
+/// Going one slot time at a time is a heuristic. The best plan overall is a three-dimensional matching problem,
+/// which is NP-hard. This one is optimal for each slot time and runs in O(T·I·E) for T slot times, I investors and
+/// E candidate pairs.
 /// </para>
 /// </remarks>
 public static class AutoScheduler
 {
-    /// <summary>Plans meetings on top of the given agendas, which are left unchanged.</summary>
+    /// <summary>Plans meetings on top of the agendas you pass in. It works on copies, so yours aren't touched.</summary>
     public static IReadOnlyList<PlannedMeeting> Plan(
         IEnumerable<ParticipantAgenda> investors,
         IEnumerable<ParticipantAgenda> presenters,
@@ -54,7 +55,7 @@ public static class AutoScheduler
         return plan;
     }
 
-    /// <summary>Maximum matching of free investors to free presenters at one time, at most <paramref name="capacity"/> pairs.</summary>
+    /// <summary>The most investor-presenter pairs that can meet at this time, up to <paramref name="capacity"/> of them.</summary>
     private static List<Pairing> MatchAt(
         TimeRange time, List<ParticipantAgenda> investors, List<ParticipantAgenda> presenters, int capacity)
     {
@@ -72,7 +73,7 @@ public static class AutoScheduler
             .Where(candidate => candidate.Edges.Count > 0)
             .ToList();
 
-        // holderOf[presenterId] = index of the candidate currently matched to that presenter.
+        // holderOf[presenterId] is the index of the candidate that presenter is currently matched with.
         var holderOf = new Dictionary<int, int>();
         for (int index = 0, matched = 0; index < candidates.Count && matched < capacity; index++)
         {
@@ -101,8 +102,8 @@ public static class AutoScheduler
             .ToList();
 
     /// <summary>
-    /// Looks for an augmenting path from candidate <paramref name="index"/>: either a presenter nobody holds yet, or
-    /// one whose current holder can be moved to another presenter (recursively).
+    /// Looks for an augmenting path starting at candidate <paramref name="index"/>. That's either a presenter nobody
+    /// has yet, or one whose current investor can move over to another presenter (which we check recursively).
     /// </summary>
     private static bool TryAugment(int index, List<Candidate> candidates, Dictionary<int, int> holderOf, HashSet<int> visited)
     {

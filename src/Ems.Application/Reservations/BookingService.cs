@@ -11,22 +11,22 @@ using Microsoft.Extensions.Logging;
 
 namespace Ems.Application.Reservations;
 
-/// <summary>Matches investors with presenters and rooms, and books the meetings.</summary>
+/// <summary>Pairs investors with presenters and rooms, and books the meetings.</summary>
 public interface IBookingService
 {
     /// <summary>
-    /// The hours at which the investor can meet a presenter about the sector, each with the presenters who fit and
-    /// the free rooms per hotel. Everything shown is bookable at the time of the call.
+    /// The hours when the investor could meet a presenter about the sector, each with the presenters who'd fit and the
+    /// free rooms in each hotel. Everything it returns could be booked at the moment you asked.
     /// </summary>
     Task<Result<IReadOnlyList<TimeOption>>> FindOptionsAsync(int investorId, int sectorId, CancellationToken cancellationToken = default);
 
-    /// <summary>Re-checks every rule against the current data, then confirms the meeting.</summary>
+    /// <summary>Checks every rule again against the latest data, then confirms the meeting.</summary>
     Task<Result<int>> BookAsync(BookingRequest request, CancellationToken cancellationToken = default);
 
-    /// <summary>Books several meetings in one transaction. Requests that break a rule are skipped and explained.</summary>
+    /// <summary>Books several meetings in one transaction. Any request that breaks a rule is skipped, with the reason.</summary>
     Task<BatchBookingResult> BookManyAsync(IReadOnlyCollection<BookingRequest> requests, CancellationToken cancellationToken = default);
 
-    /// <summary>The meetings the auto-scheduler would add to the current schedule. Nothing is saved.</summary>
+    /// <summary>The meetings the auto-scheduler would add to the current schedule. Nothing gets saved.</summary>
     Task<IReadOnlyList<ProposedMeeting>> ProposeScheduleAsync(CancellationToken cancellationToken = default);
 }
 
@@ -185,8 +185,8 @@ internal sealed class BookingService(
         };
 
     /// <summary>
-    /// The current state of everyone and everything a batch touches. It is updated as each request is booked, so
-    /// later requests in the same batch are checked against earlier ones.
+    /// The current state of everyone and everything a batch touches. We update it after each booking, so later
+    /// requests in the batch get checked against the earlier ones.
     /// </summary>
     private sealed class BookingDesk(
         IEmsDbContext db,
@@ -205,7 +205,7 @@ internal sealed class BookingService(
             var slotIds = requests.Select(request => request.SlotId).Distinct().ToList();
             var sectorIds = requests.Select(request => request.SectorId).Distinct().ToList();
 
-            // Tracked: confirming a reservation renews both participants' concurrency stamps.
+            // These need tracking, because confirming a reservation renews both participants' concurrency stamps.
             var investors = await db.Investors.Where(investor => investorIds.Contains(investor.Id)).ToDictionaryAsync(investor => investor.Id, cancellationToken);
             var presenters = await db.Presenters.Where(presenter => presenterIds.Contains(presenter.Id)).ToDictionaryAsync(presenter => presenter.Id, cancellationToken);
             var slots = await db.RoomSlots
@@ -231,7 +231,7 @@ internal sealed class BookingService(
                 presenterAgendas.ToDictionary(agenda => agenda.ParticipantId));
         }
 
-        /// <summary>Why the request cannot be booked right now, or <see langword="null"/> if it can.</summary>
+        /// <summary>Why the request can't be booked right now, or <see langword="null"/> if it can.</summary>
         public string? FindProblem(BookingRequest request)
         {
             if (!investors.TryGetValue(request.InvestorId, out var investor)) return "The investor no longer exists.";

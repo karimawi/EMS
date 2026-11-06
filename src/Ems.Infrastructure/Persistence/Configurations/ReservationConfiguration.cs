@@ -17,7 +17,7 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
         builder.Property(reservation => reservation.Notes).HasMaxLength(Reservation.NotesMaxLength);
         builder.Property(reservation => reservation.CancellationReason).HasMaxLength(Reservation.CancellationReasonMaxLength);
 
-        // History is never deleted implicitly: removing a slot, participant or sector that still has reservations fails.
+        // Never delete history behind anyone's back. Removing a slot, participant or sector that still has reservations fails.
         builder.HasOne(reservation => reservation.RoomSlot)
             .WithMany(slot => slot.Reservations)
             .HasForeignKey(reservation => reservation.RoomSlotId)
@@ -38,7 +38,7 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
             .HasForeignKey(reservation => reservation.SectorId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        // The database's own guarantee against double booking: a slot carries at most one confirmed reservation.
+        // The database's own guard against double booking: one confirmed reservation per slot, at most.
         builder.HasIndex(reservation => reservation.RoomSlotId)
             .IsUnique()
             .HasFilter($"[Status] = {Confirmed}")

@@ -4,7 +4,7 @@ using Ems.Domain.Scheduling;
 
 namespace Ems.Application.Reservations;
 
-/// <summary>The one translation of a reservation into a <see cref="MeetingSummary"/>, shared by every query.</summary>
+/// <summary>The one way we turn a reservation into a <see cref="MeetingSummary"/>. Every query uses it.</summary>
 internal static class MeetingProjection
 {
     public static readonly Expression<Func<Reservation, MeetingSummary>> ToSummary = reservation => new MeetingSummary(
@@ -28,7 +28,7 @@ internal static class MeetingProjection
         reservation.CancelledAtUtc,
         reservation.CancellationReason);
 
-    /// <summary>Chronological, then by venue: the order a schedule is read in.</summary>
+    /// <summary>By time, then by venue, which is how people read a schedule.</summary>
     public static IOrderedQueryable<Reservation> InScheduleOrder(this IQueryable<Reservation> reservations) =>
         reservations
             .OrderBy(reservation => reservation.RoomSlot.StartTime)

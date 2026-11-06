@@ -2,7 +2,7 @@ using Ems.Domain.Scheduling;
 
 namespace Ems.Domain.Tests;
 
-/// <summary>Terse builders for times and ranges, so tests read like the business examples they encode.</summary>
+/// <summary>Short helpers for times and ranges, so the tests read like the business examples behind them.</summary>
 internal static class Clock
 {
     public static TimeOnly At(int hour, int minute = 0) => new(hour, minute);

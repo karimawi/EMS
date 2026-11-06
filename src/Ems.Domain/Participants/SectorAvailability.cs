@@ -4,7 +4,7 @@ using Ems.Domain.Sectors;
 
 namespace Ems.Domain.Participants;
 
-/// <summary>A persisted <see cref="SectorWindow"/>: "interested in Finance between 10 AM and 1 PM".</summary>
+/// <summary>A <see cref="SectorWindow"/> as we store it, for example "interested in Finance from 10 AM to 1 PM".</summary>
 public sealed class SectorAvailability : Entity
 {
     private SectorAvailability()

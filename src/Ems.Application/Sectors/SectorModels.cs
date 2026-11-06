@@ -5,7 +5,7 @@ namespace Ems.Application.Sectors;
 
 public sealed record SectorSummary(int Id, string Name);
 
-/// <summary>A sector with how much it is used: interest on both sides of the market and meetings held.</summary>
+/// <summary>A sector and how much it's used: interest on each side of the market, and the meetings booked.</summary>
 public sealed record SectorUsage(int Id, string Name, int Investors, int Presenters, int Meetings)
 {
     public bool InUse => Investors + Presenters + Meetings > 0;

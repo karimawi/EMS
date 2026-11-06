@@ -22,13 +22,12 @@
 
 #components-reconnect-modal {
     background-color: var(--mud-palette-surface, #ffffff);
-    color: var(--mud-palette-text-primary, #1f2333);
+    color: var(--mud-palette-text-primary, #17211d);
     font-family: "Inter", system-ui, sans-serif;
     width: 20rem;
     margin: 20vh auto;
     padding: 2rem;
     border: 0;
-    border-radius: 14px;
     box-shadow: 0 12px 32px rgba(16, 18, 27, 0.25);
     opacity: 0;
     transition: display 0.5s allow-discrete, overlay 0.5s allow-discrete;
@@ -92,10 +91,9 @@
 
 #components-reconnect-modal button {
     border: 0;
-    background-color: var(--mud-palette-primary, #4f46e5);
+    background-color: var(--mud-palette-primary, #124734);
     color: var(--mud-palette-primary-text, #ffffff);
     padding: 8px 24px;
-    border-radius: 10px;
     font: 600 0.875rem "Inter", system-ui, sans-serif;
     cursor: pointer;
 }
@@ -112,9 +110,8 @@
 
     .components-rejoining-animation div {
         position: absolute;
-        border: 3px solid var(--mud-palette-primary, #4f46e5);
+        border: 3px solid var(--mud-palette-primary, #124734);
         opacity: 1;
-        border-radius: 50%;
         animation: components-rejoining-animation 1.5s cubic-bezier(0, 0.2, 0.8, 1) infinite;
     }
 

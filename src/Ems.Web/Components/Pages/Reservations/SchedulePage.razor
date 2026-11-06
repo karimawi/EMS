@@ -16,11 +16,11 @@
 
 <LiveUpdates Areas="DataArea.Reservations | DataArea.Hotels | DataArea.Participants" OnChanged="RefreshAsync" />
 
-<MudTabs Elevation="0" Rounded="true" ApplyEffectsToContainer="true" KeepPanelsAlive="true" Class="ems-tabs">
+<MudTabs Elevation="0" ApplyEffectsToContainer="true" KeepPanelsAlive="true" Class="ems-tabs">
     <MudTabPanel Text="Meetings" Icon="@Icons.Material.Rounded.ViewList" BadgeData="@ConfirmedCount" BadgeColor="Color.Primary">
         @if (_meetings is null)
         {
-            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="360px" Class="ems-skeleton" />
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="360px" />
         }
         else
         {
@@ -90,7 +90,7 @@
     <MudTabPanel Text="Room board" Icon="@Icons.Material.Rounded.ViewTimeline">
         @if (_board is null)
         {
-            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="360px" Class="ems-skeleton" />
+            <MudSkeleton SkeletonType="SkeletonType.Rectangle" Height="360px" />
         }
         else
         {

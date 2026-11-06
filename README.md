@@ -100,7 +100,8 @@ The brief's own example is the seed data: Hilton's two conference rooms (1–2, 
   shown with an icon and a label, never by colour alone. Chart colours come from a colour-blind-safe palette
   validated for both themes.
 * **Operations.** `/health` endpoint, automatic migrations, an idempotent SQL deployment script
-  ([`database/EMS.schema.sql`](database/EMS.schema.sql)), and CI that tests on SQLite and on SQL Server 2022.
+  ([`database/EMS.schema.sql`](database/EMS.schema.sql)), a Docker setup with a one-command server install (HTTPS
+  included), and CI that tests on SQLite and on SQL Server 2022 and starts the Docker stack.
 
 ## Architecture
 
@@ -168,6 +169,39 @@ Pulling icons from websites needs the server to reach the internet. It goes thro
 For a DBA-run deployment instead of automatic migrations, run [`database/EMS.schema.sql`](database/EMS.schema.sql)
 with SSMS or `sqlcmd -I`. It is idempotent.
 
+### With Docker
+
+Everything in one go, SQL Server included:
+
+```bash
+docker compose up -d
+```
+
+Then open <http://localhost:8080>. Compose starts SQL Server 2022 Express, the app, and Caddy in front of it. The
+database starts with the sample event, and the data stays in Docker volumes until `docker compose down -v`. The
+settings are in [`.env.example`](.env.example).
+
+### Hosting it on a server
+
+Any x86-64 Linux server with 4 GB of memory will do. SQL Server only runs on x86-64 and needs at least 2 GB. On a
+fresh Ubuntu or Debian server:
+
+```bash
+git clone https://github.com/karimawi/EMS.git && cd EMS
+```
+
+```bash
+sudo ./deploy/install.sh events.example.com
+```
+
+Leave the domain out to serve plain HTTP on the server's address. The script installs Docker if it's missing, writes
+`.env` with a random database password, opens ports 80 and 443, builds and starts everything, and prints the
+address. With a domain pointed at the server, Caddy gets a Let's Encrypt certificate and renews it by itself. To
+update, `git pull` and run the script again: the data and the settings stay. CI builds the image and starts the whole
+stack on every push.
+
+The app has no sign-in (the brief doesn't ask for one), so anyone who has the address can change the data.
+
 ## Tests
 
 ```bash
@@ -212,6 +246,9 @@ bi/
   Ems.HotelImport/       SSIS project (HotelImport.dtsx)
   sample-data/hotels/    CSV files for the package and the in-app import
 database/EMS.schema.sql  idempotent deployment script generated from the migrations
+Dockerfile               the app's image
+docker-compose.yml       SQL Server, the app and Caddy together
+deploy/                  the server install script and the Caddy configuration
 ```
 
 ## Assumptions

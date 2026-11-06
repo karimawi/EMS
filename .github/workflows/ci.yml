@@ -39,3 +39,25 @@ jobs:
         run: dotnet test --project tests/Ems.Application.Tests --configuration Release --no-build
         env:
           EMS_TEST_SQLSERVER: "Server=localhost,1433;User Id=sa;Password=Ems!CiOnly2026;TrustServerCertificate=True"
+
+  docker:
+    # The one-command install: build the image and start the whole stack, the way a server would.
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Start SQL Server, the app and Caddy
+        run: docker compose up --detach --build --wait --wait-timeout 600
+
+      - name: Check the app answers through Caddy
+        run: |
+          curl --fail --silent --show-error http://localhost:8080/health
+          page="$(curl --fail --silent --show-error http://localhost:8080/)"
+          # Without Blazor's own script the page would load but never start, so make sure it's served too.
+          script="$(grep -o '_framework/blazor\.web[^"]*\.js' <<< "$page" | head -1)"
+          curl --fail --silent --show-error --output /dev/null "http://localhost:8080/${script}"
+
+      - name: Show the logs
+        if: failure()
+        run: docker compose logs

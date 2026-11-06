@@ -1,0 +1,42 @@
+@using Ems.Application.Sectors
+
+@* Sectors laid out as tiles, each with its icon. The participant forms pick several, booking picks one. *@
+<div class="ems-sector-tiles" role="group" aria-label="@Label">
+    @foreach (var sector in Sectors)
+    {
+        var selected = IsSelected(sector.Id);
+        <button type="button" @key="sector.Id" class="@(selected ? "ems-sector-tile is-selected" : "ems-sector-tile")"
+                aria-pressed="@(selected ? "true" : "false")" @onclick="() => OnToggle.InvokeAsync(sector.Id)">
+            @if (selected)
+            {
+                <MudIcon Icon="@Icons.Material.Rounded.CheckCircle" Size="Size.Small" Class="ems-sector-tile-check" />
+            }
+            <MudIcon Icon="@SectorIcons.Svg(sector.Icon)" Class="ems-sector-tile-icon" />
+            <span class="ems-sector-tile-name">@sector.Name</span>
+            @if (Detail?.Invoke(sector.Id) is { Length: > 0 } detail)
+            {
+                <span class="ems-sector-tile-detail">@detail</span>
+            }
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<SectorSummary> Sectors { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public Func<int, bool> IsSelected { get; set; } = _ => false;
+
+    /// <summary>Called with the sector's id when its tile is clicked.</summary>
+    [Parameter]
+    public EventCallback<int> OnToggle { get; set; }
+
+    /// <summary>An optional second line on a tile, like the hours someone has for that sector.</summary>
+    [Parameter]
+    public Func<int, string?>? Detail { get; set; }
+
+    /// <summary>What screen readers call the group of tiles.</summary>
+    [Parameter]
+    public string Label { get; set; } = "Sectors";
+}

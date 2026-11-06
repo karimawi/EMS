@@ -642,3 +642,164 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    ALTER TABLE [Sectors] ADD [Icon] nvarchar(32) NOT NULL DEFAULT N'General';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    EXEC(N'UPDATE [Sectors] SET [Icon] = N''Agriculture''
+    WHERE [Id] = 1;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    EXEC(N'UPDATE [Sectors] SET [Icon] = N''Education''
+    WHERE [Id] = 2;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    EXEC(N'UPDATE [Sectors] SET [Icon] = N''Energy''
+    WHERE [Id] = 3;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    EXEC(N'UPDATE [Sectors] SET [Icon] = N''Finance''
+    WHERE [Id] = 4;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    EXEC(N'UPDATE [Sectors] SET [Icon] = N''FinTech''
+    WHERE [Id] = 5;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    EXEC(N'UPDATE [Sectors] SET [Icon] = N''Healthcare''
+    WHERE [Id] = 6;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    EXEC(N'UPDATE [Sectors] SET [Icon] = N''Technology''
+    WHERE [Id] = 7;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    EXEC(N'UPDATE [Sectors] SET [Icon] = N''Logistics''
+    WHERE [Id] = 8;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    EXEC(N'UPDATE [Sectors] SET [Icon] = N''Manufacturing''
+    WHERE [Id] = 9;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    EXEC(N'UPDATE [Sectors] SET [Icon] = N''RealEstate''
+    WHERE [Id] = 10;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    EXEC(N'UPDATE [Sectors] SET [Icon] = N''Restaurants''
+    WHERE [Id] = 11;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    EXEC(N'UPDATE [Sectors] SET [Icon] = N''Retail''
+    WHERE [Id] = 12;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    EXEC(N'UPDATE [Sectors] SET [Icon] = N''Telecom''
+    WHERE [Id] = 13;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    EXEC(N'UPDATE [Sectors] SET [Icon] = N''Tourism''
+    WHERE [Id] = 14;
+    SELECT @@ROWCOUNT');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261106145519_SectorIcons'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261106145519_SectorIcons', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

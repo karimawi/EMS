@@ -1,14 +1,13 @@
 @using Ems.Application.Participants
 @using Ems.Application.Sectors
 
-@* The repeating "sector, from, to" rows on the investor and presenter forms. *@
+@* The investor and presenter forms: the sectors someone wants to meet about, picked from tiles, and their hours for each. *@
 <section class="ems-availability" aria-label="Sectors and hours">
     <div class="ems-section-head">
         <div>
             <MudText Typo="Typo.subtitle1" HtmlTag="h3">Sectors and hours</MudText>
-            <MudText Typo="Typo.caption" Class="mud-text-secondary">One row per sector and time window. Overlapping windows of the same sector are merged on save.</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">Pick the sectors they want to meet about, then the hours for each one. Overlapping hours in a sector are merged on save.</MudText>
         </div>
-        <MudButton Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Add" OnClick="AddRowAsync">Add sector</MudButton>
     </div>
 
     @if (Errors?["Availability"].FirstOrDefault() is { } listError)
@@ -16,26 +15,31 @@
         <MudAlert Severity="Severity.Error" Dense="true" Class="mb-2">@listError</MudAlert>
     }
 
-    @for (var index = 0; index < Rows.Count; index++)
+    <SectorTiles Sectors="Sectors" IsSelected="IsChosen" OnToggle="ToggleAsync" Label="Sectors to meet about" />
+
+    @foreach (var sector in Sectors.Where(sector => IsChosen(sector.Id)))
     {
-        var row = Rows[index];
-        var position = index;
-        <div class="ems-availability-row" @key="row">
-            <MudSelect T="int?" Value="row.SectorId" ValueChanged="@((int? sectorId) => ChangeAsync(() => row.SectorId = sectorId))"
-                       Label="Sector" Variant="Variant.Outlined" Margin="Margin.Dense"
-                       Error="@(Error(position, nameof(AvailabilityInput.SectorId)) is not null)" ErrorText="@Error(position, nameof(AvailabilityInput.SectorId))">
-                @foreach (var sector in Sectors)
-                {
-                    <MudSelectItem T="int?" Value="@sector.Id">@sector.Name</MudSelectItem>
-                }
-            </MudSelect>
-            <TimeField Label="From" Value="row.Start" ValueChanged="@(start => ChangeAsync(() => row.Start = start))"
-                       ErrorText="@Error(position, nameof(AvailabilityInput.Start))" />
-            <TimeField Label="To" Value="row.End" ValueChanged="@(end => ChangeAsync(() => row.End = end))"
-                       ErrorText="@Error(position, nameof(AvailabilityInput.End))" />
-            <MudTooltip Text="Remove row">
-                <MudIconButton Icon="@Icons.Material.Rounded.RemoveCircleOutline" OnClick="() => RemoveRowAsync(row)" aria-label="Remove row" />
-            </MudTooltip>
+        <div class="ems-sector-hours" @key="sector.Id">
+            <div class="ems-sector-hours-head">
+                <MudIcon Icon="@SectorIcons.Svg(sector.Icon)" Size="Size.Small" Color="Color.Primary" />
+                <span class="ems-strong">@sector.Name</span>
+                <MudButton Variant="Variant.Text" Size="Size.Small" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Add"
+                           OnClick="() => AddHoursAsync(sector.Id)">More hours</MudButton>
+            </div>
+            @foreach (var row in Rows.Where(row => row.SectorId == sector.Id))
+            {
+                var position = Rows.IndexOf(row);
+                <div class="ems-availability-row" @key="row">
+                    <TimeField Label="From" Value="row.Start" ValueChanged="@(start => ChangeAsync(() => row.Start = start))"
+                               ErrorText="@Error(position, nameof(AvailabilityInput.Start))" />
+                    <TimeField Label="To" Value="row.End" ValueChanged="@(end => ChangeAsync(() => row.End = end))"
+                               ErrorText="@Error(position, nameof(AvailabilityInput.End))" />
+                    <MudTooltip Text="Remove these hours">
+                        <MudIconButton Icon="@Icons.Material.Rounded.RemoveCircleOutline" OnClick="() => RemoveRowAsync(row)"
+                                       aria-label="@($"Remove these {sector.Name} hours")" />
+                    </MudTooltip>
+                </div>
+            }
         </div>
     }
 </section>
@@ -56,9 +60,23 @@
 
     private string? Error(int index, string field) => Errors?[$"Availability[{index}].{field}"].FirstOrDefault();
 
-    // A new row copies the hours from the row above, since most people keep the same hours across sectors.
-    private Task AddRowAsync() =>
-        ChangeAsync(() => Rows.Add(new AvailabilityInput { Start = Rows.LastOrDefault()?.Start, End = Rows.LastOrDefault()?.End }));
+    private bool IsChosen(int sectorId) => Rows.Any(row => row.SectorId == sectorId);
+
+    // A newly picked sector starts with the hours of the last one filled in, since most people keep the same hours
+    // across sectors. Unpicking a sector drops all of its hours.
+    private Task ToggleAsync(int sectorId) => ChangeAsync(() =>
+    {
+        if (IsChosen(sectorId))
+        {
+            Rows.RemoveAll(row => row.SectorId == sectorId);
+            return;
+        }
+
+        var last = Rows.LastOrDefault(row => row.Start is not null || row.End is not null);
+        Rows.Add(new AvailabilityInput { SectorId = sectorId, Start = last?.Start, End = last?.End });
+    });
+
+    private Task AddHoursAsync(int sectorId) => ChangeAsync(() => Rows.Add(new AvailabilityInput { SectorId = sectorId }));
 
     private Task RemoveRowAsync(AvailabilityInput row) => ChangeAsync(() => Rows.Remove(row));
 

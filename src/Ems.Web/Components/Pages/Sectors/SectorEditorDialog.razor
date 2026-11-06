@@ -10,10 +10,29 @@
             <MudTextField @bind-Value="_input.Name" For="@(() => _input.Name)" Label="Sector name" Placeholder="Healthcare"
                           Variant="Variant.Outlined" AutoFocus="true" Immediate="true" />
         </MudForm>
+
+        <div class="ems-section-label">Icon</div>
+        <div class="ems-icon-picker" role="group" aria-label="Icon">
+            @foreach (var icon in SectorIcons.All)
+            {
+                var chosen = icon == ShownIcon;
+                <MudTooltip Text="@SectorIcons.Label(icon)" Delay="400">
+                    <button type="button" class="@(chosen ? "ems-icon-choice is-selected" : "ems-icon-choice")" aria-pressed="@(chosen ? "true" : "false")"
+                            aria-label="@SectorIcons.Label(icon)" @onclick="() => _input.Icon = icon">
+                        <MudIcon Icon="@SectorIcons.Svg(icon)" />
+                    </button>
+                </MudTooltip>
+            }
+        </div>
+        <MudText Typo="Typo.caption" Class="mud-text-secondary">
+            @(_input.Icon is null
+                ? $"{SectorIcons.Label(ShownIcon)}, picked to suit the name. Choose another if one fits better."
+                : SectorIcons.Label(ShownIcon))
+        </MudText>
     </DialogContent>
     <DialogActions>
         <MudButton OnClick="@(() => Dialog.Cancel())">Cancel</MudButton>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="SaveAsync">@(SectorId is null ? "Create sector" : "Rename")</MudButton>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="SaveAsync">@(SectorId is null ? "Create sector" : "Save changes")</MudButton>
     </DialogActions>
 </MudDialog>
 
@@ -25,12 +44,15 @@
     [CascadingParameter]
     private IMudDialogInstance Dialog { get; set; } = null!;
 
-    /// <summary>The sector being renamed, or <see langword="null"/> to create a new one.</summary>
+    /// <summary>The sector being edited, or <see langword="null"/> to create a new one.</summary>
     [Parameter]
     public int? SectorId { get; set; }
 
     [Parameter]
     public SectorInput? Initial { get; set; }
+
+    /// <summary>The icon the sector will get: the one picked, or else whichever suits the name.</summary>
+    private SectorIcon ShownIcon => _input.Icon ?? SectorIconSuggestions.Suggest(_input.Name);
 
     protected override void OnInitialized() => _input = Initial ?? new SectorInput();
 
@@ -43,10 +65,10 @@
         }
 
         _saving = true;
-        Result outcome = SectorId is { } sectorId ? await Sectors.RenameAsync(sectorId, _input) : await Sectors.CreateAsync(_input);
+        Result outcome = SectorId is { } sectorId ? await Sectors.UpdateAsync(sectorId, _input) : await Sectors.CreateAsync(_input);
         _saving = false;
 
-        if (Feedback.Report(outcome, SectorId is null ? $"{_input.Name} created" : "Sector renamed"))
+        if (Feedback.Report(outcome, SectorId is null ? $"{_input.Name} created" : $"{_input.Name} saved"))
         {
             Dialog.Close(DialogResult.Ok(true));
         }

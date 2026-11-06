@@ -22,7 +22,9 @@ else
         <MudDataGrid T="SectorUsage" Items="_sectors" Hover="true" Elevation="0" SortMode="SortMode.Single" RowsPerPage="50" Class="ems-grid">
             <Columns>
                 <PropertyColumn Property="sector => sector.Name" Title="Sector">
-                    <CellTemplate><span class="ems-strong">@context.Item.Name</span></CellTemplate>
+                    <CellTemplate>
+                        <span class="ems-icon-label ems-strong"><MudIcon Icon="@SectorIcons.Svg(context.Item.Icon)" Size="Size.Small" Color="Color.Primary" />@context.Item.Name</span>
+                    </CellTemplate>
                 </PropertyColumn>
                 <PropertyColumn Property="sector => sector.Investors" Title="Investors interested" />
                 <PropertyColumn Property="sector => sector.Presenters" Title="Presenters offering" />
@@ -32,8 +34,8 @@ else
                 </TemplateColumn>
                 <TemplateColumn T="SectorUsage" Sortable="false" CellClass="ems-actions-cell">
                     <CellTemplate>
-                        <MudTooltip Text="Rename">
-                            <MudIconButton Icon="@Icons.Material.Rounded.Edit" Size="Size.Small" OnClick="() => RenameAsync(context.Item)" aria-label="@($"Rename {context.Item.Name}")" />
+                        <MudTooltip Text="Edit">
+                            <MudIconButton Icon="@Icons.Material.Rounded.Edit" Size="Size.Small" OnClick="() => EditAsync(context.Item)" aria-label="@($"Edit {context.Item.Name}")" />
                         </MudTooltip>
                         <MudTooltip Text="@(context.Item.InUse ? "In use: rename it instead" : "Delete")">
                             <MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline" Size="Size.Small" Color="Color.Error" Disabled="context.Item.InUse"
@@ -61,14 +63,14 @@ else
         }
     }
 
-    private async Task RenameAsync(SectorUsage sector)
+    private async Task EditAsync(SectorUsage sector)
     {
         var parameters = new DialogParameters<SectorEditorDialog>
         {
             { dialog => dialog.SectorId, sector.Id },
-            { dialog => dialog.Initial, new SectorInput { Name = sector.Name } },
+            { dialog => dialog.Initial, new SectorInput { Name = sector.Name, Icon = sector.Icon } },
         };
-        if (await Dialogs.OpenAsync<SectorEditorDialog>($"Rename {sector.Name}", parameters) is not null)
+        if (await Dialogs.OpenAsync<SectorEditorDialog>($"Edit {sector.Name}", parameters) is not null)
         {
             await RefreshAsync();
         }

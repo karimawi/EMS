@@ -56,7 +56,7 @@ internal sealed class ParticipantService<TParticipant>(
                 participant.Availability
                     .OrderBy(window => window.Sector.Name)
                     .ThenBy(window => window.StartTime)
-                    .Select(window => new AvailabilitySummary(window.SectorId, window.Sector.Name, new TimeRange(window.StartTime, window.EndTime)))
+                    .Select(window => new AvailabilitySummary(window.SectorId, window.Sector.Name, window.Sector.Icon, new TimeRange(window.StartTime, window.EndTime)))
                     .ToList(),
                 participant.Reservations.Count(reservation => reservation.Status == ReservationStatus.Confirmed)))
             .ToListAsync(cancellationToken);

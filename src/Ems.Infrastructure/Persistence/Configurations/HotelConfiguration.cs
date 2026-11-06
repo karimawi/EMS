@@ -17,6 +17,7 @@ internal sealed class HotelConfiguration : IEntityTypeConfiguration<Hotel>
         builder.Property(hotel => hotel.Phone).HasMaxLength(Hotel.PhoneMaxLength).IsUnicode(false);
         builder.Property(hotel => hotel.Email).HasMaxLength(Hotel.EmailMaxLength);
 
+        builder.MapWebsiteAndIcons();
         builder.HasIndex(hotel => hotel.Name).IsUnique();
 
         builder.HasMany(hotel => hotel.Rooms)

@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Ems.Domain.Hotels;
+using Ems.Domain.Organizations;
 using Ems.Domain.Participants;
 using Ems.Domain.Reservations;
 using Ems.Domain.Sectors;

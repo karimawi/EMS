@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Ems.Domain.Common;
 
-namespace Ems.Domain.Participants;
+namespace Ems.Domain.Organizations;
 
 /// <summary>
 /// A company's website. People type these every which way ("EFGHolding.com", "https://efgholding.com/"), so we tidy

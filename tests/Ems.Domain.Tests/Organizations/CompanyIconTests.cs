@@ -1,8 +1,10 @@
 using System.Text;
 using Ems.Domain.Common;
+using Ems.Domain.Hotels;
+using Ems.Domain.Organizations;
 using Ems.Domain.Participants;
 
-namespace Ems.Domain.Tests.Participants;
+namespace Ems.Domain.Tests.Organizations;
 
 public sealed class CompanyIconTests
 {
@@ -84,6 +86,21 @@ public sealed class CompanyIconTests
         investor.UpdateContact("EFG Hermes", "+20 100 555 0101", email: null, website: "https://EFGHolding.com/");
 
         Assert.Equal(detected.Id, investor.DetectedIconId);
+    }
+
+    [Fact]
+    public void Hotels_follow_the_same_rules()
+    {
+        var hotel = new Hotel("Hilton Cairo", "Cairo", website: "hilton.com");
+        hotel.UseDetectedIcon(CompanyIcon.Create(Png, Source, Now));
+        var custom = CompanyIcon.Create(Png, source: null, Now);
+        hotel.UseCustomIcon(custom);
+
+        hotel.Update("Hilton Cairo", "Cairo", null, null, null, null, website: "hiltonhotels.com");
+
+        Assert.Equal("https://hiltonhotels.com/", hotel.Website);
+        Assert.Null(hotel.DetectedIconId);
+        Assert.Equal(custom.Id, hotel.IconId);
     }
 
     [Fact]

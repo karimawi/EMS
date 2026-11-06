@@ -87,6 +87,7 @@ internal sealed class BookingService(
                             hotel.Key,
                             hotel.First().HotelName,
                             hotel.First().City,
+                            hotel.First().HotelIconId,
                             [.. hotel.OrderBy(slot => slot.RoomName).Select(slot => new RoomOption(slot.SlotId, slot.RoomId, slot.RoomName, slot.Capacity))]))
                         .OrderBy(hotel => hotel.Name),
                 ])),

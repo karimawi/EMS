@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Ems.Application.Abstractions;
 using Ems.Application.Common;
+using Ems.Application.Organizations;
 using Ems.Domain.Hotels;
 using Ems.Domain.Reservations;
 using Ems.Domain.Scheduling;
@@ -42,7 +43,9 @@ internal sealed class HotelService(
     IEmsDbContextFactory dbFactory,
     IValidator<HotelInput> hotelValidator,
     IValidator<RoomInput> roomValidator,
+    IWebsiteIconFinder iconFinder,
     IChangeNotifier notifier,
+    TimeProvider clock,
     ILogger<HotelService> logger) : IHotelService
 {
     public async Task<IReadOnlyList<HotelSummary>> ListAsync(CancellationToken cancellationToken = default)
@@ -55,6 +58,7 @@ internal sealed class HotelService(
                 hotel.Name,
                 hotel.City,
                 hotel.StarRating,
+                hotel.CustomIconId ?? hotel.DetectedIconId,
                 hotel.Rooms.Count,
                 hotel.Rooms.SelectMany(room => room.Slots).Count(),
                 hotel.Rooms.SelectMany(room => room.Slots)
@@ -77,14 +81,20 @@ internal sealed class HotelService(
         }
 
         await using var db = await dbFactory.CreateAsync(cancellationToken);
-        var hotel = new Hotel(input.Name, input.City, input.Address, input.Phone, input.Email, input.StarRating);
+        var hotel = new Hotel(input.Name, input.City, input.Address, input.Phone, input.Email, input.StarRating, input.Website);
         if (await db.Hotels.AnyAsync(existing => existing.Name == hotel.Name, cancellationToken))
         {
             return Error.Conflict($"A hotel named \"{hotel.Name}\" already exists.");
         }
 
+        var icons = await OrganizationIcons.ApplyAsync(db, hotel, input, iconFinder, Now, cancellationToken);
+        if (!icons.IsSuccess)
+        {
+            return icons.Error;
+        }
+
         db.Hotels.Add(hotel);
-        var saved = await SaveAsync(db, DataArea.Hotels, cancellationToken);
+        var saved = await SaveHotelAsync(db, DataArea.Hotels, cancellationToken);
         return saved.IsSuccess ? hotel.Id : saved.Error;
     }
 
@@ -103,13 +113,14 @@ internal sealed class HotelService(
             return Error.NotFound("The hotel");
         }
 
-        hotel.Update(input.Name, input.City, input.Address, input.Phone, input.Email, input.StarRating);
+        hotel.Update(input.Name, input.City, input.Address, input.Phone, input.Email, input.StarRating, input.Website);
         if (await db.Hotels.AnyAsync(other => other.Id != hotelId && other.Name == hotel.Name, cancellationToken))
         {
             return Error.Conflict($"A hotel named \"{hotel.Name}\" already exists.");
         }
 
-        return await SaveAsync(db, DataArea.Hotels, cancellationToken);
+        var icons = await OrganizationIcons.ApplyAsync(db, hotel, input, iconFinder, Now, cancellationToken);
+        return icons.IsSuccess ? await SaveHotelAsync(db, DataArea.Hotels, cancellationToken) : icons;
     }
 
     public async Task<Result> DeleteAsync(int hotelId, CancellationToken cancellationToken = default)
@@ -132,7 +143,7 @@ internal sealed class HotelService(
         }
 
         db.Hotels.Remove(hotel);
-        return await SaveAsync(db, DataArea.Hotels | DataArea.Reservations, cancellationToken);
+        return await SaveHotelAsync(db, DataArea.Hotels | DataArea.Reservations, cancellationToken);
     }
 
     public async Task<Result<int>> AddRoomAsync(int hotelId, RoomInput input, CancellationToken cancellationToken = default)
@@ -288,6 +299,11 @@ internal sealed class HotelService(
                 hotel.Phone,
                 hotel.Email,
                 hotel.StarRating,
+                new SavedIcons(
+                    hotel.Website,
+                    hotel.DetectedIconId,
+                    db.CompanyIcons.Where(icon => icon.Id == hotel.DetectedIconId).Select(icon => icon.SourceUrl).FirstOrDefault(),
+                    hotel.CustomIconId),
                 hotel.Rooms
                     .OrderBy(room => room.Name)
                     .Select(room => new RoomDetails(
@@ -343,6 +359,20 @@ internal sealed class HotelService(
         db.Reservations.RemoveRange(history);
         return Result.Success();
     }
+
+    // Saving a hotel can leave an old icon behind, so sweep those up once it's in.
+    private async Task<Result> SaveHotelAsync(IEmsDbContext db, DataArea area, CancellationToken cancellationToken)
+    {
+        var saved = await SaveAsync(db, area, cancellationToken);
+        if (saved.IsSuccess)
+        {
+            await CompanyIconCleanup.DeleteUnusedAsync(db, cancellationToken);
+        }
+
+        return saved;
+    }
+
+    private DateTime Now => clock.GetUtcNow().UtcDateTime;
 
     private async Task<Result> SaveAsync(IEmsDbContext db, DataArea area, CancellationToken cancellationToken)
     {

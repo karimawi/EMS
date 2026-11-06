@@ -52,7 +52,7 @@ public sealed record TimeOption(TimeRange Time, IReadOnlyList<PresenterOption> P
 /// <summary>A presenter who fits the hour. <see cref="MeetingCount"/> helps the organizer spread meetings fairly.</summary>
 public sealed record PresenterOption(int Id, string Name, string Mobile, Guid? IconId, int MeetingCount);
 
-public sealed record HotelOption(int Id, string Name, string City, IReadOnlyList<RoomOption> Rooms);
+public sealed record HotelOption(int Id, string Name, string City, Guid? IconId, IReadOnlyList<RoomOption> Rooms);
 
 public sealed record RoomOption(int SlotId, int RoomId, string Name, int Capacity);
 

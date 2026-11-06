@@ -26,7 +26,7 @@
                                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Language" DebounceInterval="600" />
                     </MudItem>
                     <MudItem xs="12">
-                        <CompanyIconPanel Name="@_input.Name" Website="@_input.Website" Input="_input" Saved="_saved" />
+                        <CompanyIconPanel Name="@_input.Name" Website="@_input.Website" Input="_input" Saved="_saved?.Icons" />
                     </MudItem>
                     <MudItem xs="12" sm="6">
                         <MudTextField @bind-Value="_input.Mobile" For="@(() => _input.Mobile)" Label="Mobile" Variant="Variant.Outlined"

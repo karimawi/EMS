@@ -1,9 +1,10 @@
 using Ems.Domain.Common;
+using Ems.Domain.Organizations;
 
 namespace Ems.Domain.Hotels;
 
 /// <summary>A venue. Its conference rooms are where the meetings happen.</summary>
-public sealed class Hotel : Entity
+public sealed class Hotel : Organization
 {
     public const int NameMaxLength = 150;
     public const int CityMaxLength = 80;
@@ -19,8 +20,15 @@ public sealed class Hotel : Entity
     {
     }
 
-    public Hotel(string name, string city, string? address = null, string? phone = null, string? email = null, int? starRating = null) =>
-        Update(name, city, address, phone, email, starRating);
+    public Hotel(
+        string name,
+        string city,
+        string? address = null,
+        string? phone = null,
+        string? email = null,
+        int? starRating = null,
+        string? website = null) =>
+        Update(name, city, address, phone, email, starRating, website);
 
     public string Name { get; private set; } = null!;
 
@@ -36,7 +44,7 @@ public sealed class Hotel : Entity
 
     public IReadOnlyCollection<ConferenceRoom> Rooms => _rooms.AsReadOnly();
 
-    public void Update(string name, string city, string? address, string? phone, string? email, int? starRating)
+    public void Update(string name, string city, string? address, string? phone, string? email, int? starRating, string? website)
     {
         if (starRating is < MinStarRating or > MaxStarRating)
         {
@@ -49,6 +57,7 @@ public sealed class Hotel : Entity
         Phone = Text.Phone(phone, "Phone", PhoneMaxLength);
         Email = Text.Optional(email, "Email", EmailMaxLength);
         StarRating = starRating;
+        SetWebsite(website);
     }
 
     public ConferenceRoom AddRoom(string name, int capacity)

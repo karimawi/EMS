@@ -1,6 +1,6 @@
 using Ems.Domain.Common;
 
-namespace Ems.Domain.Participants;
+namespace Ems.Domain.Organizations;
 
 /// <summary>
 /// A company's icon. It's either one we found on their website or one somebody uploaded. Icons never change once

@@ -39,8 +39,13 @@ else
                     {
                         <button type="button" class="@($"ems-list-item{(hotel.Id == _selected?.Id ? " is-selected" : string.Empty)}")"
                                 aria-current="@(hotel.Id == _selected?.Id ? "true" : null)" @onclick="() => SelectAsync(hotel.Id)">
-                            <span class="ems-list-item-title">@hotel.Name</span>
-                            <span class="ems-list-item-meta">@hotel.City · @Format.Plural(hotel.RoomCount, "room") · @Format.Plural(hotel.SlotCount, "slot")</span>
+                            <span class="ems-list-item-head">
+                                <CompanyAvatar Name="@hotel.Name" IconId="@hotel.IconId" />
+                                <span>
+                                    <span class="ems-list-item-title">@hotel.Name</span>
+                                    <span class="ems-list-item-meta">@hotel.City · @Format.Plural(hotel.RoomCount, "room") · @Format.Plural(hotel.SlotCount, "slot")</span>
+                                </span>
+                            </span>
                             <Meter Value="hotel.Occupancy" Label="@($"{hotel.Name} occupancy")" />
                         </button>
                     }
@@ -61,22 +66,29 @@ else
             {
                 <MudPaper Elevation="0" Class="ems-card">
                     <div class="ems-card-header">
-                        <div>
-                            <MudText Typo="Typo.h5" HtmlTag="h2">@_selected.Name</MudText>
-                            @if (_selected.StarRating is { } stars)
-                            {
-                                <MudRating ReadOnly="true" SelectedValue="stars" Size="Size.Small" Color="Color.Warning" aria-label="@($"{stars} stars")" />
-                            }
-                            <div class="ems-contact">
-                                <span><MudIcon Icon="@Icons.Material.Rounded.Place" Size="Size.Small" />@string.Join(", ", new[] { _selected.Address, _selected.City }.Where(part => part is not null))</span>
-                                @if (_selected.Phone is not null)
+                        <div class="ems-hotel-identity">
+                            <CompanyAvatar Name="@_selected.Name" IconId="@_selected.IconId" Size="Size.Large" />
+                            <div>
+                                <MudText Typo="Typo.h5" HtmlTag="h2">@_selected.Name</MudText>
+                                @if (_selected.StarRating is { } stars)
                                 {
-                                    <span><MudIcon Icon="@Icons.Material.Rounded.Call" Size="Size.Small" />@_selected.Phone</span>
+                                    <MudRating ReadOnly="true" SelectedValue="stars" Size="Size.Small" Color="Color.Warning" aria-label="@($"{stars} stars")" />
                                 }
-                                @if (_selected.Email is not null)
-                                {
-                                    <span><MudIcon Icon="@Icons.Material.Rounded.Mail" Size="Size.Small" />@_selected.Email</span>
-                                }
+                                <div class="ems-contact">
+                                    <span><MudIcon Icon="@Icons.Material.Rounded.Place" Size="Size.Small" />@string.Join(", ", new[] { _selected.Address, _selected.City }.Where(part => part is not null))</span>
+                                    @if (_selected.Phone is not null)
+                                    {
+                                        <span><MudIcon Icon="@Icons.Material.Rounded.Call" Size="Size.Small" />@_selected.Phone</span>
+                                    }
+                                    @if (_selected.Email is not null)
+                                    {
+                                        <span><MudIcon Icon="@Icons.Material.Rounded.Mail" Size="Size.Small" />@_selected.Email</span>
+                                    }
+                                    @if (_selected.Website is { } website)
+                                    {
+                                        <span><MudIcon Icon="@Icons.Material.Rounded.Language" Size="Size.Small" /><a class="ems-person-link" href="@website" target="_blank" rel="noopener noreferrer">@Format.Website(website)</a></span>
+                                    }
+                                </div>
                             </div>
                         </div>
                         <div class="ems-card-actions">
@@ -181,6 +193,7 @@ else
         {
             { dialog => dialog.HotelId, _selected!.Id },
             { dialog => dialog.Initial, HotelInput.From(_selected) },
+            { dialog => dialog.Saved, _selected.Icons },
         };
         if (await Dialogs.OpenAsync<HotelEditorDialog>("Edit hotel", parameters) is not null)
         {

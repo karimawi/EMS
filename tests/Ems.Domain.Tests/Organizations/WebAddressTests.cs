@@ -1,6 +1,6 @@
-using Ems.Domain.Participants;
+using Ems.Domain.Organizations;
 
-namespace Ems.Domain.Tests.Participants;
+namespace Ems.Domain.Tests.Organizations;
 
 public sealed class WebAddressTests
 {

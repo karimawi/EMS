@@ -1,5 +1,6 @@
 using Ems.Application.Common;
 using Ems.Application.Hotels;
+using Ems.Application.Organizations;
 using Ems.Application.Reservations;
 using Ems.Application.Tests.Support;
 using Ems.Domain.Hotels;
@@ -61,6 +62,35 @@ public sealed class HotelServiceTests : IAsyncLifetime
         context.Hotels.Add(new Hotel("hilton", "Giza"));
 
         await Assert.ThrowsAnyAsync<DbUpdateException>(() => context.SaveChangesAsync());
+    }
+
+    [Fact]
+    public async Task A_hotel_website_brings_its_icon_and_deleting_the_hotel_deletes_it()
+    {
+        _db.Icons.Offer("https://fourseasons.com/", Images.Png(3));
+        var id = (await Hotels.CreateAsync(new HotelInput { Name = "Four Seasons Nile Plaza", City = "Cairo", Website = "FourSeasons.com" })).Value;
+
+        var hotel = (await Hotels.GetAsync(id))!;
+        Assert.Equal("https://fourseasons.com/", hotel.Website);
+        Assert.Equal("https://fourseasons.com/apple-touch-icon.png", hotel.Icons.DetectedIconSource);
+        Assert.Equal(hotel.IconId, (await Hotels.ListAsync()).Single(summary => summary.Id == id).IconId);
+
+        Assert.True((await Hotels.DeleteAsync(id)).IsSuccess);
+        await using var db = _db.CreateContext();
+        Assert.Empty(await db.CompanyIcons.ToListAsync());
+    }
+
+    [Fact]
+    public async Task An_uploaded_hotel_icon_wins_over_the_one_from_its_website()
+    {
+        _db.Icons.Offer("https://fourseasons.com/", Images.Png(3));
+        var input = new HotelInput { Name = "Four Seasons Nile Plaza", City = "Cairo", Website = "fourseasons.com" };
+        input.UploadedIcon = _db.Get<ICompanyIconService>().CheckUpload(Images.Gif()).Value;
+
+        var hotel = (await Hotels.GetAsync((await Hotels.CreateAsync(input)).Value))!;
+
+        Assert.Equal(hotel.Icons.CustomIconId, hotel.IconId);
+        Assert.NotNull(hotel.Icons.DetectedIconId);
     }
 
     [Fact]

@@ -27,10 +27,12 @@ if (!app.Environment.IsDevelopment())
 {
     app.UseExceptionHandler("/Error", createScopeForErrors: true);
     app.UseHsts();
+
+    // Only outside Development: the dev profile is plain HTTP, and there'd be no HTTPS port to send people to.
+    app.UseHttpsRedirection();
 }
 
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
-app.UseHttpsRedirection();
 app.UseRequestLocalization("en-US");
 app.UseAntiforgery();
 

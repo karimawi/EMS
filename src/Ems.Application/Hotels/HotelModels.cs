@@ -1,17 +1,33 @@
 using Ems.Application.Common;
+using Ems.Application.Organizations;
 using Ems.Domain.Hotels;
 using Ems.Domain.Scheduling;
 using FluentValidation;
 
 namespace Ems.Application.Hotels;
 
-public sealed record HotelSummary(int Id, string Name, string City, int? StarRating, int RoomCount, int SlotCount, int BookedSlotCount)
+public sealed record HotelSummary(
+    int Id, string Name, string City, int? StarRating, Guid? IconId, int RoomCount, int SlotCount, int BookedSlotCount)
 {
     public double Occupancy => SlotCount == 0 ? 0 : (double)BookedSlotCount / SlotCount;
 }
 
 public sealed record HotelDetails(
-    int Id, string Name, string City, string? Address, string? Phone, string? Email, int? StarRating, IReadOnlyList<RoomDetails> Rooms);
+    int Id,
+    string Name,
+    string City,
+    string? Address,
+    string? Phone,
+    string? Email,
+    int? StarRating,
+    SavedIcons Icons,
+    IReadOnlyList<RoomDetails> Rooms)
+{
+    public string? Website => Icons.Website;
+
+    /// <summary>The icon to show: their own upload if there is one, otherwise the one from their website.</summary>
+    public Guid? IconId => Icons.CustomIconId ?? Icons.DetectedIconId;
+}
 
 public sealed record RoomDetails(int Id, string Name, int Capacity, IReadOnlyList<SlotDetails> Slots);
 
@@ -26,7 +42,7 @@ public sealed record SlotBooking(int ReservationId, string InvestorName, string 
 /// <summary>How many of the requested slots were added, and which ones we skipped because they overlap existing slots.</summary>
 public sealed record SlotBatchResult(int Added, IReadOnlyList<TimeRange> Skipped);
 
-public sealed class HotelInput
+public sealed class HotelInput : IIconForm
 {
     public string Name { get; set; } = string.Empty;
 
@@ -40,6 +56,12 @@ public sealed class HotelInput
 
     public int? StarRating { get; set; }
 
+    public string? Website { get; set; }
+
+    public IconImage? UploadedIcon { get; set; }
+
+    public bool UseDetectedIcon { get; set; }
+
     public static HotelInput From(HotelDetails hotel)
     {
         ArgumentNullException.ThrowIfNull(hotel);
@@ -51,6 +73,7 @@ public sealed class HotelInput
             Phone = hotel.Phone,
             Email = hotel.Email,
             StarRating = hotel.StarRating,
+            Website = hotel.Website,
         };
     }
 }
@@ -76,6 +99,9 @@ public sealed class HotelInputValidator : AbstractValidator<HotelInput>
             .EmailAddress().MaximumLength(Hotel.EmailMaxLength)
             .When(input => !string.IsNullOrWhiteSpace(input.Email));
         RuleFor(input => input.StarRating).InclusiveBetween(Hotel.MinStarRating, Hotel.MaxStarRating);
+        RuleFor(input => input.Website)
+            .Must(ContactRules.IsValidWebsite).WithMessage(ContactRules.WebsiteHint)
+            .When(input => !string.IsNullOrWhiteSpace(input.Website));
     }
 }
 

@@ -8,7 +8,16 @@ namespace Ems.Application.Scheduling;
 
 /// <summary>A free room slot, along with its room and hotel.</summary>
 internal sealed record OpenSlotRow(
-    int SlotId, TimeOnly StartTime, TimeOnly EndTime, int RoomId, string RoomName, int Capacity, int HotelId, string HotelName, string City)
+    int SlotId,
+    TimeOnly StartTime,
+    TimeOnly EndTime,
+    int RoomId,
+    string RoomName,
+    int Capacity,
+    int HotelId,
+    string HotelName,
+    string City,
+    Guid? HotelIconId)
 {
     public TimeRange Time => new(StartTime, EndTime);
 
@@ -34,6 +43,7 @@ internal static class SlotQueries
                 slot.ConferenceRoom.Capacity,
                 slot.ConferenceRoom.HotelId,
                 slot.ConferenceRoom.Hotel.Name,
-                slot.ConferenceRoom.Hotel.City))
+                slot.ConferenceRoom.Hotel.City,
+                slot.ConferenceRoom.Hotel.CustomIconId ?? slot.ConferenceRoom.Hotel.DetectedIconId))
             .ToListAsync(cancellationToken);
 }

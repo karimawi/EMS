@@ -72,6 +72,12 @@ namespace Ems.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(80)")
                         .UseCollation("Latin1_General_100_CI_AS");
 
+                    b.Property<Guid?>("CustomIconId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("DetectedIconId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("Email")
                         .HasMaxLength(254)
                         .HasColumnType("nvarchar(254)")
@@ -92,7 +98,16 @@ namespace Ems.Infrastructure.Persistence.Migrations
                     b.Property<int?>("StarRating")
                         .HasColumnType("int");
 
+                    b.Property<string>("Website")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
                     b.HasKey("Id");
+
+                    b.HasIndex("CustomIconId");
+
+                    b.HasIndex("DetectedIconId");
 
                     b.HasIndex("Name")
                         .IsUnique();
@@ -133,7 +148,7 @@ namespace Ems.Infrastructure.Persistence.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Ems.Domain.Participants.CompanyIcon", b =>
+            modelBuilder.Entity("Ems.Domain.Organizations.CompanyIcon", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("uniqueidentifier");
@@ -437,6 +452,19 @@ namespace Ems.Infrastructure.Persistence.Migrations
                     b.Navigation("Hotel");
                 });
 
+            modelBuilder.Entity("Ems.Domain.Hotels.Hotel", b =>
+                {
+                    b.HasOne("Ems.Domain.Organizations.CompanyIcon", null)
+                        .WithMany()
+                        .HasForeignKey("CustomIconId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Ems.Domain.Organizations.CompanyIcon", null)
+                        .WithMany()
+                        .HasForeignKey("DetectedIconId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
             modelBuilder.Entity("Ems.Domain.Hotels.RoomSlot", b =>
                 {
                     b.HasOne("Ems.Domain.Hotels.ConferenceRoom", "ConferenceRoom")
@@ -450,12 +478,12 @@ namespace Ems.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Ems.Domain.Participants.Investor", b =>
                 {
-                    b.HasOne("Ems.Domain.Participants.CompanyIcon", null)
+                    b.HasOne("Ems.Domain.Organizations.CompanyIcon", null)
                         .WithMany()
                         .HasForeignKey("CustomIconId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Ems.Domain.Participants.CompanyIcon", null)
+                    b.HasOne("Ems.Domain.Organizations.CompanyIcon", null)
                         .WithMany()
                         .HasForeignKey("DetectedIconId")
                         .OnDelete(DeleteBehavior.Restrict);
@@ -510,12 +538,12 @@ namespace Ems.Infrastructure.Persistence.Migrations
 
             modelBuilder.Entity("Ems.Domain.Participants.Presenter", b =>
                 {
-                    b.HasOne("Ems.Domain.Participants.CompanyIcon", null)
+                    b.HasOne("Ems.Domain.Organizations.CompanyIcon", null)
                         .WithMany()
                         .HasForeignKey("CustomIconId")
                         .OnDelete(DeleteBehavior.Restrict);
 
-                    b.HasOne("Ems.Domain.Participants.CompanyIcon", null)
+                    b.HasOne("Ems.Domain.Organizations.CompanyIcon", null)
                         .WithMany()
                         .HasForeignKey("DetectedIconId")
                         .OnDelete(DeleteBehavior.Restrict);

@@ -78,12 +78,12 @@
                                     @foreach (var meeting in room.OrderBy(meeting => meeting.Time.Start))
                                     {
                                         <tr>
-                                            <td class="ems-nowrap">@meeting.Time.ToString()</td>
-                                            <td>@meeting.InvestorName</td>
-                                            <td class="ems-nowrap">@meeting.InvestorMobile</td>
-                                            <td>@meeting.PresenterName</td>
-                                            <td class="ems-nowrap">@meeting.PresenterMobile</td>
-                                            <td>@meeting.SectorName</td>
+                                            <td class="ems-nowrap" data-label="Time">@meeting.Time.ToString()</td>
+                                            <td data-label="Investor">@meeting.InvestorName</td>
+                                            <td class="ems-nowrap" data-label="Investor mobile">@meeting.InvestorMobile</td>
+                                            <td data-label="Presenter">@meeting.PresenterName</td>
+                                            <td class="ems-nowrap" data-label="Presenter mobile">@meeting.PresenterMobile</td>
+                                            <td data-label="Sector">@meeting.SectorName</td>
                                         </tr>
                                     }
                                 </tbody>

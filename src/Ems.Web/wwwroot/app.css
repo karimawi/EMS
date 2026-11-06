@@ -487,11 +487,12 @@ body:has(.mud-layout) .app-splash { opacity: 0; display: none; }
 .ems-list-item-head { display: flex; align-items: center; gap: 10px; }
 .ems-list-item-head > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .ems-list-item-title { font-weight: 600; }
-.ems-hotel-identity { display: flex; align-items: flex-start; gap: 16px; }
+.ems-hotel-identity { display: flex; align-items: flex-start; gap: 16px; min-width: 0; }
+.ems-hotel-identity > div { min-width: 0; }
 .ems-list-item-meta { color: var(--mud-palette-text-secondary); font-size: 0.8rem; }
 
 .ems-contact { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 6px; color: var(--mud-palette-text-secondary); font-size: 0.85rem; }
-.ems-contact span { display: inline-flex; align-items: center; gap: 6px; }
+.ems-contact span { display: inline-flex; align-items: center; gap: 6px; overflow-wrap: anywhere; }
 
 .ems-room {
   padding: 14px 16px;
@@ -671,7 +672,7 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 }
 
 .ems-agenda { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
-.ems-agenda.is-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); column-gap: 32px; }
+.ems-agenda.is-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr)); column-gap: 32px; }
 .ems-agenda li { display: grid; grid-template-columns: 84px 1fr; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--ems-border); }
 .ems-agenda-time { font-weight: 650; font-variant-numeric: tabular-nums; }
 .ems-agenda-title { font-weight: 600; }
@@ -771,9 +772,25 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 
 .ems-board-scroll { overflow-x: auto; padding-bottom: 4px; }
 .ems-board { position: relative; display: flex; flex-direction: column; gap: 8px; }
-.ems-board-row { display: grid; grid-template-columns: 140px 1fr; align-items: center; gap: 12px; }
+.ems-board-row { display: grid; grid-template-columns: 140px 1fr; align-items: center; }
 .ems-board-row.is-axis .ems-board-track { background: none; border: none; height: 18px; }
-.ems-board-label { font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Room names stay put while the hours scroll sideways under them. */
+.ems-board-label {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding-right: 12px;
+  background: var(--mud-palette-surface);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.ems-board-label > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ems-board-row.is-axis .ems-board-label { background: none; } /* Nothing to hide, and the first hour's label hangs into it. */
 
 .ems-board-track {
   position: relative;
@@ -882,9 +899,57 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
   .ems-page { padding-top: 16px; }
   .ems-card { padding: 16px; }
   .ems-availability-row { grid-template-columns: 1fr 1fr auto; gap: 8px; }
+  .ems-availability-row .mud-input-adornment-end { display: none; } /* Tapping the field opens the clock anyway. */
+  .ems-board-row { grid-template-columns: 96px 1fr; gap: 8px; }
   .ems-sector-tiles { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
   .ems-timeline-lane { grid-template-columns: 72px 1fr; }
   .ems-timeline-axis, .ems-timeline-legend { margin-left: 84px; }
   .ems-bars-row { grid-template-columns: 90px 1fr; }
   .ems-agenda li { grid-template-columns: 72px 1fr; }
+
+  /* On phones the data grids turn each row into a card of label and value lines. The labels get a column of their
+     own and the values start beside them and wrap, instead of being pushed off the right-hand edge. */
+  .ems-grid.mud-xs-table thead { display: none; } /* Hidden but still as wide as its columns, so it would widen the cards. */
+  .ems-grid.mud-xs-table .ems-col-day { min-width: 0; }
+  .ems-grid.mud-xs-table .mud-table-cell { justify-content: flex-start; align-items: center; gap: 12px; text-align: left; }
+  .ems-grid.mud-xs-table .mud-table-cell::before { flex: 0 0 84px; padding-right: 0; color: var(--mud-palette-text-secondary); }
+  .ems-grid.mud-xs-table .mud-table-cell > * { min-width: 0; }
+  .ems-grid.mud-xs-table .ems-person,
+  .ems-grid.mud-xs-table .ems-windows,
+  .ems-grid.mud-xs-table .ems-col-day > * { flex: 1 1 auto; }
+  .ems-grid.mud-xs-table .ems-person-name,
+  .ems-grid.mud-xs-table .ems-person-meta,
+  .ems-grid.mud-xs-table .ems-person-link { overflow-wrap: anywhere; }
+  .ems-grid.mud-xs-table tbody td:first-child::before { display: none; } /* The first value is the card's title. */
+  .ems-grid.mud-xs-table .ems-col-windows { flex-direction: column; align-items: stretch; gap: 6px; }
+  .ems-grid.mud-xs-table .ems-col-windows::before { flex: none; }
+  .ems-grid.mud-xs-table .ems-window-tag { white-space: normal; }
+  .ems-grid.mud-xs-table .ems-actions-cell { justify-content: flex-end; }
+  .ems-grid.mud-xs-table .ems-actions-cell::before { display: none; }
+  .ems-grid-search, .ems-grid-filter { max-width: none; flex: 1 1 100%; }
+
+  /* The selected hotel's name and contact details get the whole width, with edit and delete on the line below. */
+  .ems-hotel-header { flex-wrap: wrap; }
+  .ems-hotel-identity { flex: 1 1 100%; gap: 12px; }
+  .ems-hotel-identity .ems-avatar.is-large { width: 52px; height: 52px; font-size: 1rem; }
+  .ems-hotel-header .ems-card-actions { margin-left: auto; }
+
+  /* Dialogs use nearly the whole screen, so forms aren't squeezed into the middle third of it. */
+  .mud-dialog.mud-dialog-width-full { width: calc(100% - 16px); max-height: calc(100dvh - 16px); }
+  .mud-dialog .mud-dialog-title { padding: 14px 16px; }
+  .mud-dialog .mud-dialog-content { padding: 8px 16px; }
+  .mud-dialog .mud-dialog-actions { padding: 8px 12px 12px; }
+}
+
+/* The report's table becomes one block per meeting on a phone screen, with each value under its own label. Printing
+   always gets the real table. */
+@media screen and (max-width: 600px) {
+  .ems-report { padding: 18px 16px; }
+  .ems-report-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .ems-report-table, .ems-report-table tbody, .ems-report-table tr { display: block; width: 100%; }
+  .ems-report-table tr { padding: 10px 6px; border-bottom: 1px solid var(--ems-border); }
+  .ems-report-table td { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 10px; padding: 2px 0; border: 0; white-space: normal; }
+  .ems-report-table td::before { content: attr(data-label); color: var(--mud-palette-text-secondary); font-weight: 600; }
+  .ems-report-table td:first-child { display: block; padding-bottom: 6px; font-weight: 650; }
+  .ems-report-table td:first-child::before { content: none; }
 }

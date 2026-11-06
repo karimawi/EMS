@@ -64,7 +64,7 @@ else
                     </CellTemplate>
                 </PropertyColumn>
                 <PropertyColumn Property="participant => participant.Mobile" Title="Mobile" Sortable="false" />
-                <TemplateColumn T="ParticipantSummary" Title="Sectors and hours" Sortable="false">
+                <TemplateColumn T="ParticipantSummary" Title="Sectors and hours" Sortable="false" CellClass="ems-col-windows">
                     <CellTemplate>
                         <div class="ems-windows">
                             @foreach (var window in context.Item.Availability)

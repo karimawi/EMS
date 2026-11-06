@@ -1,6 +1,6 @@
 @using System.Globalization
 
-@* A day at a glance: availability windows as light bars, booked meetings as solid ones, one lane per sector. *@
+@* The day at a glance, one lane per sector. Availability shows as light bars and booked meetings as solid ones. *@
 <div class="@($"ems-timeline{(Compact ? " is-compact" : string.Empty)}")">
     @if (!Compact)
     {
@@ -50,7 +50,7 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<Lane> Lanes { get; set; } = [];
 
-    /// <summary>A slim, label-free variant for table cells.</summary>
+    /// <summary>A slim version without labels, for table cells.</summary>
     [Parameter]
     public bool Compact { get; set; }
 

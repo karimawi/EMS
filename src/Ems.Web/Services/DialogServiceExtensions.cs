@@ -5,8 +5,8 @@ namespace Ems.Web.Services;
 
 public static class DialogServiceExtensions
 {
-    /// <summary>Shows a dialog and waits for it.</summary>
-    /// <returns>The data the dialog closed with (<see langword="true"/> if it had none), or <see langword="null"/> when cancelled.</returns>
+    /// <summary>Shows a dialog and waits for it to close.</summary>
+    /// <returns>Whatever the dialog closed with (<see langword="true"/> if nothing), or <see langword="null"/> if it was cancelled.</returns>
     public static async Task<object?> OpenAsync<TDialog>(
         this IDialogService dialogs, string title, DialogParameters? parameters = null, DialogOptions? options = null)
         where TDialog : IComponent
@@ -18,7 +18,7 @@ public static class DialogServiceExtensions
         return result is { Canceled: false } ? result.Data ?? true : null;
     }
 
-    /// <summary>Asks the user to confirm a destructive action.</summary>
+    /// <summary>Asks the user to confirm before we do something that can't be undone.</summary>
     public static async Task<bool> ConfirmAsync(
         this IDialogService dialogs, string title, string message, string confirmText = "Delete", string cancelText = "Keep")
     {

@@ -1,6 +1,6 @@
 namespace Ems.Domain.Common;
 
-/// <summary>Raised when an operation would break a business invariant of the domain model.</summary>
+/// <summary>Thrown when something would break one of the domain's rules, like two slots overlapping in one room.</summary>
 public sealed class DomainException : Exception
 {
     public DomainException()

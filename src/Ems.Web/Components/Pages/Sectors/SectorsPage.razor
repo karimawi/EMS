@@ -83,7 +83,7 @@ else
         }
     }
 
-    /// <summary>Which side of the market an organizer should recruit for, shown with an icon and a label.</summary>
+    /// <summary>Which side of the market the organizer should recruit more of, with an icon and a label.</summary>
     private static RenderFragment Balance(SectorUsage sector) => (sector.Investors, sector.Presenters) switch
     {
         (0, 0) => @<span class="ems-outcome">Unused</span>,

@@ -1,6 +1,6 @@
 namespace Ems.Domain.Participants;
 
-/// <summary>An investor (a bank, fund or angel) who meets presenting companies.</summary>
+/// <summary>An investor, such as a bank, a fund or an angel, who meets the presenting companies.</summary>
 public sealed class Investor : Participant, IParticipantRole<Investor>
 {
     private Investor()

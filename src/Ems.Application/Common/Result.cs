@@ -4,17 +4,17 @@ namespace Ems.Application.Common;
 
 public enum ErrorKind
 {
-    /// <summary>The input breaks a business rule; the user can fix it and retry.</summary>
+    /// <summary>The input breaks a business rule. The user can fix it and try again.</summary>
     Validation,
 
-    /// <summary>The referenced record does not exist (any more).</summary>
+    /// <summary>The record doesn't exist, or doesn't any more.</summary>
     NotFound,
 
-    /// <summary>The change clashes with the current state, often because someone else changed it first.</summary>
+    /// <summary>The change clashes with the current data, usually because someone else got there first.</summary>
     Conflict,
 }
 
-/// <summary>An expected failure with a message fit to show the user.</summary>
+/// <summary>A failure we expected, with a message that's fine to show the user.</summary>
 [SuppressMessage("Naming", "CA1716:Identifiers should not match keywords", Justification = "C#-only code base; 'Error' is the domain term.")]
 public sealed record Error(ErrorKind Kind, string Message)
 {
@@ -25,8 +25,8 @@ public sealed record Error(ErrorKind Kind, string Message)
     public static Error Conflict(string message) => new(ErrorKind.Conflict, message);
 }
 
-/// <summary>The outcome of a use case: success, or an <see cref="Common.Error"/> describing why not.</summary>
-/// <remarks>Expected failures travel as values; exceptions are reserved for bugs and infrastructure faults.</remarks>
+/// <summary>How a use case went: either it worked, or there's an <see cref="Common.Error"/> saying why it didn't.</summary>
+/// <remarks>Failures we expect come back as values. Exceptions are for bugs and infrastructure trouble.</remarks>
 public class Result
 {
     protected Result(Error? error) => Error = error;

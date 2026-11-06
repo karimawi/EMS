@@ -15,7 +15,7 @@ public sealed record HotelDetails(
 
 public sealed record RoomDetails(int Id, string Name, int Capacity, IReadOnlyList<SlotDetails> Slots);
 
-/// <summary>A slot and, when it is occupied, the confirmed meeting that occupies it.</summary>
+/// <summary>A slot, plus the confirmed meeting in it if it's taken.</summary>
 public sealed record SlotDetails(int Id, TimeRange Time, SlotBooking? Booking)
 {
     public bool IsOccupied => Booking is not null;
@@ -23,7 +23,7 @@ public sealed record SlotDetails(int Id, TimeRange Time, SlotBooking? Booking)
 
 public sealed record SlotBooking(int ReservationId, string InvestorName, string PresenterName, string SectorName);
 
-/// <summary>How many requested slots were created, and which were skipped because they overlap existing ones.</summary>
+/// <summary>How many of the requested slots were added, and which ones we skipped because they overlap existing slots.</summary>
 public sealed record SlotBatchResult(int Added, IReadOnlyList<TimeRange> Skipped);
 
 public sealed class HotelInput

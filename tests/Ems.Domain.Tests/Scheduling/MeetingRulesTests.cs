@@ -4,7 +4,7 @@ using static Ems.Domain.Tests.Clock;
 
 namespace Ems.Domain.Tests.Scheduling;
 
-/// <summary>The example from the brief: Oltob (Restaurants, 8 AM–4 PM) meets CIB (…Restaurants…, 1 PM–4 PM).</summary>
+/// <summary>The example from the brief, where Oltob (Restaurants, 8 AM to 4 PM) meets CIB (Restaurants among others, 1 to 4 PM).</summary>
 public sealed class MeetingRulesTests
 {
     [Theory]

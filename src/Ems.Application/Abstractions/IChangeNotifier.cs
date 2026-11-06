@@ -1,6 +1,6 @@
 namespace Ems.Application.Abstractions;
 
-/// <summary>The part of the model a change touched, so open screens refresh only what they show.</summary>
+/// <summary>Which part of the data a change touched, so open screens only refresh what they're showing.</summary>
 [Flags]
 public enum DataArea
 {
@@ -18,8 +18,8 @@ public sealed class DataChangedEventArgs(DataArea area) : EventArgs
 }
 
 /// <summary>
-/// Broadcasts committed changes to every connected session, so a meeting booked in one browser immediately
-/// disappears from the options shown in another.
+/// Tells every connected session about changes once they're saved. Book a meeting in one browser and it drops out
+/// of the options in every other browser straight away.
 /// </summary>
 public interface IChangeNotifier
 {

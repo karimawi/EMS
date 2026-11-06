@@ -13,7 +13,7 @@ public sealed record ParticipantSummary(
     public IEnumerable<string> SectorNames => Availability.Select(window => window.SectorName).Distinct();
 }
 
-/// <summary>The investor or presenter form.</summary>
+/// <summary>What the investor and presenter forms edit.</summary>
 public sealed class ParticipantInput
 {
     public string Name { get; set; } = string.Empty;
@@ -24,11 +24,11 @@ public sealed class ParticipantInput
 
     public List<AvailabilityInput> Availability { get; } = [];
 
-    /// <summary>The version the form was loaded from; saving fails if someone changed the participant since.</summary>
+    /// <summary>The version the form was loaded from. Saving fails if someone else changed the participant in the meantime.</summary>
     public Guid? ConcurrencyStamp { get; set; }
 }
 
-/// <summary>One "interested in this sector between these times" row of the form.</summary>
+/// <summary>One "interested in this sector between these times" row on the form.</summary>
 public sealed class AvailabilityInput
 {
     public int? SectorId { get; set; }

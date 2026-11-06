@@ -6,8 +6,8 @@ namespace Ems.Web.Services;
 public static class FormValidation
 {
     /// <summary>
-    /// Lets a MudForm run a FluentValidation validator field by field, so the form and the use case enforce the
-    /// very same rules.
+    /// Lets a MudForm run a FluentValidation validator one field at a time, so the form and the use case check
+    /// exactly the same rules.
     /// </summary>
     public static Func<object, string, Task<IEnumerable<string>>> ForMudForm<T>(this IValidator<T> validator)
     {
@@ -20,7 +20,7 @@ public static class FormValidation
         };
     }
 
-    /// <summary>Messages keyed by property path, such as <c>Availability[2].End</c>, for forms with repeating rows.</summary>
+    /// <summary>Messages keyed by property path, like <c>Availability[2].End</c>, for forms with repeating rows.</summary>
     public static ILookup<string, string> ByProperty(this ValidationResult result)
     {
         ArgumentNullException.ThrowIfNull(result);

@@ -5,8 +5,8 @@ using Ems.Domain.Scheduling;
 namespace Ems.Domain.Hotels;
 
 /// <summary>
-/// One hour during which a conference room can host a meeting. A slot is occupied while it has a confirmed
-/// reservation; that state is derived from the reservations, never stored twice.
+/// One hour in a conference room that a meeting can use. We never store whether a slot is taken. It's taken while
+/// it has a confirmed reservation, so there's nothing to keep in sync.
 /// </summary>
 public sealed class RoomSlot : Entity
 {
@@ -32,6 +32,6 @@ public sealed class RoomSlot : Entity
 
     public TimeRange Time => new(StartTime, EndTime);
 
-    /// <summary>Every reservation ever made for this slot, cancelled ones included.</summary>
+    /// <summary>Every reservation ever made for this slot, including the cancelled ones.</summary>
     public IReadOnlyCollection<Reservation> Reservations => _reservations.AsReadOnly();
 }

@@ -1,21 +1,21 @@
 namespace Ems.Web.Services;
 
-/// <summary>Where the SSRS report is deployed; bound from the "Reporting" configuration section.</summary>
+/// <summary>Where the SSRS report lives, from the "Reporting" section of the configuration.</summary>
 public sealed class ReportingOptions
 {
     public const string SectionName = "Reporting";
 
-    /// <summary>The Report Server web service URL, for example <c>http://localhost/ReportServer</c>.</summary>
+    /// <summary>The Report Server web service URL, like <c>http://localhost/ReportServer</c>.</summary>
     public string? ReportServerUrl { get; init; }
 
     public string MeetingSchedulePath { get; init; } = "/EMS/MeetingSchedule";
 
     public bool IsConfigured => Uri.TryCreate(ReportServerUrl, UriKind.Absolute, out _);
 
-    /// <summary>The SSRS URL-access address of the meeting schedule, filtered like the in-app report.</summary>
-    /// <param name="hotelId">Only this hotel's meetings; all hotels when <see langword="null"/>.</param>
-    /// <param name="sectorId">Only this sector's meetings; all sectors when <see langword="null"/>.</param>
-    /// <param name="format">An SSRS rendering extension such as <c>PDF</c> or <c>EXCELOPENXML</c>; HTML when omitted.</param>
+    /// <summary>The SSRS URL-access link to the meeting schedule, with the same filters as the in-app report.</summary>
+    /// <param name="hotelId">Just this hotel's meetings, or every hotel if it's <see langword="null"/>.</param>
+    /// <param name="sectorId">Just this sector's meetings, or every sector if it's <see langword="null"/>.</param>
+    /// <param name="format">An SSRS rendering format like <c>PDF</c> or <c>EXCELOPENXML</c>. Leave it out for HTML.</param>
     public Uri? MeetingScheduleUrl(int? hotelId, int? sectorId, string? format = null)
     {
         if (!IsConfigured)

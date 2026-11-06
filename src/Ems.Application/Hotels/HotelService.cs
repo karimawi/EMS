@@ -16,14 +16,14 @@ public interface IHotelService
 
     Task<HotelDetails?> GetAsync(int hotelId, CancellationToken cancellationToken = default);
 
-    /// <summary>Every hotel with its rooms and slots: the data behind the room board.</summary>
+    /// <summary>Every hotel with its rooms and slots. This is what the room board draws.</summary>
     Task<IReadOnlyList<HotelDetails>> GetBoardAsync(CancellationToken cancellationToken = default);
 
     Task<Result<int>> CreateAsync(HotelInput input, CancellationToken cancellationToken = default);
 
     Task<Result> UpdateAsync(int hotelId, HotelInput input, CancellationToken cancellationToken = default);
 
-    /// <summary>Deletes a hotel with its rooms and slots. Refused while any of its slots holds a confirmed meeting.</summary>
+    /// <summary>Deletes a hotel along with its rooms and slots, unless one of its slots still has a confirmed meeting.</summary>
     Task<Result> DeleteAsync(int hotelId, CancellationToken cancellationToken = default);
 
     Task<Result<int>> AddRoomAsync(int hotelId, RoomInput input, CancellationToken cancellationToken = default);
@@ -32,7 +32,7 @@ public interface IHotelService
 
     Task<Result> DeleteRoomAsync(int roomId, CancellationToken cancellationToken = default);
 
-    /// <summary>Adds a one-hour slot per start time, skipping any that would overlap an existing slot.</summary>
+    /// <summary>Adds a one-hour slot for each start time, skipping any that would overlap a slot the room already has.</summary>
     Task<Result<SlotBatchResult>> AddSlotsAsync(int roomId, IReadOnlyCollection<TimeOnly> startTimes, CancellationToken cancellationToken = default);
 
     Task<Result> DeleteSlotAsync(int slotId, CancellationToken cancellationToken = default);
@@ -325,7 +325,7 @@ internal sealed class HotelService(
     }
 
     /// <summary>
-    /// Refuses while confirmed meetings exist, otherwise removes the cancelled history that would block the delete.
+    /// Says no while there are confirmed meetings. Otherwise it clears out the cancelled ones, which would block the delete.
     /// </summary>
     private static async Task<Result> ClearHistoryAsync(
         IEmsDbContext db,

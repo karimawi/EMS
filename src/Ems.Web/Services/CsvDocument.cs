@@ -2,10 +2,10 @@ using System.Text;
 
 namespace Ems.Web.Services;
 
-/// <summary>Builds RFC 4180 CSV files that open cleanly in Excel and cannot smuggle in spreadsheet formulas.</summary>
+/// <summary>Builds RFC 4180 CSV files that open cleanly in Excel and can't sneak spreadsheet formulas in.</summary>
 public static class CsvDocument
 {
-    // OWASP "CSV injection": a cell starting with one of these is evaluated as a formula by spreadsheet apps.
+    // OWASP's "CSV injection". Spreadsheet apps treat a cell that starts with any of these as a formula.
     private static readonly char[] FormulaTriggers = ['=', '+', '-', '@', '\t', '\r'];
 
     private static readonly char[] NeedsQuoting = ['"', ',', '\r', '\n'];
@@ -22,7 +22,7 @@ public static class CsvDocument
             AppendRow(csv, row);
         }
 
-        // A byte-order mark makes Excel read the file as UTF-8 instead of the local code page.
+        // The byte-order mark is what makes Excel read the file as UTF-8 instead of the local code page.
         return [.. Encoding.UTF8.GetPreamble(), .. Encoding.UTF8.GetBytes(csv.ToString())];
     }
 

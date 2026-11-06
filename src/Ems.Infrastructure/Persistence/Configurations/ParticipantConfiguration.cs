@@ -5,8 +5,8 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 namespace Ems.Infrastructure.Persistence.Configurations;
 
 /// <summary>
-/// Investors and presenters share one mapping. Each gets its own tables (Investors + InvestorAvailability,
-/// Presenters + PresenterAvailability), so a reservation's foreign keys can only ever point at the right kind.
+/// Investors and presenters share this mapping, but each gets its own tables (Investors + InvestorAvailability,
+/// Presenters + PresenterAvailability). That way a reservation's foreign keys can only point at the right kind.
 /// </summary>
 internal abstract class ParticipantConfiguration<TParticipant>(string entityName) : IEntityTypeConfiguration<TParticipant>
     where TParticipant : Participant

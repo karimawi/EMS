@@ -6,10 +6,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Ems.Application.Common;
 
-/// <summary>Turns the ways a write can fail into <see cref="Result"/> values at the application boundary.</summary>
+/// <summary>Turns the ways a write can fail into <see cref="Result"/> values before they leave the application layer.</summary>
 internal static partial class UnitOfWork
 {
-    /// <summary>Saves, mapping races (concurrency tokens, unique indexes) to a conflict the user can act on.</summary>
+    /// <summary>Saves the changes. If we lost a race (a concurrency token or a unique index), the user gets a conflict they can act on.</summary>
     public static async Task<Result> TrySaveAsync(this IEmsDbContext db, ILogger logger, CancellationToken cancellationToken)
     {
         try
@@ -29,7 +29,7 @@ internal static partial class UnitOfWork
         }
     }
 
-    /// <summary>Runs a domain operation, turning a broken invariant into a validation error.</summary>
+    /// <summary>Runs a domain operation and turns a broken rule into a validation error.</summary>
     public static Result Apply(Action operation)
     {
         ArgumentNullException.ThrowIfNull(operation);

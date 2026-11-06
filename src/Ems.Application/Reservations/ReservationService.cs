@@ -10,7 +10,7 @@ public interface IReservationService
 {
     Task<IReadOnlyList<MeetingSummary>> ListAsync(MeetingQuery query, CancellationToken cancellationToken = default);
 
-    /// <summary>Cancels a confirmed meeting, freeing its room slot, investor and presenter for that hour.</summary>
+    /// <summary>Cancels a confirmed meeting, which frees up its room slot, investor and presenter for that hour.</summary>
     Task<Result> CancelAsync(int reservationId, string? reason, CancellationToken cancellationToken = default);
 }
 

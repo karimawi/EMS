@@ -3,12 +3,12 @@ using Ems.Domain.Scheduling;
 
 namespace Ems.Domain.Hotels;
 
-/// <summary>A bookable room inside a hotel, offering one-hour meeting slots.</summary>
+/// <summary>A room in a hotel that can be booked in one-hour slots.</summary>
 public sealed class ConferenceRoom : Entity
 {
     public const int NameMaxLength = 100;
 
-    /// <summary>A meeting seats at least an investor and a presenter.</summary>
+    /// <summary>Every meeting needs at least two seats: one for the investor, one for the presenter.</summary>
     public const int MinCapacity = 2;
 
     public const int MaxCapacity = 2000;
@@ -31,10 +31,10 @@ public sealed class ConferenceRoom : Entity
 
     public IReadOnlyCollection<RoomSlot> Slots => _slots.AsReadOnly();
 
-    /// <summary>Whether a slot at <paramref name="time"/> fits without overlapping an existing slot.</summary>
+    /// <summary>True if a slot at <paramref name="time"/> wouldn't overlap any slot the room already has.</summary>
     public bool CanHost(TimeRange time) => !_slots.Exists(slot => slot.Time.Overlaps(time));
 
-    /// <summary>Adds the one-hour slot that starts at <paramref name="start"/>.</summary>
+    /// <summary>Adds a one-hour slot starting at <paramref name="start"/>.</summary>
     public RoomSlot AddSlot(TimeOnly start)
     {
         var time = TimeRange.StartingAt(start, MeetingPolicy.Duration);

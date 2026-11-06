@@ -54,7 +54,7 @@
     [Parameter, EditorRequired]
     public ParticipantRole Role { get; set; } = null!;
 
-    /// <summary>One lane per sector: when they are open to it, and the meetings already booked in it.</summary>
+    /// <summary>One lane per sector, showing when they're open to it and the meetings already booked in it.</summary>
     private IReadOnlyList<DayTimeline.Lane> Lanes =>
     [
         .. Participant.Availability

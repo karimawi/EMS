@@ -30,7 +30,7 @@ public sealed class DashboardServiceTests : IAsyncLifetime
         Assert.Equal(0.2, snapshot.Occupancy);
         Assert.Equal(["Bayt Realty"], snapshot.PresentersWithoutMeetings.Select(presenter => presenter.Name));
         Assert.Empty(snapshot.InvestorsWithoutMeetings);
-        Assert.Equal(1, snapshot.SchedulableMeetings); // CIB can still meet Bayt Realty about real estate
+        Assert.Equal(1, snapshot.SchedulableMeetings); // CIB could still meet Bayt Realty about real estate
         Assert.Equal(["Finance", "IT", "Real Estate", "Restaurants"], snapshot.Sectors.Select(sector => sector.Name));
     }
 }

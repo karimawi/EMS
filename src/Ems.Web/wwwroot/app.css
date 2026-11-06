@@ -1,5 +1,5 @@
 /* =========================================================================
-   EMS design layer on top of MudBlazor.
+   Our styles, layered on top of MudBlazor. The sections are:
    1. Fonts & tokens   2. Shell   3. Page furniture   4. Cards & states
    5. Data marks       6. Hotels  7. People          8. Booking
    9. Schedule & board 10. Report 11. Import         12. Print & small screens
@@ -15,9 +15,10 @@
   src: url("fonts/inter-latin-wght-normal.woff2") format("woff2");
 }
 
-/* Data colors follow one validated palette (CVD-safe, >= 3:1 on both surfaces):
-   series 1 = blue (investors), series 2 = orange (presenters); meters and
-   timelines use the blue ramp, light steps receding toward the surface. */
+/* Every data colour comes from one palette, checked for colour blindness and for
+   at least 3:1 contrast in both themes. Investors are blue and presenters are
+   orange. Meters and timelines use shades of the blue, and the lighter shades
+   fade toward the surface. */
 .ems-light {
   --ems-viz-investors: #2a78d6;
   --ems-viz-presenters: #eb6834;
@@ -62,7 +63,7 @@ code {
   background: var(--mud-palette-action-default-hover);
 }
 
-/* The splash covers circuit start-up and disappears as soon as the layout renders. */
+/* The splash covers the moment the circuit takes to start, and goes as soon as the layout renders. */
 .app-splash {
   position: fixed;
   inset: 0;
@@ -235,7 +236,7 @@ body:has(.mud-layout) .app-splash { display: none; }
 .ems-stack { display: flex; flex-direction: column; gap: 12px; }
 .ems-callout-icon { color: var(--mud-palette-primary); font-size: 2rem !important; }
 
-/* Status text always carries an icon next to the label, never color alone. */
+/* Status text always has an icon next to the label, so colour is never the only clue. */
 .ems-outcome {
   display: inline-flex;
   align-items: center;
@@ -315,7 +316,7 @@ body:has(.mud-layout) .app-splash { display: none; }
 
 .ems-bars-label { font-size: 0.85rem; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-/* Two bars per sector, separated by a 2px surface gap. */
+/* Two bars per sector, with a 2px gap between them. */
 .ems-bars-pair { display: flex; flex-direction: column; gap: 2px; }
 .ems-bar-line { display: flex; align-items: center; gap: 8px; height: 12px; }
 .ems-bar { display: block; height: 10px; border-radius: 0 4px 4px 0; transition: width 0.4s ease; }
@@ -616,7 +617,7 @@ body:has(.mud-layout) .app-splash { display: none; }
 .ems-report-group h3 span { color: var(--mud-palette-text-secondary); font-size: 0.8rem; font-weight: 500; }
 .ems-report-group h4 { margin: 12px 0 6px; color: var(--mud-palette-text-secondary); font-size: 0.85rem; font-weight: 650; }
 
-/* Fixed column widths keep every room's table aligned with the others. */
+/* Fixed column widths keep every room's table lined up with the others. */
 .ems-report-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.85rem; }
 .ems-report-table th:nth-child(1) { width: 18%; }
 .ems-report-table th:nth-child(2), .ems-report-table th:nth-child(4) { width: 21%; }

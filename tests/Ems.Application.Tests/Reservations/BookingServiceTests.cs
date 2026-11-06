@@ -50,7 +50,7 @@ public sealed class BookingServiceTests : IAsyncLifetime
 
         Assert.True(booked.IsSuccess);
         var options = (await Booking.FindOptionsAsync(_brief.CibId, _brief.Restaurants)).Value;
-        Assert.Empty(options); // CIB and Oltob have met; a company pitches to an investor once
+        Assert.Empty(options); // CIB and Oltob already met, and a company only pitches to an investor once
 
         await using var context = _db.CreateContext();
         var reservation = await context.Reservations.SingleAsync();
@@ -115,7 +115,7 @@ public sealed class BookingServiceTests : IAsyncLifetime
         var slot = await _db.SlotIdAsync(_brief.Room1Id, 13);
         await Booking.BookAsync(new BookingRequest(_brief.CibId, _brief.OltobId, _brief.Restaurants, slot));
 
-        // Bypass the application rules entirely: the filtered unique index must still refuse.
+        // Skip the application rules completely. The filtered unique index still has to refuse.
         await using var context = _db.CreateContext();
         var investor = await context.Investors.SingleAsync(investor => investor.Id == _brief.CibId);
         var presenter = await context.Presenters.SingleAsync(presenter => presenter.Id == _brief.OltobId);
@@ -132,13 +132,13 @@ public sealed class BookingServiceTests : IAsyncLifetime
         var slot13 = await _db.SlotIdAsync(_brief.Room1Id, 13);
         var slot13Room2 = await _db.SlotIdAsync(_brief.Room2Id, 13);
 
-        // Session A reads CIB and decides to book them…
+        // Session A loads CIB and decides to book them...
         await using var sessionA = _db.CreateContext();
         var investorA = await sessionA.Investors.SingleAsync(investor => investor.Id == _brief.CibId);
         var presenterA = await sessionA.Presenters.SingleAsync(presenter => presenter.Id == koshk);
         var slotA = await sessionA.RoomSlots.SingleAsync(slot => slot.Id == slot13Room2);
 
-        // …while session B books CIB for the same hour and commits first.
+        // ...but session B books CIB for the same hour and saves first.
         Assert.True((await Booking.BookAsync(new BookingRequest(_brief.CibId, _brief.OltobId, _brief.Restaurants, slot13))).IsSuccess);
 
         sessionA.Reservations.Add(Reservation.Confirm(investorA, presenterA, slotA, _brief.Restaurants, null, DateTime.UtcNow));
@@ -154,7 +154,7 @@ public sealed class BookingServiceTests : IAsyncLifetime
         var proposal = await Booking.ProposeScheduleAsync();
         var outcome = await Booking.BookManyAsync([.. proposal.Select(meeting => meeting.Request)]);
 
-        Assert.Equal(4, proposal.Count); // two investors × two presenters, each pair once, within five slots
+        Assert.Equal(4, proposal.Count); // two investors times two presenters, each pair once, and there are five slots
         Assert.Empty(outcome.Failures);
         Assert.Empty(await Booking.ProposeScheduleAsync());
     }

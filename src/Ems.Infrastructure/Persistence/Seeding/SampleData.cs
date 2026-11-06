@@ -7,8 +7,8 @@ using Microsoft.EntityFrameworkCore;
 namespace Ems.Infrastructure.Persistence.Seeding;
 
 /// <summary>
-/// A small but realistic investment-forum day built around the brief's own examples (Hilton's rooms, CIB, Oltob),
-/// with a few unbooked participants left over so the matching and auto-scheduling features have work to do.
+/// A small but realistic investor forum, built around the examples in the brief (Hilton's rooms, CIB and Oltob).
+/// A few participants are left without meetings, so matching and auto-scheduling have something to do.
 /// </summary>
 internal static class SampleData
 {
@@ -66,8 +66,8 @@ internal static class SampleData
         new("Cairo Tech Ventures", "CodeCraft Labs", "IT", "Grand Nile Tower", "Nile Ballroom", 11, "Investor asked for an afternoon slot."),
     ];
 
-    /// <summary>Seeds the sample event unless the database already holds hotels or participants.</summary>
-    /// <returns><see langword="true"/> when data was added.</returns>
+    /// <summary>Seeds the sample event, unless the database already has hotels or participants in it.</summary>
+    /// <returns><see langword="true"/> if it added anything.</returns>
     public static async Task<bool> SeedAsync(EmsDbContext db, DateTime nowUtc, CancellationToken cancellationToken)
     {
         if (await db.Hotels.AnyAsync(cancellationToken)

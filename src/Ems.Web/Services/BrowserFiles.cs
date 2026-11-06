@@ -2,7 +2,7 @@ using Microsoft.JSInterop;
 
 namespace Ems.Web.Services;
 
-/// <summary>Downloads and printing, the two things the server cannot do without the browser's help.</summary>
+/// <summary>Downloads and printing, the two things the server can't do without the browser's help.</summary>
 public sealed class BrowserFiles(IJSRuntime js) : IAsyncDisposable
 {
     private IJSObjectReference? _module;
@@ -30,7 +30,7 @@ public sealed class BrowserFiles(IJSRuntime js) : IAsyncDisposable
         }
         catch (JSDisconnectedException)
         {
-            // The circuit is gone and the browser has already released the module.
+            // The circuit's already gone, and the browser has let go of the module by now.
         }
     }
 

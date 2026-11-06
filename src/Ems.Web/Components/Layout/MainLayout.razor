@@ -8,7 +8,7 @@
 
 @if (_ready)
 {
-    @* The providers live inside the theme scope so dialogs, popovers and snackbars get the EMS design tokens too. *@
+    @* The providers sit inside the themed wrapper so dialogs, popovers and snackbars pick up our design tokens too. *@
     <div class="@(_isDarkMode ? "ems ems-dark" : "ems ems-light")">
         <MudPopoverProvider />
         <MudDialogProvider FullWidth="true" MaxWidth="MaxWidth.Small" CloseButton="true" BackdropClick="false" />
@@ -58,7 +58,7 @@
     private bool _isDarkMode;
     private bool _ready;
 
-    // A new page clears an error shown by the previous one.
+    // Moving to another page clears any error the last one was showing.
     protected override void OnParametersSet() => _errorBoundary?.Recover();
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -68,7 +68,7 @@
             return;
         }
 
-        // Resolve the theme before the layout first paints, so dark-mode users never see a light flash.
+        // Work out the theme before the layout paints for the first time, so dark-mode users don't get a white flash.
         _isDarkMode = await StoredPreferenceAsync() ?? await _themeProvider.GetSystemDarkModeAsync();
         _ready = true;
         StateHasChanged();
@@ -89,7 +89,7 @@
         }
         catch (CryptographicException)
         {
-            // Written by another server key (for example after a redeploy); fall back to the OS preference.
+            // It was saved under a different server key (after a redeploy, say), so go with the OS setting instead.
             return null;
         }
     }

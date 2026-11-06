@@ -1,6 +1,6 @@
 namespace Ems.Application.Abstractions;
 
-/// <summary>One data line of a hotel CSV file, exactly as written; validation happens in the import use case.</summary>
+/// <summary>One line of a hotel CSV file, exactly as it was written. The import use case does the validating.</summary>
 public sealed record HotelCsvRow(
     string FileName,
     int LineNumber,
@@ -11,9 +11,9 @@ public sealed record HotelCsvRow(
     string? Email,
     string? StarRating);
 
-/// <summary>Parses the hotel CSV format shared with the SSIS package: Name,City,Address,Phone,Email,StarRating.</summary>
+/// <summary>Reads the hotel CSV format we share with the SSIS package (Name,City,Address,Phone,Email,StarRating).</summary>
 public interface IHotelCsvReader
 {
-    /// <exception cref="FormatException">The file is not a readable hotel CSV (for example, the header is missing).</exception>
+    /// <exception cref="FormatException">The file isn't a hotel CSV we can read, for example because the header is missing.</exception>
     Task<IReadOnlyList<HotelCsvRow>> ReadAsync(Stream content, string fileName, CancellationToken cancellationToken = default);
 }

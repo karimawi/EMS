@@ -10,8 +10,8 @@ namespace Ems.Infrastructure.Persistence;
 public sealed class EmsDbContext(DbContextOptions<EmsDbContext> options) : DbContext(options), IEmsDbContext
 {
     /// <summary>
-    /// The collation of every text column: case-insensitive, accent-sensitive. It is pinned rather than inherited from
-    /// the server, so the unique name indexes treat "Hilton" and "hilton" as one hotel on any SQL Server.
+    /// The collation every text column uses: case-insensitive, accent-sensitive. We set it ourselves rather than take
+    /// the server's default, so the unique name indexes treat "Hilton" and "hilton" as one hotel on any SQL Server.
     /// </summary>
     public const string TextCollation = "Latin1_General_100_CI_AS";
 
@@ -31,16 +31,16 @@ public sealed class EmsDbContext(DbContextOptions<EmsDbContext> options) : DbCon
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
-        // Clock times map to time(0): the domain works in whole minutes, so nothing is lost.
+        // We only ever deal in whole minutes, so time(0) loses nothing.
         configurationBuilder.Properties<TimeOnly>().HavePrecision(0);
 
-        // Audit timestamps are UTC with millisecond precision and come back flagged as UTC.
+        // Audit timestamps are stored in UTC to the millisecond, and the converter marks them as UTC on the way back.
         configurationBuilder.Properties<DateTime>().HavePrecision(3).HaveConversion<UtcDateTimeConverter>();
 
-        // Enums are stored by name: readable in SQL, SSRS and SSIS, and immune to reordering.
+        // Store enums by name. It reads better in SQL, SSRS and SSIS, and reordering the enum later can't change old rows.
         configurationBuilder.Properties<ReservationStatus>().HaveConversion<string>().HaveMaxLength(16);
 
-        // Text compares the way the domain compares names: ignoring case.
+        // Compare text the way the domain compares names, which is ignoring case.
         configurationBuilder.Properties<string>().UseCollation(TextCollation);
     }
 

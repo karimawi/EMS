@@ -1,7 +1,7 @@
 @using Ems.Application.Participants
 @using Ems.Application.Sectors
 
-@* The repeating "sector + from + to" rows of the investor and presenter forms. *@
+@* The repeating "sector, from, to" rows on the investor and presenter forms. *@
 <section class="ems-availability" aria-label="Sectors and hours">
     <div class="ems-section-head">
         <div>
@@ -47,7 +47,7 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<SectorSummary> Sectors { get; set; } = [];
 
-    /// <summary>Validation messages keyed by property path, such as <c>Availability[1].End</c>.</summary>
+    /// <summary>Validation messages keyed by property path, like <c>Availability[1].End</c>.</summary>
     [Parameter]
     public ILookup<string, string>? Errors { get; set; }
 
@@ -56,7 +56,7 @@
 
     private string? Error(int index, string field) => Errors?[$"Availability[{index}].{field}"].FirstOrDefault();
 
-    // A new row starts with the previous row's hours: most participants keep the same hours across sectors.
+    // A new row copies the hours from the row above, since most people keep the same hours across sectors.
     private Task AddRowAsync() =>
         ChangeAsync(() => Rows.Add(new AvailabilityInput { Start = Rows.LastOrDefault()?.Start, End = Rows.LastOrDefault()?.End }));
 

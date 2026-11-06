@@ -1,8 +1,8 @@
 namespace Ems.Application.Tests.Support;
 
 /// <summary>
-/// The worked example from the brief: Hilton's two conference rooms, CIB (Finance, IT, Restaurants and Real Estate,
-/// 1–4 PM) and Oltob (Restaurants, 8 AM–4 PM).
+/// The example from the brief: Hilton's two conference rooms, CIB (Finance, IT, Restaurants and Real Estate, from
+/// 1 to 4 PM) and Oltob (Restaurants, from 8 AM to 4 PM).
 /// </summary>
 internal sealed record BriefScenario(
     IReadOnlyDictionary<string, int> Sectors, int HiltonId, int Room1Id, int Room2Id, int CibId, int OltobId)

@@ -3,11 +3,11 @@ using MudBlazor;
 
 namespace Ems.Web.Services;
 
-/// <summary>Turns use-case results into snackbars, so every screen reports outcomes the same way.</summary>
+/// <summary>Turns use case results into snackbars, so every screen reports back the same way.</summary>
 public sealed class Feedback(ISnackbar snackbar)
 {
-    /// <summary>Shows the error of a failed result, or <paramref name="successMessage"/> for a successful one.</summary>
-    /// <returns>Whether the result was a success.</returns>
+    /// <summary>Shows the error from a failed result, or <paramref name="successMessage"/> if it worked.</summary>
+    /// <returns>Whether it worked.</returns>
     public bool Report(Result result, string? successMessage = null)
     {
         ArgumentNullException.ThrowIfNull(result);

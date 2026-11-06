@@ -10,8 +10,9 @@ public sealed class AutoSchedulerTests
     [Fact]
     public void Re_routes_earlier_matches_to_reach_a_maximum_matching()
     {
-        // Investor 1 could take either presenter, investor 2 only presenter 10. A naive greedy pass gives 1→10 and
-        // leaves 2 unmatched; the augmenting path moves 1 to presenter 11 so both meet.
+        // Investor 1 could take either presenter, but investor 2 can only take presenter 10. A naive greedy pass
+        // gives presenter 10 to investor 1 and leaves investor 2 with nobody. The augmenting path moves investor 1
+        // over to presenter 11, so both get a meeting.
         var flexible = Open(1, Window(Finance, 9, 12), Window(IT, 9, 12));
         var financeOnly = Open(2, Window(Finance, 9, 12));
         var financePresenter = Open(10, Window(Finance, 9, 12));

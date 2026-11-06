@@ -4,8 +4,8 @@ using Microsoft.EntityFrameworkCore.Design;
 namespace Ems.Infrastructure.Persistence;
 
 /// <summary>
-/// Used only by the EF Core tools (<c>dotnet ef migrations add</c>), so migrations can be generated without starting
-/// the web host. Set EMS_DESIGN_CONNECTION to target another server; LocalDB is the default.
+/// Only the EF Core tools use this (<c>dotnet ef migrations add</c>), so we can create migrations without starting
+/// the web host. It points at LocalDB unless you set EMS_DESIGN_CONNECTION.
 /// </summary>
 internal sealed class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<EmsDbContext>
 {

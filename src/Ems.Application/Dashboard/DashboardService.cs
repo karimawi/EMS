@@ -9,7 +9,7 @@ namespace Ems.Application.Dashboard;
 
 public sealed record ParticipantReference(int Id, string Name);
 
-/// <summary>The organizer's view of the event: capacity, demand, gaps and what to do next.</summary>
+/// <summary>The event as an organizer sees it: capacity, demand, the gaps, and what to do next.</summary>
 public sealed record DashboardSnapshot(
     IReadOnlyList<HotelSummary> Hotels,
     IReadOnlyList<SectorUsage> Sectors,
@@ -47,7 +47,7 @@ internal sealed class DashboardService(
 {
     public async Task<DashboardSnapshot> GetAsync(CancellationToken cancellationToken = default)
     {
-        // Each service opens its own unit of work, so the independent reads run concurrently.
+        // Each service opens its own unit of work, so these reads don't depend on each other and can run in parallel.
         var hotelsTask = hotels.ListAsync(cancellationToken);
         var sectorsTask = sectors.ListUsageAsync(cancellationToken);
         var meetingsTask = reservations.ListAsync(new MeetingQuery { Status = null }, cancellationToken);
@@ -69,7 +69,7 @@ internal sealed class DashboardService(
             (await proposalTask).Count);
     }
 
-    /// <summary>How many participants of one role there are, and which of them have no confirmed meeting yet.</summary>
+    /// <summary>How many participants there are in one role, and which of them still have no confirmed meeting.</summary>
     private async Task<(int Count, IReadOnlyList<ParticipantReference> WithoutMeetings)> LoadParticipationAsync<TParticipant>(
         Func<IEmsDbContext, IQueryable<TParticipant>> participants, CancellationToken cancellationToken)
         where TParticipant : Domain.Participants.Participant

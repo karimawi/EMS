@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ems.Application.Scheduling;
 
-/// <summary>A free room slot with the room and hotel it belongs to.</summary>
+/// <summary>A free room slot, along with its room and hotel.</summary>
 internal sealed record OpenSlotRow(
     int SlotId, TimeOnly StartTime, TimeOnly EndTime, int RoomId, string RoomName, int Capacity, int HotelId, string HotelName, string City)
 {
@@ -17,7 +17,7 @@ internal sealed record OpenSlotRow(
 
 internal static class SlotQueries
 {
-    /// <summary>Slots without a confirmed reservation, optionally only those inside <c>[from, to]</c>.</summary>
+    /// <summary>Slots with no confirmed reservation, optionally only the ones inside <c>[from, to]</c>.</summary>
     public static Task<List<OpenSlotRow>> OpenSlotsAsync(
         IEmsDbContext db, CancellationToken cancellationToken, TimeOnly? from = null, TimeOnly? to = null) =>
         db.RoomSlots

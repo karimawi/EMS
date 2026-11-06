@@ -5,8 +5,8 @@
 namespace Ems.Infrastructure.Persistence.Migrations
 {
     /// <summary>
-    /// The <c>rpt</c> schema: the read model behind the SSRS meeting-schedule report. Reporting reads a view and
-    /// stored procedures instead of the tables, so the schema can evolve without breaking deployed reports.
+    /// The <c>rpt</c> schema, which the SSRS meeting schedule report reads from. Reports go through a view and stored
+    /// procedures instead of the tables, so we can change the tables without breaking reports already deployed.
     /// </summary>
     public partial class ReportingObjects : Migration
     {
@@ -63,7 +63,7 @@ namespace Ems.Infrastructure.Persistence.Migrations
                     WHERE (@HotelId IS NULL OR HotelId = @HotelId)
                       AND (@SectorId IS NULL OR SectorId = @SectorId)
                     ORDER BY HotelName, ConferenceRoomName, StartTime
-                    OPTION (RECOMPILE); -- optional filters: plan for the values actually passed
+                    OPTION (RECOMPILE); -- both filters are optional, so plan for the values we actually got
                 END;
                 """));
 
@@ -111,8 +111,8 @@ namespace Ems.Infrastructure.Persistence.Migrations
         }
 
         /// <summary>
-        /// Views and procedures must start their own batch. Wrapping them in EXEC keeps that true even when EF nests
-        /// the statement inside an IF block, as it does in idempotent deployment scripts.
+        /// SQL Server wants each view and procedure in a batch of its own. Wrapping them in EXEC keeps that true even
+        /// when EF puts the statement inside an IF block, which it does in idempotent deployment scripts.
         /// </summary>
         private static string Module(string sql) => $"EXEC(N'{sql.Replace("'", "''", StringComparison.Ordinal)}');";
     }

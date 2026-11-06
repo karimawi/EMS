@@ -58,7 +58,7 @@
     [CascadingParameter]
     private IMudDialogInstance Dialog { get; set; } = null!;
 
-    /// <summary>The participant being edited; <see langword="null"/> registers a new one.</summary>
+    /// <summary>The participant being edited, or <see langword="null"/> to register a new one.</summary>
     [Parameter]
     public int? ParticipantId { get; set; }
 
@@ -68,7 +68,7 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<SectorSummary> Sectors { get; set; } = [];
 
-    /// <summary>The complete rows of the form, drawn per sector so the user sees the day they are describing.</summary>
+    /// <summary>The rows that are filled in, drawn per sector so people can see the day they're describing.</summary>
     private IReadOnlyList<DayTimeline.Lane> PreviewLanes =>
     [
         .. (_input?.Availability ?? [])
@@ -94,7 +94,7 @@
         }
     }
 
-    // Before the first save attempt the rows stay quiet; afterwards every edit re-checks them.
+    // Keep the rows quiet until the first save attempt. After that, every edit checks them again.
     private async Task RevalidateAsync()
     {
         if (_submitted && _input is not null)

@@ -1,11 +1,11 @@
 namespace Ems.Domain.Scheduling;
 
-/// <summary>A participant's willingness to meet about one sector during a window of time.</summary>
+/// <summary>A participant being open to meeting about one sector during a stretch of the day.</summary>
 public sealed record SectorWindow(int SectorId, TimeRange Time)
 {
     /// <summary>
-    /// Merges overlapping or touching windows of the same sector (Finance 10–12 + Finance 11–1 → Finance 10–1),
-    /// so a meeting that straddles two entries is still recognized as covered.
+    /// Merges overlapping or touching windows for the same sector, so Finance 10-12 plus Finance 11-1 becomes
+    /// Finance 10-1. That way a meeting that spans two of the original entries still counts as covered.
     /// </summary>
     public static IReadOnlyList<SectorWindow> Normalize(IEnumerable<SectorWindow> windows)
     {

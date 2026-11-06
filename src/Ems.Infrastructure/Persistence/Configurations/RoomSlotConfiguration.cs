@@ -12,7 +12,7 @@ internal sealed class RoomSlotConfiguration : IEntityTypeConfiguration<RoomSlot>
 
         builder.Ignore(slot => slot.Time);
 
-        // Overlaps are a domain rule; the index stops exact duplicates even if two editors race.
+        // The domain catches overlaps. This index stops exact duplicates even if two people add the same slot at once.
         builder.HasIndex(slot => new { slot.ConferenceRoomId, slot.StartTime }).IsUnique();
     }
 }

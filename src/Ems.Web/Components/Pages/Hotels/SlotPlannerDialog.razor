@@ -4,7 +4,7 @@
 @inject Feedback Feedback
 
 @{
-    // Derived from the inputs on every render, so the preview always matches what will be saved.
+    // Rebuilt from the inputs on every render, so the preview always shows exactly what will be saved.
     var plan = BuildPlan();
 }
 
@@ -120,8 +120,8 @@
     }
 
     /// <summary>
-    /// The slots the current input describes, in the order the server processes them: a slot that overlaps an
-    /// existing one, or one accepted before it, is skipped.
+    /// The slots the current input describes, in the same order the server handles them. A slot that overlaps an
+    /// existing one, or one we've already accepted, gets skipped.
     /// </summary>
     private Plan BuildPlan()
     {

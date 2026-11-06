@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ems.Application.Tests.Support;
 
-/// <summary>Builders that set up data through the public services, the same way the UI does.</summary>
+/// <summary>Helpers that set up data through the public services, the same way the UI does it.</summary>
 internal static class Arrange
 {
     public static TimeOnly At(int hour, int minute = 0) => new(hour, minute);

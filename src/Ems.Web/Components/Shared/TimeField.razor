@@ -1,4 +1,4 @@
-@* A time input that opens Material's analog clock instead of a text box. Binds TimeOnly, the domain's time type. *@
+@* A time input that opens Material's analog clock instead of a plain text box. It binds to TimeOnly, like the domain. *@
 <MudTimePicker Label="@Label"
                Time="@Value?.ToTimeSpan()"
                TimeChanged="OnTimeChangedAsync"
@@ -30,7 +30,7 @@
     [Parameter]
     public EventCallback<TimeOnly?> ValueChanged { get; set; }
 
-    /// <summary>Granularity of the minute dial; meetings start on the quarter hour by default.</summary>
+    /// <summary>How far the minute hand jumps. By default meetings start on the quarter hour.</summary>
     [Parameter]
     public int MinuteStep { get; set; } = 15;
 

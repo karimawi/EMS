@@ -377,7 +377,7 @@ BEGIN
         WHERE (@HotelId IS NULL OR HotelId = @HotelId)
           AND (@SectorId IS NULL OR SectorId = @SectorId)
         ORDER BY HotelName, ConferenceRoomName, StartTime
-        OPTION (RECOMPILE); -- optional filters: plan for the values actually passed
+        OPTION (RECOMPILE); -- both filters are optional, so plan for the values we actually got
     END;');
 END;
 

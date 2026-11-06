@@ -60,8 +60,9 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     healthcheck:
-      # Caddy's admin API, which only listens inside the container.
-      test: wget --quiet --output-document=/dev/null http://localhost:2019/config/ || exit 1
+      # Caddy's admin API, which only listens inside the container, on 127.0.0.1. Not "localhost": where Docker has
+      # IPv6, that's ::1 first, and busybox wget doesn't try the other address.
+      test: wget -q -O /dev/null http://127.0.0.1:2019/config/ || exit 1
       interval: 10s
       timeout: 5s
       retries: 6

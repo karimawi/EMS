@@ -1,4 +1,5 @@
 using Ems.Application.Common;
+using Ems.Application.Participants;
 using Ems.Application.Reservations;
 using Ems.Application.Tests.Support;
 using Ems.Domain.Reservations;
@@ -39,6 +40,28 @@ public sealed class BookingServiceTests : IAsyncLifetime
         var options = (await Booking.FindOptionsAsync(_brief.CibId, _brief.Finance)).Value;
 
         Assert.Empty(options);
+    }
+
+    [Fact]
+    public async Task Explains_why_the_other_presenters_in_the_sector_cannot_meet()
+    {
+        await _db.PresenterAsync("Koshary Kitchen", Window(_brief.Restaurants, 8, 12));
+        await _db.PresenterAsync("Nile Bites", Window(_brief.Restaurants, 13, 14));
+        await _db.PresenterAsync("Sakara Cafe", new AvailabilityInput { SectorId = _brief.Restaurants, Start = At(13, 30), End = At(14, 45) });
+        await _db.PresenterAsync("Zooba", Window(_brief.Restaurants, 14, 16));
+        await Booking.BookAsync(new BookingRequest(_brief.CibId, _brief.OltobId, _brief.Restaurants, await _db.SlotIdAsync(_brief.Room1Id, 13)));
+
+        var misses = (await Booking.ExplainMissesAsync(_brief.CibId, _brief.Restaurants)).Value;
+
+        // Zooba can still meet CIB at 2 PM, so it's offered rather than explained.
+        Assert.Equal(
+            [
+                "Koshary Kitchen: Their Restaurants hours (8:00 AM – 12:00 PM) never overlap CIB's (1:00 PM – 4:00 PM) long enough for a meeting.",
+                "Nile Bites: Both are available 1:00 PM – 2:00 PM, but CIB is already booked at 1:00 PM.",
+                "Oltob: Already meeting CIB at 1:00 PM. A company pitches to each investor only once.",
+                "Sakara Cafe: Both are available 1:30 PM – 2:45 PM, but no room has a slot open then.",
+            ],
+            misses.Select(miss => $"{miss.Name}: {miss.Why}"));
     }
 
     [Fact]

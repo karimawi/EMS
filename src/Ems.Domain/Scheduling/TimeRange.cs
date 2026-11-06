@@ -71,6 +71,10 @@ public readonly record struct TimeRange
 
     public bool Overlaps(TimeRange other) => Start < other.End && other.Start < End;
 
+    /// <summary>The part both ranges cover, or <see langword="null"/> if they don't overlap.</summary>
+    public TimeRange? Intersect(TimeRange other) =>
+        Overlaps(other) ? new TimeRange(Start > other.Start ? Start : other.Start, End < other.End ? End : other.End) : null;
+
     /// <summary>Chops the range into back-to-back blocks of <paramref name="length"/>. A shorter leftover at the end is dropped.</summary>
     public IEnumerable<TimeRange> Split(TimeSpan length)
     {

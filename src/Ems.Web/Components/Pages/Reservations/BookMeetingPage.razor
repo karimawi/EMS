@@ -53,7 +53,7 @@
                 else if (_options.Count == 0)
                 {
                     <EmptyState Icon="@Icons.Material.Rounded.EventBusy" Title="No bookable hour for this sector"
-                                Text="Either no presenter in this sector is free inside the investor's window, they have already met, or every room slot at those hours is taken.">
+                                Text="@(_misses.Count > 0 ? "No presenter in this sector can meet them at an hour with a free room. Each one's reason is below." : "Nobody presents in this sector yet.")">
                         <MudButton Href="hotels" Variant="Variant.Outlined" Color="Color.Primary">Add room slots</MudButton>
                         <MudButton Href="presenters" Variant="Variant.Outlined" Color="Color.Primary">Register presenters</MudButton>
                     </EmptyState>
@@ -69,6 +69,25 @@
                             </button>
                         }
                     </div>
+                }
+
+                @if (_misses.Count > 0)
+                {
+                    <details class="ems-misses" open="@(_options is { Count: 0 })">
+                        <summary>@($"Why {Format.Plural(_misses.Count, "presenter")} in {SelectedSectorName} can't meet {_investor?.Name}")</summary>
+                        <ul>
+                            @foreach (var miss in _misses)
+                            {
+                                <li @key="miss.Id">
+                                    <CompanyAvatar Name="@miss.Name" IconId="@miss.IconId" />
+                                    <div>
+                                        <span class="ems-strong">@miss.Name</span>
+                                        <span class="ems-misses-why">@miss.Why</span>
+                                    </div>
+                                </li>
+                            }
+                        </ul>
+                    </details>
                 }
             </BookingStep>
 
@@ -155,6 +174,7 @@
     private ParticipantSummary? _investor;
     private int? _sectorId;
     private IReadOnlyList<TimeOption>? _options;
+    private IReadOnlyList<MissedPresenter> _misses = [];
     private TimeOption? _time;
     private PresenterOption? _presenter;
     private HotelOption? _hotel;
@@ -306,8 +326,15 @@
     private async Task LoadOptionsAsync()
     {
         _options = null;
+        _misses = [];
         var options = await Booking.FindOptionsAsync(_investor!.Id, _sectorId!.Value);
         _options = Feedback.Report(options) ? options.Value : [];
+
+        // If the options failed, this would only fail the same way, so there's no point asking.
+        if (options.IsSuccess && await Booking.ExplainMissesAsync(_investor.Id, _sectorId.Value) is { IsSuccess: true } misses)
+        {
+            _misses = misses.Value;
+        }
     }
 
     private void ResetFrom(bool sector)
@@ -318,6 +345,7 @@
         }
 
         _options = null;
+        _misses = [];
         _time = null;
         _presenter = null;
         _hotel = null;

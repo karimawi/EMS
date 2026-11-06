@@ -202,6 +202,22 @@ stack on every push.
 
 The app has no sign-in (the brief doesn't ask for one), so anyone who has the address can change the data.
 
+### Where the data lives
+
+Everything the app keeps (hotels, rooms, slots, investors, presenters, meetings and the company icons) is in the
+`EMS` database in SQL Server, on disk, so restarts don't lose anything.
+
+* **Run directly**, it's in whichever SQL Server `ConnectionStrings:Ems` points at, LocalDB by default.
+* **With Docker**, it's in the `db-data` volume on the host's disk. Restarting, rebuilding and updating all keep it;
+  only `docker compose down -v` deletes it. Two small volumes hold the keys for form tokens (`web-keys`) and Caddy's
+  certificates (`caddy-data`).
+
+To take a backup, run `sudo ./deploy/backup.sh`. It saves `backups/EMS-<date and time>.bak`, which any SQL Server
+can restore with `RESTORE DATABASE`.
+
+The only things held in memory are caches. A website's icon, for one, is remembered for 30 minutes, so the preview
+and the save only fetch it once.
+
 ## Tests
 
 ```bash
@@ -223,7 +239,9 @@ dotnet test
   images, manifests, inline icons, the www retry and caching), and that the starter sectors' icons match what their
   names suggest.
 
-They run on SQLite in memory by default. To run the same suite on SQL Server, through the real migrations:
+Each test gets a throwaway database of its own, SQLite in memory by default, so the suite runs anywhere in seconds
+and leaves nothing behind. That's only for the tests: the app itself always uses SQL Server. To run the same suite
+on SQL Server, through the real migrations:
 
 ```bash
 EMS_TEST_SQLSERVER="Server=localhost,1433;User Id=sa;Password=Your_password1;TrustServerCertificate=True" dotnet test --project tests/Ems.Application.Tests
@@ -248,7 +266,7 @@ bi/
 database/EMS.schema.sql  idempotent deployment script generated from the migrations
 Dockerfile               the app's image
 docker-compose.yml       SQL Server, the app and Caddy together
-deploy/                  the server install script and the Caddy configuration
+deploy/                  the server install and backup scripts, and the Caddy configuration
 ```
 
 ## Assumptions

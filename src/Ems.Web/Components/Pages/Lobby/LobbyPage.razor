@@ -47,7 +47,7 @@
     {
         <div class="ems-lobby-done">
             <h2>This hotel isn't part of the event any more.</h2>
-            <a href="lobby">Choose another hotel</a>
+            <a href="lobby" target="_top">Choose another hotel</a>
         </div>
     }
     else if (Board is { Now.Count: 0, NextStart: null })
@@ -113,7 +113,7 @@
 
     <footer class="ems-lobby-foot">
         <span><span class="ems-lobby-pulse" aria-hidden="true"></span>Live: updates the moment a meeting is booked or cancelled</span>
-        <a href="@($"hotels?hotel={HotelId}")">Exit</a>
+        <a href="@($"hotels?hotel={HotelId}")" target="_top">Exit</a>
     </footer>
 </div>
 

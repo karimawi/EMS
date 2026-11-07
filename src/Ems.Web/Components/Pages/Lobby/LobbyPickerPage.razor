@@ -15,7 +15,7 @@
         <div class="ems-lobby-cards">
             @foreach (var hotel in _hotels ?? [])
             {
-                <a class="ems-lobby-card ems-lobby-choice" href="@($"lobby/{hotel.Id}")">
+                <a class="ems-lobby-card ems-lobby-choice" href="@($"lobby/{hotel.Id}")" target="_top">
                     <span class="ems-lobby-party">
                         <CompanyAvatar Name="@hotel.Name" IconId="@hotel.IconId" Size="Size.Medium" />
                         <span><strong>@hotel.Name</strong><small>@hotel.City</small></span>
@@ -28,7 +28,7 @@
 
     <footer class="ems-lobby-foot">
         <span>Open it on the lobby screen and go full screen (F11). It keeps itself up to date.</span>
-        <a href="">Exit</a>
+        <a href="" target="_top">Exit</a>
     </footer>
 </div>
 

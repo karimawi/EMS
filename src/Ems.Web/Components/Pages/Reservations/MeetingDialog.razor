@@ -61,9 +61,9 @@
                         }
                     </dd>
                     <dt>Investor</dt>
-                    <dd>@meeting.InvestorMobile<span>@(meeting.InvestorEmail ?? "No email on file")</span></dd>
+                    <dd>@Calendar.Phone(meeting.InvestorMobile)<span>@(meeting.InvestorEmail ?? "No email on file")</span></dd>
                     <dt>Presenter</dt>
-                    <dd>@meeting.PresenterMobile<span>@(meeting.PresenterEmail ?? "No email on file")</span></dd>
+                    <dd>@Calendar.Phone(meeting.PresenterMobile)<span>@(meeting.PresenterEmail ?? "No email on file")</span></dd>
                     @if (meeting.Notes is { Length: > 0 } notes)
                     {
                         <dt>Notes</dt>

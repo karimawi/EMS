@@ -1,10 +1,12 @@
 using System.Globalization;
 using Ems.Application.Abstractions;
 using Ems.Application.Common;
+using Ems.Application.Invites;
 using Ems.Domain.Hotels;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Ems.Application.Hotels;
 
@@ -41,6 +43,7 @@ internal sealed class HotelImportService(
     IHotelCsvReader reader,
     IValidator<HotelInput> validator,
     IChangeNotifier notifier,
+    IOptions<EventOptions> eventOptions,
     ILogger<HotelImportService> logger) : IHotelImportService
 {
     public async Task<HotelImportPreview> PreviewAsync(IReadOnlyList<ImportFile> files, CancellationToken cancellationToken = default)
@@ -81,7 +84,8 @@ internal sealed class HotelImportService(
         var added = 0;
         foreach (var input in hotels)
         {
-            var hotel = UnitOfWork.Apply(() => new Hotel(input.Name, input.City, input.Address, input.Phone, input.Email, input.StarRating));
+            var phone = PhoneRules.Normalize(input.Phone, PhoneRules.RegionForDialCode(eventOptions.Value.CountryCode));
+            var hotel = UnitOfWork.Apply(() => new Hotel(input.Name, input.City, input.Address, phone, input.Email, input.StarRating));
             if (hotel.IsSuccess && taken.Add(hotel.Value.Name))
             {
                 db.Hotels.Add(hotel.Value);

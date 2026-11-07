@@ -23,7 +23,7 @@ public sealed class SectorInputValidator : AbstractValidator<SectorInput>
 {
     public SectorInputValidator()
     {
-        RuleFor(input => input.Name).NotEmpty().MaximumLength(Sector.NameMaxLength);
+        RuleFor(input => input.Name).NotEmpty().WithMessage("Enter the sector's name.").MaximumLength(Sector.NameMaxLength);
         RuleFor(input => input.Icon).IsInEnum();
     }
 }

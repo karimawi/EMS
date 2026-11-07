@@ -19,23 +19,22 @@
             <MudForm @ref="_form" Model="_input" Validation="@Validator.ForMudForm()" ValidationDelay="0">
                 <MudGrid Spacing="2">
                     <MudItem xs="12">
-                        <MudTextField @bind-Value="_input.Name" For="@(() => _input.Name)" Label="@($"{Role.Singular} name")"
+                        <MudTextField @bind-Value="_input.Name" For="@(() => _input.Name)" OnlyValidateIfDirty="true" Label="@($"{Role.Singular} name")"
                                       Variant="Variant.Outlined" AutoFocus="true" Immediate="true" />
                     </MudItem>
                     <MudItem xs="12">
-                        <MudTextField @bind-Value="_input.Website" For="@(() => _input.Website)" Label="Website (optional)"
+                        <MudTextField @bind-Value="_input.Website" For="@(() => _input.Website)" OnlyValidateIfDirty="true" Label="Website (optional)"
                                       Variant="Variant.Outlined" InputType="InputType.Url" Placeholder="efgholding.com"
                                       Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Language" DebounceInterval="600" />
                     </MudItem>
                     <MudItem xs="12">
                         <CompanyIconPanel Name="@_input.Name" Website="@_input.Website" Input="_input" Saved="_saved?.Icons" />
                     </MudItem>
-                    <MudItem xs="12" sm="6">
-                        <MudTextField @bind-Value="_input.Mobile" For="@(() => _input.Mobile)" Label="Mobile" Variant="Variant.Outlined"
-                                      InputType="InputType.Telephone" Placeholder="+20 100 123 4567" />
+                    <MudItem xs="12">
+                        <PhoneField @bind-Value="_input.Mobile" For="@(() => _input.Mobile)" Label="Mobile" Mobile="true" />
                     </MudItem>
-                    <MudItem xs="12" sm="6">
-                        <MudTextField @bind-Value="_input.Email" For="@(() => _input.Email)" Label="Email (optional)" Variant="Variant.Outlined"
+                    <MudItem xs="12">
+                        <MudTextField @bind-Value="_input.Email" For="@(() => _input.Email)" OnlyValidateIfDirty="true" Label="Email (optional)" Variant="Variant.Outlined"
                                       InputType="InputType.Email" />
                     </MudItem>
                 </MudGrid>

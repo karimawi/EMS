@@ -8,9 +8,9 @@
 <MudDialog>
     <DialogContent>
         <MudForm @ref="_form" Model="_input" Validation="@Validator.ForMudForm()" ValidationDelay="0">
-            <MudTextField @bind-Value="_input.Name" For="@(() => _input.Name)" Label="Room name" Placeholder="Conference Room 1"
+            <MudTextField @bind-Value="_input.Name" For="@(() => _input.Name)" OnlyValidateIfDirty="true" Label="Room name" Placeholder="Conference Room 1"
                           Variant="Variant.Outlined" AutoFocus="true" Immediate="true" Class="mb-3" />
-            <MudNumericField @bind-Value="_input.Capacity" For="@(() => _input.Capacity)" Label="Capacity (seats)" Variant="Variant.Outlined"
+            <MudNumericField @bind-Value="_input.Capacity" For="@(() => _input.Capacity)" OnlyValidateIfDirty="true" Label="Capacity (seats)" Variant="Variant.Outlined"
                              Min="ConferenceRoom.MinCapacity" Max="ConferenceRoom.MaxCapacity" />
         </MudForm>
     </DialogContent>

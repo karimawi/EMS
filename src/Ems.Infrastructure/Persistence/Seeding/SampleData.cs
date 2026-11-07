@@ -1,3 +1,4 @@
+using Ems.Application.Common;
 using Ems.Domain.Hotels;
 using Ems.Domain.Participants;
 using Ems.Domain.Reservations;
@@ -124,7 +125,8 @@ internal static class SampleData
 
     private static Hotel BuildHotel(HotelSeed seed, DateOnly firstDay)
     {
-        var hotel = new Hotel(seed.Name, seed.City, seed.Address, seed.Phone, seed.Email, seed.Stars);
+        // Kept like the forms keep them: with the country code and nothing else (+20225550101).
+        var hotel = new Hotel(seed.Name, seed.City, seed.Address, PhoneRules.Normalize(seed.Phone, PhoneRules.DefaultRegion), seed.Email, seed.Stars);
         foreach (var roomSeed in seed.Rooms)
         {
             var room = hotel.AddRoom(roomSeed.Name, roomSeed.Capacity);
@@ -143,7 +145,7 @@ internal static class SampleData
     private static TParticipant BuildParticipant<TParticipant>(ParticipantSeed seed, DateOnly firstDay, Dictionary<string, int> sectorIds)
         where TParticipant : Participant, IParticipantRole<TParticipant>
     {
-        var participant = TParticipant.Create(seed.Name, seed.Mobile, seed.Email, website: null);
+        var participant = TParticipant.Create(seed.Name, PhoneRules.Normalize(seed.Mobile, PhoneRules.DefaultRegion)!, seed.Email, website: null);
         participant.SetAvailability(
             seed.Windows.Select(window => new SectorWindow(
                 sectorIds[window.Sector],

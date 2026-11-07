@@ -1,0 +1,115 @@
+@using System.Linq.Expressions
+@using Ems.Application.Common
+@using Ems.Application.Invites
+@inject EventCalendar Calendar
+
+@*
+    A phone number in two parts: the country, searchable by name or dialling code, and the number as people write it
+    there (0100 123 4567 in Egypt). The value it gives back is the number in E.164 form (+201001234567). Typing a
+    number that starts with + picks its country by itself. The form's validator says whether it's a real number.
+*@
+<div class="ems-phone">
+    <MudAutocomplete T="PhoneCountry" Value="_country" ValueChanged="CountryChangedAsync" SearchFunc="SearchAsync"
+                     ToStringFunc="@(country => country is null ? string.Empty : $"{country.Name} +{country.DialCode}")"
+                     Label="Country" Variant="Variant.Outlined" Margin="Margin" MaxItems="null" Strict="false" ResetValueOnEmptyText="false"
+                     SelectValueOnTab="true" Class="ems-phone-country" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft"
+                     aria-label="@($"{Label} country")">
+        <ItemTemplate Context="country">
+            <span class="ems-phone-option"><span>@country.Name</span><span class="ems-phone-dial">+@country.DialCode</span></span>
+        </ItemTemplate>
+    </MudAutocomplete>
+    <MudTextField T="string" Value="_number" ValueChanged="NumberChangedAsync" For="For" OnlyValidateIfDirty="true" Immediate="true"
+                  Label="@Label" Placeholder="@PhoneRules.Example(_country?.Region ?? DefaultRegion, Mobile)" Variant="Variant.Outlined"
+                  Margin="Margin" InputType="InputType.Telephone" OnBlur="TidyAsync" Class="ems-phone-number" />
+</div>
+
+@code {
+    private PhoneCountry? _country;
+    private string? _number;
+    private string? _shown;
+
+    /// <summary>The number in E.164 form, or what was typed when it can't be read.</summary>
+    [Parameter]
+    public string? Value { get; set; }
+
+    [Parameter]
+    public EventCallback<string?> ValueChanged { get; set; }
+
+    /// <summary>The form property, so the form's validator checks it.</summary>
+    [Parameter]
+    public Expression<Func<string?>>? For { get; set; }
+
+    [Parameter]
+    public string Label { get; set; } = "Phone";
+
+    /// <summary>A mobile number: the example shown is a mobile one (the validator refuses landlines).</summary>
+    [Parameter]
+    public bool Mobile { get; set; }
+
+    [Parameter]
+    public Margin Margin { get; set; } = Margin.Normal;
+
+    private string DefaultRegion => Calendar.PhoneRegion;
+
+    protected override void OnParametersSet()
+    {
+        // Only a value from outside (loading a form) resets the two parts; our own changes come back as _shown.
+        if (Value == _shown && _country is not null)
+        {
+            return;
+        }
+
+        _shown = Value;
+        var region = PhoneRules.RegionOf(Value) ?? DefaultRegion;
+        _country = PhoneRules.Country(region) ?? PhoneRules.Country(DefaultRegion);
+        _number = string.IsNullOrWhiteSpace(Value) ? null : PhoneRules.National(Value, region);
+    }
+
+    private Task<IEnumerable<PhoneCountry>> SearchAsync(string? text, CancellationToken cancellationToken)
+    {
+        var term = (text ?? string.Empty).Trim().TrimStart('+');
+        IEnumerable<PhoneCountry> matches = term.Length == 0 || text == _country?.Name + " +" + _country?.DialCode
+            ? PhoneRules.Countries
+            : PhoneRules.Countries.Where(country =>
+                country.Name.Contains(term, StringComparison.OrdinalIgnoreCase)
+                || country.Region.Equals(term, StringComparison.OrdinalIgnoreCase)
+                || country.DialCode.ToString(System.Globalization.CultureInfo.InvariantCulture).StartsWith(term, StringComparison.Ordinal));
+        return Task.FromResult(matches);
+    }
+
+    private Task CountryChangedAsync(PhoneCountry? country)
+    {
+        _country = country ?? _country;
+        return PublishAsync();
+    }
+
+    private Task NumberChangedAsync(string? number)
+    {
+        _number = number;
+
+        // A full international number says which country it's from.
+        if (number?.TrimStart().StartsWith('+') == true && PhoneRules.RegionOf(number) is { } region && PhoneRules.Country(region) is { } country)
+        {
+            _country = country;
+        }
+
+        return PublishAsync();
+    }
+
+    // Once they leave the box, a number that reads well is shown the way it's written in its country.
+    private Task TidyAsync(FocusEventArgs args)
+    {
+        if (_country is not null && Value is not null && PhoneRules.Check(Value, _country.Region, Mobile).IsValid)
+        {
+            _number = PhoneRules.National(Value, _country.Region);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task PublishAsync()
+    {
+        _shown = PhoneRules.Normalize(_number, _country?.Region ?? DefaultRegion);
+        return ValueChanged.InvokeAsync(_shown);
+    }
+}

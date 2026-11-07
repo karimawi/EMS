@@ -121,6 +121,12 @@ else
     [Parameter, EditorRequired]
     public ParticipantRole Role { get; set; } = null!;
 
+    /// <summary>A search to start with, like <c>?q=Oltob</c> from the command palette.</summary>
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? Query { get; set; }
+
+    private string? _appliedQuery;
+
     private IEnumerable<ParticipantSummary> VisibleParticipants =>
         (_participants ?? [])
             .Where(participant => string.IsNullOrWhiteSpace(_search)
@@ -132,6 +138,16 @@ else
             .Where(participant => !_onlyWithoutMeetings || participant.MeetingCount == 0);
 
     protected override Task OnInitializedAsync() => RefreshAsync();
+
+    // Only when the query itself changes, so it doesn't undo what someone has typed since.
+    protected override void OnParametersSet()
+    {
+        if (Query != _appliedQuery)
+        {
+            _appliedQuery = Query;
+            _search = Query ?? string.Empty;
+        }
+    }
 
     private async Task RefreshAsync()
     {

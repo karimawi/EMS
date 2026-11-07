@@ -19,6 +19,11 @@
                 <MudIconButton Icon="@Icons.Material.Rounded.Menu" Color="Color.Inherit" Edge="Edge.Start"
                                OnClick="@(() => _drawerOpen = !_drawerOpen)" aria-label="Toggle navigation" />
                 <MudSpacer />
+                <MudButton Variant="Variant.Outlined" Class="ems-palette-trigger" StartIcon="@Icons.Material.Rounded.Search"
+                           OnClick="@(() => _palette.OpenAsync())" aria-label="Search the event (Ctrl+K)" title="Search the event (Ctrl+K)">
+                    <span class="ems-palette-trigger-label">Search</span>
+                    <kbd class="ems-palette-trigger-key">Ctrl K</kbd>
+                </MudButton>
                 <MudButton Href="reservations/new" Variant="Variant.Filled" Color="Color.Primary" Class="mr-2 d-none d-sm-flex"
                            StartIcon="@Icons.Material.Rounded.EventAvailable">Book a meeting</MudButton>
                 <MudTooltip Text="@(_isDarkMode ? "Switch to light mode" : "Switch to dark mode")">
@@ -46,6 +51,8 @@
                 </MudContainer>
             </MudMainContent>
         </MudLayout>
+
+        <CommandPalette @ref="_palette" />
     </div>
 }
 
@@ -54,6 +61,7 @@
 
     private MudThemeProvider _themeProvider = null!;
     private ErrorBoundary? _errorBoundary;
+    private CommandPalette _palette = null!;
     private bool _drawerOpen = true;
     private bool _isDarkMode;
     private bool _ready;

@@ -1,10 +1,8 @@
 ﻿@inherits LayoutComponentBase
 @using Ems.Web.Theming
-@using Microsoft.AspNetCore.Components.Server.ProtectedBrowserStorage
-@using System.Security.Cryptography
-@inject ProtectedLocalStorage Storage
+@inject IJSRuntime JS
 
-<MudThemeProvider @ref="_themeProvider" Theme="EmsTheme.Instance" IsDarkMode="_isDarkMode" />
+<MudThemeProvider Theme="EmsTheme.Instance" IsDarkMode="_isDarkMode" />
 
 @if (_ready)
 {
@@ -28,7 +26,7 @@
                            StartIcon="@Icons.Material.Rounded.EventAvailable">Book a meeting</MudButton>
                 <MudTooltip Text="@(_isDarkMode ? "Switch to light mode" : "Switch to dark mode")">
                     <MudIconButton Icon="@(_isDarkMode ? Icons.Material.Rounded.LightMode : Icons.Material.Rounded.DarkMode)"
-                                   Color="Color.Inherit" OnClick="ToggleDarkModeAsync" aria-label="Toggle dark mode" />
+                                   Color="Color.Inherit" OnClick="ToggleDarkModeAsync" aria-label="@(_isDarkMode ? "Switch to light mode" : "Switch to dark mode")" />
                 </MudTooltip>
             </MudAppBar>
 
@@ -57,9 +55,8 @@
 }
 
 @code {
-    private const string DarkModeKey = "ems.dark-mode";
+    private const string DarkModeKey = "ems.theme";
 
-    private MudThemeProvider _themeProvider = null!;
     private ErrorBoundary? _errorBoundary;
     private CommandPalette _palette = null!;
     private bool _drawerOpen = true;
@@ -76,8 +73,9 @@
             return;
         }
 
-        // Work out the theme before the layout paints for the first time, so dark-mode users don't get a white flash.
-        _isDarkMode = await StoredPreferenceAsync() ?? await _themeProvider.GetSystemDarkModeAsync();
+        // Light unless this device chose dark. Work it out before the layout paints for the first time, so dark-mode
+        // users don't get a white flash.
+        _isDarkMode = await StoredPreferenceAsync() ?? false;
         _ready = true;
         StateHasChanged();
     }
@@ -85,19 +83,31 @@
     private async Task ToggleDarkModeAsync()
     {
         _isDarkMode = !_isDarkMode;
-        await Storage.SetAsync(DarkModeKey, _isDarkMode);
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", DarkModeKey, _isDarkMode ? "dark" : "light");
+        }
+        catch (JSException)
+        {
+            // Storage is switched off in this browser (some private windows do that). The choice lasts for the visit.
+        }
     }
 
+    // The choice lives in the browser's own storage, so each device keeps its own, and it survives the server being
+    // redeployed. It's only a colour scheme, so there's nothing to protect.
     private async Task<bool?> StoredPreferenceAsync()
     {
         try
         {
-            var stored = await Storage.GetAsync<bool>(DarkModeKey);
-            return stored.Success ? stored.Value : null;
+            return await JS.InvokeAsync<string?>("localStorage.getItem", DarkModeKey) switch
+            {
+                "dark" => true,
+                "light" => false,
+                _ => null,
+            };
         }
-        catch (CryptographicException)
+        catch (JSException)
         {
-            // It was saved under a different server key (after a redeploy, say), so go with the OS setting instead.
             return null;
         }
     }

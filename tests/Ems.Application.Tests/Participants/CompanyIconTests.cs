@@ -31,6 +31,33 @@ public sealed class CompanyIconTests : IAsyncLifetime
     public ValueTask DisposeAsync() => _db.DisposeAsync();
 
     [Fact]
+    public async Task Companies_that_never_went_through_a_form_get_their_icons_in_the_background()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        await using (var db = _db.CreateContext())
+        {
+            db.Investors.Add(Ems.Domain.Participants.Investor.Create("EFG Hermes", "+20235356499", email: null, website: "efgholding.com"));
+            db.Investors.Add(Ems.Domain.Participants.Investor.Create("Quiet Capital", "+20235356400", email: null, website: "quiet.example"));
+            db.Hotels.Add(new Ems.Domain.Hotels.Hotel("CIB Tower Hotel", "Cairo", address: null, phone: null, email: null, starRating: null, website: "www.cibeg.com"));
+            await db.SaveChangesAsync(cancellation);
+        }
+
+        var backfill = _db.Get<ICompanyIconBackfill>();
+        var filled = await backfill.FillMissingAsync(cancellation);
+
+        Assert.Equal(2, filled);
+        var investors = await Investors.ListAsync(cancellation);
+        Assert.NotNull(investors.Single(investor => investor.Name == "EFG Hermes").IconId);
+        Assert.Null(investors.Single(investor => investor.Name == "Quiet Capital").IconId);
+        Assert.NotNull((await _db.Get<Ems.Application.Hotels.IHotelService>().ListAsync(cancellation)).Single().IconId);
+
+        // The website with nothing to offer isn't asked again straight away.
+        var lookups = _db.Icons.Lookups.Count;
+        Assert.Equal(0, await backfill.FillMissingAsync(cancellation));
+        Assert.Equal(lookups, _db.Icons.Lookups.Count);
+    }
+
+    [Fact]
     public async Task Registering_with_a_website_pulls_the_icon_from_it()
     {
         var created = await Investors.CreateAsync(Investor("EFG Hermes", website: "EFGHolding.com"));

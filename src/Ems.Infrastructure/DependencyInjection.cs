@@ -34,6 +34,8 @@ public static class DependencyInjection
         services.AddSingleton<ISsisInbox, SsisInbox>();
 
         services.AddMemoryCache();
+        services.Configure<IconOptions>(configuration.GetSection(IconOptions.SectionName));
+        services.AddSingleton<IIconImageProcessor, IconImageProcessor>();
         services.AddHttpClient<IWebsiteIconFinder, WebsiteIconFinder>(client =>
             {
                 client.Timeout = TimeSpan.FromSeconds(10);

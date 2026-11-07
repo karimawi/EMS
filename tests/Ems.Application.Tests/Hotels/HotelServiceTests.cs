@@ -85,7 +85,7 @@ public sealed class HotelServiceTests : IAsyncLifetime
     {
         _db.Icons.Offer("https://fourseasons.com/", Images.Png(3));
         var input = new HotelInput { Name = "Four Seasons Nile Plaza", City = "Cairo", Website = "fourseasons.com" };
-        input.UploadedIcon = _db.Get<ICompanyIconService>().CheckUpload(Images.Gif()).Value;
+        input.UploadedIcon = _db.Get<ICompanyIconService>().CheckUpload(Images.RealGif()).Value;
 
         var hotel = (await Hotels.GetAsync((await Hotels.CreateAsync(input)).Value))!;
 

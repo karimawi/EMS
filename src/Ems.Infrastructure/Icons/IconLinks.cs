@@ -110,6 +110,10 @@ internal static class IconLinks
     /// <summary>Where browsers look when a page doesn't link to an icon at all.</summary>
     public static IconLink DefaultFavicon(Uri pageUrl) => new(new Uri(pageUrl, "/favicon.ico"), IconSource.DefaultFavicon);
 
+    /// <summary>Where iPhones look for a home-screen icon, which many sites serve without linking to it.</summary>
+    public static IconLink DefaultAppleTouchIcon(Uri pageUrl) =>
+        new(new Uri(pageUrl, "/apple-touch-icon.png"), IconSource.AppleTouchIcon, 180);
+
     /// <summary>
     /// The links, best first, with duplicates dropped. Scalable SVG wins, then the biggest picture up to 512 pixels.
     /// When a site doesn't give a size, an apple-touch-icon is usually 180 pixels and a plain favicon 32.

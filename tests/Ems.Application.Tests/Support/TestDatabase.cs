@@ -1,6 +1,7 @@
 using System.Data.Common;
 using Ems.Application.Abstractions;
 using Ems.Application.Invites;
+using Ems.Infrastructure.Icons;
 using Ems.Infrastructure.Import;
 using Ems.Infrastructure.Messaging;
 using Ems.Infrastructure.Persistence;
@@ -40,6 +41,7 @@ public sealed class TestDatabase : IAsyncDisposable
             .AddSingleton<IChangeNotifier, InProcessChangeNotifier>()
             .AddSingleton<IHotelCsvReader, CsvHotelReader>()
             .AddSingleton<IWebsiteIconFinder>(Icons)
+            .AddSingleton<IIconImageProcessor, IconImageProcessor>()
             .AddSingleton<ISsisInbox>(new SsisInbox(Options.Create(new SsisOptions { WatchFolder = InboxFolder }), TimeProvider.System))
             .AddSingleton(Options.Create(new EventOptions { Date = EventDay, TimeZone = "Africa/Cairo" }))
             .BuildServiceProvider(validateScopes: true);

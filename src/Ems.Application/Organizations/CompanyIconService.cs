@@ -11,15 +11,15 @@ public interface ICompanyIconService
     /// <summary>Looks for an icon on the website so the editor can preview it. Nothing gets saved.</summary>
     Task<DetectedIcon?> DetectAsync(Uri website, CancellationToken cancellationToken = default);
 
-    /// <summary>Checks an uploaded file is an image we can use as an icon.</summary>
+    /// <summary>Checks an uploaded file is an image we can use, and squares it the way found icons are.</summary>
     Result<IconImage> CheckUpload(byte[] content);
 
     /// <summary>A saved icon, or <see langword="null"/> if there's no icon with that id.</summary>
     Task<IconImage?> GetAsync(Guid iconId, CancellationToken cancellationToken = default);
 }
 
-internal sealed class CompanyIconService(IEmsDbContextFactory dbFactory, IWebsiteIconFinder finder, TimeProvider clock)
-    : ICompanyIconService
+internal sealed class CompanyIconService(
+    IEmsDbContextFactory dbFactory, IWebsiteIconFinder finder, IIconImageProcessor processor, TimeProvider clock) : ICompanyIconService
 {
     public async Task<DetectedIcon?> DetectAsync(Uri website, CancellationToken cancellationToken = default)
     {
@@ -37,7 +37,18 @@ internal sealed class CompanyIconService(IEmsDbContextFactory dbFactory, IWebsit
 
     public Result<IconImage> CheckUpload(byte[] content)
     {
-        var icon = UnitOfWork.Apply(() => CompanyIcon.Create(content, source: null, Now));
+        ArgumentNullException.ThrowIfNull(content);
+        if (content.Length > CompanyIcon.MaxSourceBytes)
+        {
+            return Error.Validation($"Icons can be up to {CompanyIcon.MaxSourceBytes / 1024 / 1024} MB, and this one is {Math.Ceiling(content.Length / 1024.0 / 1024.0)} MB.");
+        }
+
+        if (processor.MakeSquare(content) is not { } square)
+        {
+            return Error.Validation("That isn't a PNG, JPEG, GIF, WebP, BMP, ICO or SVG picture we can read.");
+        }
+
+        var icon = UnitOfWork.Apply(() => CompanyIcon.Create(square.Content, source: null, Now));
         return icon.IsSuccess ? new IconImage(icon.Value.Content, icon.Value.ContentType) : icon.Error;
     }
 

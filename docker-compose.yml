@@ -42,6 +42,8 @@ services:
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       # Where the Hotels page drops CSV files for the SSIS hotel import to pick up.
       Ssis__WatchFolder: /data/ssis-inbox
+      # Optional: a logo.dev publishable key, for curated square logos ahead of the websites' own icons.
+      Icons__LogoDevToken: ${EMS_LOGO_DEV_TOKEN:-}
     volumes:
       - web-keys:/home/app/.aspnet/DataProtection-Keys
       # A Docker volume by default. Set EMS_SSIS_INBOX to a folder on the server (shared with the SSIS machine) instead.

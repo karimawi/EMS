@@ -108,13 +108,20 @@ The brief's own example is the seed data: Hilton's two conference rooms (1–2, 
   API key or the internet to produce.
 * **Sector icons.** Each sector has an icon, shown on the tiles, the directory and the sector list. A new sector picks
   one from its name ("Aviation" gets a plane, "Oil & Gas" a barrel) until someone chooses another in the picker.
-* **Company icons from their websites.** Type an investor's, presenter's or hotel's website and the editor finds its
-  icon the way a browser would: the icons the home page links to, its web app manifest, then `/favicon.ico`. It says
-  the icon was pulled automatically; upload your own to replace it, or press Reset to go back. Icons show in the
-  directory, on the hotels page and on the booking page, with initials when there isn't one. Uploads and found icons
-  are stored in the database, and icons nothing uses any more are deleted. Because the address comes from a form, the fetch is locked down:
-  public addresses only, every redirect and every connection checked (so internal or cloud-metadata addresses can't
-  be reached), capped downloads, a time limit, and the image type taken from the bytes rather than the name.
+* **Company logos, the way logo.dev serves them.** Type an investor's, presenter's or hotel's website and the editor
+  finds its logo, then makes it a square picture of up to 800 pixels, centred on a transparent background and never
+  stretched. It asks logo.dev first when you give it a free publishable key (`Icons:LogoDevToken`), then the website
+  itself the way a browser would (the icons the home page links to, its web app manifest, `/apple-touch-icon.png`,
+  `/favicon.ico`), keeping the sharpest picture that actually arrives, and finally Google's and DuckDuckGo's public
+  favicon services. Those last two matter for sites that turn robots away: cibeg.com has no certificate for its bare
+  domain and puts a bot check in front of www, so its own icons can't be read, but Google's service has them. Uploads
+  are squared the same way, from PNG, JPEG, GIF, WebP, BMP or ICO files up to 2 MB (an ICO gives its largest
+  picture); SVGs stay vectors. Icons show in the directory, on the hotels page, the booking page, the lobby TV and
+  the printable schedules, with initials when there isn't one. They're stored in the database, and icons nothing
+  uses any more are deleted. Because the address comes from a form, fetching is locked down: public addresses only,
+  every redirect and every connection checked (so internal or cloud-metadata addresses can't be reached), capped
+  downloads, a size limit on decoded pictures, a time limit, and the image type taken from the bytes rather than the
+  name.
 * **Live updates.** A booking in one browser immediately updates every other open screen; the booking page keeps
   every choice that is still possible.
 * **Schedule and room board** (`/reservations`). All meetings, with search, outcomes, cancellation with a reason,
@@ -194,10 +201,12 @@ dotnet run --project src/Ems.Web --launch-profile http --ConnectionStrings:Ems="
 | `Event:TimeZone` | `Africa/Cairo` | The time zone the meeting times are in |
 | `Event:CountryCode` | `20` | Added to local mobile numbers (a single leading 0) in WhatsApp links |
 | `Event:Name` | EFG Holding investor meetings | What calendar invites call the event |
+| `Icons:LogoDevToken` | empty | A logo.dev publishable key (`pk_…`). With one, logos come from logo.dev first; without, from the websites and public favicon services |
 | `Ssis:WatchFolder` | `C:\EMS\Import\Hotels` on Windows, off elsewhere | The SSIS package's SourceFolder as this server reaches it; the Hotels page drops CSV files there |
 
-Pulling icons from websites needs the server to reach the internet. It goes through a proxy if `HTTPS_PROXY` is set
-(and honours `NO_PROXY`).
+Pulling logos needs the server to reach the internet: the companies' websites, `t1.gstatic.com` and
+`icons.duckduckgo.com`, and `img.logo.dev` with a key. It goes through a proxy if `HTTPS_PROXY` is set (and honours
+`NO_PROXY`).
 
 For a DBA-run deployment instead of automatic migrations, run [`database/EMS.schema.sql`](database/EMS.schema.sql)
 with SSMS or `sqlcmd -I`. It is idempotent.

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Description>EMS infrastructure: EF Core persistence for SQL Server, migrations, seeding, CSV parsing and the website icon finder.</Description>
+    <Description>EMS infrastructure: EF Core persistence for SQL Server, migrations, seeding, CSV parsing, and the website icon finder and the icon image processing.</Description>
   </PropertyGroup>
 
   <ItemGroup>
@@ -16,6 +16,8 @@
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
     <PackageReference Include="Microsoft.Extensions.Http" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

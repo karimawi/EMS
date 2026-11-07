@@ -991,3 +991,40 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107011912_EtlImportLogs'
+)
+BEGIN
+    CREATE TABLE [ETL_ImportLogs] (
+        [Id] int NOT NULL IDENTITY,
+        [FileName] nvarchar(260) COLLATE Latin1_General_100_CI_AS NOT NULL,
+        [HotelNameInserted] nvarchar(150) COLLATE Latin1_General_100_CI_AS NULL,
+        [ProcessedAt] datetime2(3) NOT NULL,
+        [Status] nvarchar(20) NOT NULL,
+        CONSTRAINT [PK_ETL_ImportLogs] PRIMARY KEY ([Id]),
+        CONSTRAINT [CK_ETL_ImportLogs_Status] CHECK ([Status] IN ('Inserted', 'Skipped', 'Rejected'))
+    );
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107011912_EtlImportLogs'
+)
+BEGIN
+    CREATE INDEX [IX_ETL_ImportLogs_ProcessedAt] ON [ETL_ImportLogs] ([ProcessedAt] DESC);
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107011912_EtlImportLogs'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261107011912_EtlImportLogs', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

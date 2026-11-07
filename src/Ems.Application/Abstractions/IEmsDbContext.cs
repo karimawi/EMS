@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using Ems.Domain.Hotels;
+using Ems.Domain.Ingestion;
 using Ems.Domain.Organizations;
 using Ems.Domain.Participants;
 using Ems.Domain.Reservations;
@@ -27,6 +28,8 @@ public interface IEmsDbContext : IAsyncDisposable
     DbSet<CompanyIcon> CompanyIcons { get; }
 
     DbSet<Reservation> Reservations { get; }
+
+    DbSet<EtlImportLog> EtlImportLogs { get; }
 
     [SuppressMessage("Naming", "CA1716:Identifiers should not match keywords", Justification = "Mirrors DbContext.Set<TEntity>() so the EF context implements it as is.")]
     DbSet<TEntity> Set<TEntity>()

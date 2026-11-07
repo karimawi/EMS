@@ -32,6 +32,7 @@ public static class DependencyInjection
         services.AddSingleton<IHotelCsvReader, CsvHotelReader>();
         services.Configure<SsisOptions>(configuration.GetSection(SsisOptions.SectionName));
         services.AddSingleton<ISsisInbox, SsisInbox>();
+        services.AddSingleton<IParticipantCsvReader, CsvParticipantReader>();
 
         services.AddMemoryCache();
         services.Configure<IconOptions>(configuration.GetSection(IconOptions.SectionName));

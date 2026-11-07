@@ -1819,3 +1819,9 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 
 /* Blazor moves focus to the page heading on navigation, which a TV has no use for. */
 .ems-lobby h1:focus { outline: none; }
+
+/* Participant import rows say what was added, or why a row was rejected, under the name. */
+.ems-ingestion-rows li:has(.ems-ingestion-row-text small) { align-items: flex-start; }
+.ems-ingestion-rows li > .ems-ingestion-row-text { display: flex; flex: 1; flex-direction: column; white-space: normal; }
+.ems-ingestion-row-text > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ems-ingestion-row-text small { color: var(--mud-palette-text-secondary); font-size: 0.75rem; line-height: 1.3; }

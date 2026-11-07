@@ -1,0 +1,7 @@
+Role,Name,Mobile,Email,Website,Sector,Day,From,To
+Investor,EFG Hermes Private Equity,+20 100 555 0150,pe@efghermes.example,efghermes.com,Finance,2026-11-07,10:00,13:00
+Investor,EFG Hermes Private Equity,+20 100 555 0150,pe@efghermes.example,efghermes.com,FinTech,2026-11-07,14:00,17:00
+Investor,EFG Hermes Private Equity,+20 100 555 0150,pe@efghermes.example,efghermes.com,FinTech,2026-11-08,9:00 AM,12:00 PM
+Investor,Algebra Ventures,+20 100 555 0151,hello@algebra.example,,Education,2026-11-08,13:00,17:00
+Investor,Algebra Ventures,+20 100 555 0151,hello@algebra.example,,Healthcare,2026-11-08,13:00,15:00
+Investor,Algebra Ventures,+20 100 555 0151,hello@algebra.example,,Healthcare,2026-11-08,14:30,16:00

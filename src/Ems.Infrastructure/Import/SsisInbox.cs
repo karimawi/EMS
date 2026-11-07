@@ -3,32 +3,33 @@ using Microsoft.Extensions.Options;
 
 namespace Ems.Infrastructure.Import;
 
-/// <summary>The SSIS watch folder on disk. The package moves what it has loaded into an Archive folder inside it.</summary>
+/// <summary>The SSIS watch folders on disk. Each package moves what it has loaded into an Archive folder inside its own.</summary>
 internal sealed class SsisInbox(IOptions<SsisOptions> options, TimeProvider clock) : ISsisInbox
 {
-    private const string PackageDefaultFolder = @"C:\EMS\Import\Hotels";
+    private readonly string? _hotels = Resolve(options.Value.WatchFolder, @"C:\EMS\Import\Hotels");
+    private readonly string? _participants = Resolve(options.Value.ParticipantWatchFolder, @"C:\EMS\Import\Participants");
 
-    public string? Location { get; } = Resolve(options.Value.WatchFolder);
+    public string? LocationOf(IngestionKind kind) => kind == IngestionKind.Participants ? _participants : _hotels;
 
-    public IReadOnlyList<InboxFile> ListWaiting()
+    public IReadOnlyList<InboxFile> ListWaiting(IngestionKind kind)
     {
-        if (Location is null || !Directory.Exists(Location))
+        if (LocationOf(kind) is not { } location || !Directory.Exists(location))
         {
             return [];
         }
 
         return
         [
-            .. new DirectoryInfo(Location)
+            .. new DirectoryInfo(location)
                 .EnumerateFiles("*.csv", SearchOption.TopDirectoryOnly)
                 .OrderBy(file => file.LastWriteTimeUtc)
                 .Select(file => new InboxFile(file.Name, file.Length, file.LastWriteTimeUtc)),
         ];
     }
 
-    public async Task<string> SaveAsync(string fileName, ReadOnlyMemory<byte> content, CancellationToken cancellationToken = default)
+    public async Task<string> SaveAsync(IngestionKind kind, string fileName, ReadOnlyMemory<byte> content, CancellationToken cancellationToken = default)
     {
-        var folder = Location ?? throw new InvalidOperationException("There's no SSIS watch folder set up.");
+        var folder = LocationOf(kind) ?? throw new InvalidOperationException("There's no SSIS watch folder set up.");
         Directory.CreateDirectory(folder);
 
         // Keep the name people gave the file, minus anything that could point outside the folder.
@@ -36,7 +37,7 @@ internal sealed class SsisInbox(IOptions<SsisOptions> options, TimeProvider cloc
         name = string.Concat(name.Where(character => !Path.GetInvalidFileNameChars().Contains(character) && character is not ('<' or '>' or ':' or '"' or '|' or '?' or '*'))).Trim('.', ' ');
         if (name.Length == 0)
         {
-            name = $"hotels-{clock.GetUtcNow():yyyyMMdd-HHmmss}";
+            name = $"{kind.ToString().ToLowerInvariant()}-{clock.GetUtcNow():yyyyMMdd-HHmmss}";
         }
 
         // FileMode.CreateNew never overwrites a file that's still waiting; the next free number does instead.
@@ -55,8 +56,8 @@ internal sealed class SsisInbox(IOptions<SsisOptions> options, TimeProvider cloc
         }
     }
 
-    private static string? Resolve(string? configured) =>
+    private static string? Resolve(string? configured, string packageDefault) =>
         !string.IsNullOrWhiteSpace(configured) ? Path.GetFullPath(configured)
-        : OperatingSystem.IsWindows() ? PackageDefaultFolder
+        : OperatingSystem.IsWindows() ? packageDefault
         : null;
 }

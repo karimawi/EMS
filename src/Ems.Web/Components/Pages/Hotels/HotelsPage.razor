@@ -92,6 +92,9 @@ else
                             </div>
                         </div>
                         <div class="ems-card-actions">
+                            <MudTooltip Text="Lobby TV screen">
+                                <MudIconButton Icon="@Icons.Material.Rounded.Tv" Href="@($"lobby/{_selected.Id}")" Target="_blank" aria-label="Open the lobby TV screen" />
+                            </MudTooltip>
                             <MudTooltip Text="Edit hotel"><MudIconButton Icon="@Icons.Material.Rounded.Edit" OnClick="EditHotelAsync" aria-label="Edit hotel" /></MudTooltip>
                             <MudTooltip Text="Delete hotel"><MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline" Color="Color.Error" OnClick="DeleteHotelAsync" aria-label="Delete hotel" /></MudTooltip>
                         </div>

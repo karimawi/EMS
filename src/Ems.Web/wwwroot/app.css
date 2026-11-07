@@ -3,6 +3,7 @@
    1. Fonts & tokens   2. Shell   3. Page furniture   4. Cards & states
    5. Data marks       6. Hotels  7. People          8. Booking
    9. Schedule & board 10. Report 11. Import         12. Print & small screens
+   13. Lobby TV
    ========================================================================= */
 
 /* 1. Fonts & tokens ------------------------------------------------------- */
@@ -157,7 +158,7 @@ code {
   animation: ems-splash-glint 1.5s ease-in-out infinite;
 }
 
-body:has(.mud-layout) .app-splash { opacity: 0; display: none; }
+body:has(.mud-layout, .ems-kiosk) .app-splash { opacity: 0; display: none; }
 
 @keyframes ems-splash-in {
   from { opacity: 0; transform: translateY(8px); filter: blur(6px); }
@@ -1128,4 +1129,191 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
   .ems-report-table td::before { content: attr(data-label); color: var(--mud-palette-text-secondary); font-weight: 600; }
   .ems-report-table td:first-child { display: block; padding-bottom: 6px; font-weight: 650; }
   .ems-report-table td:first-child::before { content: none; }
+}
+
+/* 13. Lobby TV ------------------------------------------------------------------------------------------------------
+   A departures board for the hotel lobby: dark, big and readable from across the room. Sizes follow the screen width,
+   so the same page works on a laptop and on a 4K TV. */
+
+.ems-kiosk { min-height: 100dvh; background: #06120d; color: #e9f2ee; }
+
+.ems-lobby {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2.4em;
+  min-height: 100dvh;
+  padding: 2.4em 3em 1.6em;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 15% -10%, rgba(26, 92, 67, 0.55), transparent 55%),
+    radial-gradient(ellipse at 95% 110%, rgba(18, 71, 52, 0.5), transparent 50%),
+    #06120d;
+  font-size: clamp(14px, 1.05vw, 30px);
+}
+
+/* The splash's slow spotlight, much dimmer. */
+.ems-lobby::before {
+  content: "";
+  position: absolute;
+  top: -25vmax;
+  left: -10vmax;
+  width: 70vmax;
+  height: 70vmax;
+  background: radial-gradient(closest-side, rgba(138, 191, 167, 0.12), rgba(138, 191, 167, 0) 70%);
+  filter: blur(40px);
+  pointer-events: none;
+  animation: ems-spotlight-drift 24s ease-in-out infinite alternate;
+}
+
+.ems-lobby > * { position: relative; }
+
+.ems-lobby-head { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2.5em; }
+.ems-lobby-brand { display: flex; align-items: center; gap: 0.9em; color: #ffffff; font-size: 1.45em; font-weight: 600; }
+.ems-lobby-brand img { display: block; width: auto; height: 1.15em; }
+.ems-lobby-rule { width: 1px; height: 1.15em; background: rgba(255, 255, 255, 0.35); }
+.ems-lobby-hotel { display: flex; align-items: center; gap: 1.1em; padding-left: 2.5em; border-left: 1px solid rgba(255, 255, 255, 0.12); }
+.ems-lobby-hotel h1 { margin: 0; font-size: 2.1em; font-weight: 700; letter-spacing: -0.01em; line-height: 1.1; }
+.ems-lobby-hotel span { color: #9fb8ad; }
+.ems-lobby-hotel .ems-avatar { width: 3.6em; height: 3.6em; }
+
+.ems-lobby-clock { display: grid; grid-template-columns: auto auto; align-items: baseline; justify-items: end; column-gap: 0.4em; }
+.ems-lobby-time { font-size: 3.4em; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+.ems-lobby-ampm { color: #9fb8ad; font-size: 1.3em; font-weight: 600; }
+.ems-lobby-date { grid-column: 1 / -1; margin-top: 0.3em; color: #9fb8ad; }
+.ems-lobby-colon { animation: ems-blink 2s steps(1) infinite; }
+
+.ems-lobby-section h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.7em;
+  margin: 0 0 1em;
+  color: #cfe3da;
+  font-size: 1.05em;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ems-lobby-countdown { margin-left: auto; padding: 0.25em 0.8em; background: rgba(124, 196, 163, 0.14); color: #7cc4a3; letter-spacing: 0.04em; text-transform: none; }
+
+/* A square status light, like everything else here. */
+.ems-lobby-pulse {
+  flex: none;
+  width: 0.7em;
+  height: 0.7em;
+  background: #34d399;
+  animation: ems-pulse 2s ease-out infinite;
+}
+
+.ems-lobby-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(34em, 100%), 1fr)); gap: 1.2em; }
+
+.ems-lobby-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1em;
+  padding: 1.4em 1.6em;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.045);
+  color: inherit;
+  text-decoration: none;
+  backdrop-filter: blur(6px);
+}
+
+.ems-lobby-card.is-now { border-color: rgba(52, 211, 153, 0.45); background: linear-gradient(180deg, rgba(52, 211, 153, 0.1), rgba(255, 255, 255, 0.04)); }
+.ems-lobby-card-top { display: flex; align-items: baseline; justify-content: space-between; gap: 1em; }
+.ems-lobby-room { color: #9fb8ad; font-size: 0.85em; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.ems-lobby-hours { font-size: 1.15em; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.ems-lobby-pair { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 1em; }
+.ems-lobby-party { display: flex; align-items: center; gap: 0.8em; min-width: 0; }
+.ems-lobby-pair .ems-lobby-party:last-child { flex-direction: row-reverse; text-align: right; }
+.ems-lobby-party > span { display: flex; flex-direction: column; min-width: 0; }
+/* Names wrap onto a second line before they're cut short: from across a lobby, a whole name beats a tidy one. */
+.ems-lobby-party strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 1.35em;
+  font-weight: 700;
+  line-height: 1.2;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ems-lobby-party small { color: #9fb8ad; font-size: 0.8em; letter-spacing: 0.08em; text-transform: uppercase; }
+.ems-lobby-party .ems-avatar { width: 2.6em; height: 2.6em; flex: none; }
+.ems-lobby-link.mud-icon-root { color: #7cc4a3; font-size: 1.8em; }
+
+.ems-lobby-card-foot { display: flex; align-items: center; justify-content: space-between; gap: 1em; color: #cfe3da; font-size: 0.95em; }
+.ems-lobby-sector { display: inline-flex; align-items: center; gap: 0.5em; }
+.ems-lobby-sector .mud-icon-root { color: #7cc4a3; font-size: 1.2em; }
+.ems-lobby-note { color: #7cc4a3; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ems-lobby-progress { height: 6px; overflow: hidden; background: rgba(255, 255, 255, 0.08); }
+.ems-lobby-progress span { display: block; height: 100%; background: linear-gradient(90deg, #1b5741, #34d399); transition: width 1s linear; }
+
+.ems-lobby-board { display: flex; flex-direction: column; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+
+.ems-lobby-row {
+  display: grid;
+  grid-template-columns: 8em 13em minmax(0, 1fr) 13em 8em;
+  align-items: center;
+  gap: 1em;
+  padding: 0.9em 0.4em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 1.1em;
+}
+
+.ems-lobby-row-time { color: #7cc4a3; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ems-lobby-row-room { color: #9fb8ad; }
+.ems-lobby-row-pair { display: flex; align-items: center; gap: 0.6em; min-width: 0; font-weight: 600; }
+.ems-lobby-row-pair .mud-icon-root { color: #7cc4a3; }
+.ems-lobby-status { justify-self: end; padding: 0.15em 0.6em; border: 1px solid rgba(255, 255, 255, 0.18); color: #cfe3da; font-size: 0.75em; letter-spacing: 0.08em; text-transform: uppercase; }
+
+.ems-lobby-choice { flex-direction: row; align-items: center; justify-content: space-between; transition: border-color 0.15s ease; }
+.ems-lobby-choice:hover { border-color: rgba(124, 196, 163, 0.6); }
+.ems-lobby-choice > .mud-icon-root { color: #7cc4a3; font-size: 1.8em; }
+
+.ems-lobby-done { display: flex; flex-direction: column; align-items: center; gap: 0.6em; margin: auto; color: #cfe3da; text-align: center; }
+.ems-lobby-done h2 { margin: 0; font-size: 2em; }
+.ems-lobby-done p { margin: 0; color: #9fb8ad; }
+.ems-lobby-done a { color: #7cc4a3; }
+.ems-lobby-done > .mud-icon-root { color: #7cc4a3; font-size: 4em; }
+
+.ems-lobby-foot { display: flex; align-items: center; justify-content: space-between; gap: 1em; margin-top: auto; color: #7d9a8d; font-size: 0.85em; }
+.ems-lobby-foot > span { display: inline-flex; align-items: center; gap: 0.6em; }
+.ems-lobby-foot .ems-lobby-pulse { width: 0.55em; height: 0.55em; }
+.ems-lobby-foot a { padding: 0.3em 0.9em; border: 1px solid rgba(255, 255, 255, 0.15); color: #9fb8ad; text-decoration: none; }
+.ems-lobby-foot a:hover { border-color: rgba(255, 255, 255, 0.4); color: #ffffff; }
+
+@keyframes ems-blink { 50% { opacity: 0.25; } }
+
+@keyframes ems-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
+  100% { box-shadow: 0 0 0 0.6em rgba(52, 211, 153, 0); }
+}
+
+@media (max-width: 900px) {
+  .ems-lobby { gap: 1.6em; padding: 1.4em 1.1em 1em; font-size: 14px; }
+  .ems-lobby-head { grid-template-columns: minmax(0, 1fr) auto; gap: 1em 1.4em; }
+  .ems-lobby-hotel { grid-column: 1 / -1; grid-row: 2; padding-left: 0; border-left: 0; }
+  .ems-lobby-time { font-size: 2.4em; }
+  .ems-lobby-row { grid-template-columns: 5.5em minmax(0, 1fr); row-gap: 0.3em; }
+  .ems-lobby-row-room, .ems-lobby-status { display: none; }
+  .ems-lobby-row .ems-lobby-sector { grid-column: 2; }
+}
+
+/* A phone held upright: the two names go one above the other, with the arrow turned to match. */
+@media (max-width: 600px) {
+  .ems-lobby-brand { gap: 0.6em; font-size: 1.15em; }
+  .ems-lobby-time { font-size: 2em; }
+  .ems-lobby-ampm { font-size: 1em; }
+  .ems-lobby-date { font-size: 0.8em; white-space: nowrap; }
+  .ems-lobby-card { padding: 1.1em 1.2em; }
+  .ems-lobby-pair { grid-template-columns: minmax(0, 1fr); gap: 0.4em; }
+  .ems-lobby-pair .ems-lobby-party:last-child { flex-direction: row; text-align: left; }
+  .ems-lobby-link.mud-icon-root { margin-left: 0.22em; transform: rotate(90deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ems-lobby::before, .ems-lobby-pulse, .ems-lobby-colon { animation: none; }
+  .ems-lobby-progress span { transition: none; }
 }

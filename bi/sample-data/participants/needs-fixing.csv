@@ -1,0 +1,11 @@
+Role,Name,Mobile,Email,Website,Sector,Day,From,To
+Investor,CIB,+20 100 555 0101,investments@cib.example,,Finance,2026-11-07,13:00,16:00
+Investor,CIB,+20 100 555 0101,investments@cib.example,,Energy,2026-11-08,10:00,12:00
+Sponsor,Acme Holdings,+20 100 555 0199,,,Finance,2026-11-07,13:00,15:00
+Presenter,,+20 122 555 0299,,,Retail,2026-11-07,13:00,15:00
+Presenter,Nameless Mobile,12345,,,Retail,2026-11-07,13:00,15:00
+Presenter,Rocket Mining,+20 122 555 0298,,,Space Mining,2026-11-07,13:00,15:00
+Presenter,Late Night,+20 122 555 0297,,,Retail,2026-11-07,17:00,16:00
+Presenter,Quick Chat,+20 122 555 0296,,,Retail,2026-11-07,13:00,13:30
+Presenter,Wrong Date,+20 122 555 0295,,,Retail,07/11/2026,13:00,15:00
+Presenter,Bad Site,+20 122 555 0294,,localhost:8080,Retail,2026-11-07,13:00,15:00

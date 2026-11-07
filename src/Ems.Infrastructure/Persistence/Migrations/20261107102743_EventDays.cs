@@ -30,7 +30,8 @@ namespace Ems.Infrastructure.Persistence.Migrations
                     type: "date",
                     nullable: true);
 
-                migrationBuilder.Sql($"UPDATE dbo.[{table}] SET [Date] = CONVERT(date, SYSDATETIME()) WHERE [Date] IS NULL;");
+                // In EXEC, so it compiles once the column is there: deployment scripts run a migration as one batch.
+                migrationBuilder.Sql($"EXEC(N'UPDATE dbo.[{table}] SET [Date] = CONVERT(date, SYSDATETIME()) WHERE [Date] IS NULL;');");
 
                 migrationBuilder.AlterColumn<DateOnly>(
                     name: "Date",

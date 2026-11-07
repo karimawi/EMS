@@ -1,0 +1,598 @@
+<?xml version="1.0"?>
+<DTS:Executable xmlns:DTS="www.microsoft.com/SqlServer/Dts"
+  DTS:refId="Package"
+  DTS:CreationDate="11/7/2026 11:00:00 AM"
+  DTS:CreationName="Microsoft.Package"
+  DTS:CreatorComputerName="EMS"
+  DTS:CreatorName="EMS"
+  DTS:Description="Loads every investor and presenter CSV file in SourceFolder. Each file is staged as text in etl.ParticipantStaging, then etl.usp_ImportParticipants checks every row against the web app's rules, registers new participants, adds their hours (merged per sector and day), skips what's already there and rejects the rest with a reason. Every row is logged to dbo.ETL_ImportLogs, and each file moves to SourceFolder\Archive once it has loaded."
+  DTS:DTSID="{A6CCBF66-4E08-5C89-8360-CEE319E4280E}"
+  DTS:ExecutableType="Microsoft.Package"
+  DTS:LastModifiedProductVersion="16.0.5685.0"
+  DTS:LocaleID="1033"
+  DTS:ObjectName="ParticipantImport"
+  DTS:PackageType="5"
+  DTS:ProtectionLevel="0"
+  DTS:VersionBuild="1"
+  DTS:VersionGUID="{F564E4BF-157C-534B-8029-7F27B70E674F}">
+  <DTS:Property
+    DTS:Name="PackageFormatVersion">8</DTS:Property>
+  <DTS:ConnectionManagers>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[EMS]"
+      DTS:CreationName="OLEDB"
+      DTS:DTSID="{6F4BCD2E-EC4A-5309-ACB2-B56C537B39DD}"
+      DTS:ObjectName="EMS">
+      <DTS:PropertyExpressions>
+        <DTS:PropertyExpression
+          DTS:Name="ConnectionString">@[$Package::EmsConnectionString]</DTS:PropertyExpression>
+      </DTS:PropertyExpressions>
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:ConnectRetryCount="1"
+          DTS:ConnectRetryInterval="5"
+          DTS:ConnectionString="Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=EMS;Provider=MSOLEDBSQL.1;Integrated Security=SSPI;Application Name=EMS participant import;Auto Translate=False;" />
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+    <DTS:ConnectionManager
+      DTS:refId="Package.ConnectionManagers[ParticipantCsv]"
+      DTS:CreationName="FLATFILE"
+      DTS:DelayValidation="True"
+      DTS:DTSID="{C554113D-0917-5A20-A5AE-CFFF7E4D4DD3}"
+      DTS:ObjectName="ParticipantCsv">
+      <DTS:PropertyExpressions>
+        <DTS:PropertyExpression
+          DTS:Name="ConnectionString">@[User::CurrentFile]</DTS:PropertyExpression>
+      </DTS:PropertyExpressions>
+      <DTS:ObjectData>
+        <DTS:ConnectionManager
+          DTS:Format="Delimited"
+          DTS:LocaleID="1033"
+          DTS:HeaderRowDelimiter="_x000D__x000A_"
+          DTS:ColumnNamesInFirstDataRow="True"
+          DTS:RowDelimiter=""
+          DTS:TextQualifier="_x0022_"
+          DTS:CodePage="65001"
+          DTS:ConnectionString="C:\EMS\Import\Participants\investors.csv">
+          <DTS:FlatFileColumns>
+          <DTS:FlatFileColumn
+            DTS:ColumnType="Delimited"
+            DTS:ColumnDelimiter="_x002C_"
+            DTS:MaximumWidth="40"
+            DTS:DataType="130"
+            DTS:TextQualified="True"
+            DTS:ObjectName="Role"
+            DTS:DTSID="{7A303C28-33C5-59E3-9C11-2A0C9C50BAA0}"
+            DTS:CreationName="" />
+          <DTS:FlatFileColumn
+            DTS:ColumnType="Delimited"
+            DTS:ColumnDelimiter="_x002C_"
+            DTS:MaximumWidth="300"
+            DTS:DataType="130"
+            DTS:TextQualified="True"
+            DTS:ObjectName="Name"
+            DTS:DTSID="{4871A91A-8A3A-57A5-844C-1930CA3ADD35}"
+            DTS:CreationName="" />
+          <DTS:FlatFileColumn
+            DTS:ColumnType="Delimited"
+            DTS:ColumnDelimiter="_x002C_"
+            DTS:MaximumWidth="60"
+            DTS:DataType="130"
+            DTS:TextQualified="True"
+            DTS:ObjectName="Mobile"
+            DTS:DTSID="{9EEBC14F-5F72-5162-AB58-2AA057508D0D}"
+            DTS:CreationName="" />
+          <DTS:FlatFileColumn
+            DTS:ColumnType="Delimited"
+            DTS:ColumnDelimiter="_x002C_"
+            DTS:MaximumWidth="400"
+            DTS:DataType="130"
+            DTS:TextQualified="True"
+            DTS:ObjectName="Email"
+            DTS:DTSID="{B4E25E89-C688-5D78-8E5A-8EAAA8A89FA5}"
+            DTS:CreationName="" />
+          <DTS:FlatFileColumn
+            DTS:ColumnType="Delimited"
+            DTS:ColumnDelimiter="_x002C_"
+            DTS:MaximumWidth="400"
+            DTS:DataType="130"
+            DTS:TextQualified="True"
+            DTS:ObjectName="Website"
+            DTS:DTSID="{E46FDB41-6123-5D27-82FF-87DC882C8B0A}"
+            DTS:CreationName="" />
+          <DTS:FlatFileColumn
+            DTS:ColumnType="Delimited"
+            DTS:ColumnDelimiter="_x002C_"
+            DTS:MaximumWidth="150"
+            DTS:DataType="130"
+            DTS:TextQualified="True"
+            DTS:ObjectName="Sector"
+            DTS:DTSID="{15A5489A-3052-5BD6-99B4-7D6453983DA7}"
+            DTS:CreationName="" />
+          <DTS:FlatFileColumn
+            DTS:ColumnType="Delimited"
+            DTS:ColumnDelimiter="_x002C_"
+            DTS:MaximumWidth="40"
+            DTS:DataType="130"
+            DTS:TextQualified="True"
+            DTS:ObjectName="Day"
+            DTS:DTSID="{CA8F05FC-7839-5A11-924A-78F61F518E98}"
+            DTS:CreationName="" />
+          <DTS:FlatFileColumn
+            DTS:ColumnType="Delimited"
+            DTS:ColumnDelimiter="_x002C_"
+            DTS:MaximumWidth="40"
+            DTS:DataType="130"
+            DTS:TextQualified="True"
+            DTS:ObjectName="From"
+            DTS:DTSID="{62ED11E5-75A3-5CAE-8FE6-56A66FBB991B}"
+            DTS:CreationName="" />
+          <DTS:FlatFileColumn
+            DTS:ColumnType="Delimited"
+            DTS:ColumnDelimiter="_x000D__x000A_"
+            DTS:MaximumWidth="40"
+            DTS:DataType="130"
+            DTS:TextQualified="True"
+            DTS:ObjectName="To"
+            DTS:DTSID="{AC4BBC2B-1281-55C1-97D2-447679C9397F}"
+            DTS:CreationName="" />
+          </DTS:FlatFileColumns>
+        </DTS:ConnectionManager>
+      </DTS:ObjectData>
+    </DTS:ConnectionManager>
+  </DTS:ConnectionManagers>
+  <DTS:PackageParameters>
+    <DTS:PackageParameter
+      DTS:CreationName=""
+      DTS:DataType="8"
+      DTS:Description="Folder that holds the investor and presenter CSV files (header: Role,Name,Mobile,Email,Website,Sector,Day,From,To)."
+      DTS:DTSID="{93F2D6F2-64D4-5C5A-8BEF-FAC090E86522}"
+      DTS:ObjectName="SourceFolder">
+      <DTS:Property
+        DTS:DataType="8"
+        DTS:Name="ParameterValue">C:\EMS\Import\Participants</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter
+      DTS:CreationName=""
+      DTS:DataType="8"
+      DTS:Description="Which files in SourceFolder to load."
+      DTS:DTSID="{C17C591E-7E3D-5C2B-A793-3D523ECA14CB}"
+      DTS:ObjectName="FileSpec">
+      <DTS:Property
+        DTS:DataType="8"
+        DTS:Name="ParameterValue">*.csv</DTS:Property>
+    </DTS:PackageParameter>
+    <DTS:PackageParameter
+      DTS:CreationName=""
+      DTS:DataType="8"
+      DTS:Description="OLE DB connection string of the EMS database."
+      DTS:DTSID="{5C031AA0-2987-5C77-80B4-17B81D50C6CA}"
+      DTS:ObjectName="EmsConnectionString">
+      <DTS:Property
+        DTS:DataType="8"
+        DTS:Name="ParameterValue">Data Source=(localdb)\MSSQLLocalDB;Initial Catalog=EMS;Provider=MSOLEDBSQL.1;Integrated Security=SSPI;Application Name=EMS participant import;Auto Translate=False;</DTS:Property>
+    </DTS:PackageParameter>
+  </DTS:PackageParameters>
+  <DTS:Variables>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:Description="The file the loop is currently loading (fully qualified path)."
+      DTS:DTSID="{822FB9E4-756C-5D8F-AD70-42D7E31586F3}"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="CurrentFile">
+      <DTS:VariableValue
+        DTS:DataType="8">C:\EMS\Import\Participants\investors.csv</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:Description="Just the name of the current file, which tags its staged rows and its log rows."
+      DTS:DTSID="{A14AC0B9-29DE-5F9B-909A-366A117DE8FA}"
+      DTS:EvaluateAsExpression="True"
+      DTS:Expression="RIGHT(@[User::CurrentFile], FINDSTRING(REVERSE(@[User::CurrentFile]), &quot;\\&quot;, 1) - 1)"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="FileName">
+      <DTS:VariableValue
+        DTS:DataType="8">investors.csv</DTS:VariableValue>
+    </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:Description="Where loaded files go: an Archive folder inside SourceFolder. The loop doesn't look in subfolders, so a file is only ever loaded once."
+      DTS:DTSID="{99B86F16-C4B5-56CA-8EC4-88C2C9E2707F}"
+      DTS:EvaluateAsExpression="True"
+      DTS:Expression="@[$Package::SourceFolder] + &quot;\\Archive&quot;"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="ArchiveFolder">
+      <DTS:VariableValue
+        DTS:DataType="8">C:\EMS\Import\Participants\Archive</DTS:VariableValue>
+    </DTS:Variable>
+  </DTS:Variables>
+  <DTS:Executables>
+    <DTS:Executable
+      DTS:refId="Package\Make the archive folder"
+      DTS:CreationName="Microsoft.FileSystemTask"
+      DTS:Description="Creates SourceFolder\Archive, or carries on if it's already there."
+      DTS:DTSID="{3FF6FD36-06AF-57F1-88C2-F9074FCA2FED}"
+      DTS:ExecutableType="Microsoft.FileSystemTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Make the archive folder"
+      DTS:TaskContact="File System Task;Microsoft Corporation; SQL Server 2019; (C) 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <FileSystemData
+          TaskOperationType="CreateDirectory"
+          TaskOverwriteDestFile="True"
+          TaskSourcePath="User::ArchiveFolder"
+          TaskIsSourceVariable="True" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
+      DTS:refId="Package\Each participant file"
+      DTS:CreationName="STOCK:FOREACHLOOP"
+      DTS:Description="Stages, checks and archives every matching file in SourceFolder, one at a time."
+      DTS:DTSID="{B717C8EB-FA6C-5E1F-995C-D0C21EDF6F4C}"
+      DTS:ExecutableType="STOCK:FOREACHLOOP"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Each participant file">
+      <DTS:ForEachEnumerator
+        DTS:CreationName="Microsoft.ForEachFileEnumerator"
+        DTS:DTSID="{4319F4F3-1B1A-5BA0-8214-45B157EA0945}"
+        DTS:ObjectName="{EC5EBA9F-6288-5CE4-A8DD-C10369AB654B}">
+        <DTS:PropertyExpressions>
+          <DTS:PropertyExpression
+            DTS:Name="Directory">@[$Package::SourceFolder]</DTS:PropertyExpression>
+          <DTS:PropertyExpression
+            DTS:Name="FileSpec">@[$Package::FileSpec]</DTS:PropertyExpression>
+        </DTS:PropertyExpressions>
+        <DTS:ObjectData>
+          <ForEachFileEnumeratorProperties>
+            <FEFEProperty
+              Folder="C:\EMS\Import\Participants" />
+            <FEFEProperty
+              FileSpec="*.csv" />
+            <FEFEProperty
+              FileNameRetrievalType="0" />
+            <FEFEProperty
+              Recurse="0" />
+          </ForEachFileEnumeratorProperties>
+        </DTS:ObjectData>
+      </DTS:ForEachEnumerator>
+      <DTS:Variables />
+      <DTS:Executables>
+        <DTS:Executable
+          DTS:refId="Package\Each participant file\Clear earlier staging"
+          DTS:CreationName="Microsoft.ExecuteSQLTask"
+          DTS:Description="Drops any rows a failed earlier run left behind for this file, so it's staged exactly once."
+          DTS:DTSID="{3B03BFE5-1C2B-5867-8EBB-429267C854FC}"
+          DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Clear earlier staging"
+          DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+          DTS:ThreadHint="0">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData
+              SQLTask:Connection="{6F4BCD2E-EC4A-5309-ACB2-B56C537B39DD}"
+              SQLTask:TimeOut="0"
+              SQLTask:SqlStatementSource="DELETE FROM etl.ParticipantStaging WHERE FileName = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+              <SQLTask:ParameterBinding
+                SQLTask:ParameterName="0"
+                SQLTask:DtsVariableName="User::FileName"
+                SQLTask:ParameterDirection="Input"
+                SQLTask:DataType="130"
+                SQLTask:ParameterSize="260" />
+            </SQLTask:SqlTaskData>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable
+          DTS:refId="Package\Each participant file\Stage participant file"
+          DTS:CreationName="Microsoft.Pipeline"
+          DTS:DelayValidation="True"
+          DTS:Description="Copies the file's rows into etl.ParticipantStaging as text, tagged with the file's name."
+          DTS:DTSID="{302C4E2C-0F87-5AAB-87E7-88FE61867490}"
+          DTS:ExecutableType="Microsoft.Pipeline"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Stage participant file"
+          DTS:TaskContact="Performs high-performance data extraction, transformation and loading;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <pipeline
+              version="1">
+              <components>
+              <component
+                refId="Package\Each participant file\Stage participant file\Read participant CSV"
+                componentClassID="Microsoft.FlatFileSource"
+                contactInfo="Flat File Source;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;1"
+                description="Reads every column as text. A value too long for its staging column is cut short rather than failing the file; the checks then reject it, since every real limit is shorter."
+                localeId="1033"
+                name="Read participant CSV"
+                usesDispositions="true"
+                version="1">
+                <properties>
+                  <property dataType="System.Boolean" description="Specifies whether zero-length columns are treated as null." name="RetainNulls">true</property>
+                  <property dataType="System.String" description="Specifies the name of an output column containing the file name. If no name is specified, no output column containing the file name will be generated." name="FileNameColumnName"></property>
+                </properties>
+                <connections>
+                  <connection refId="Package\Each participant file\Stage participant file\Read participant CSV.Connections[FlatFileConnection]" connectionManagerID="Package.ConnectionManagers[ParticipantCsv]" connectionManagerRefId="Package.ConnectionManagers[ParticipantCsv]" name="FlatFileConnection" />
+                </connections>
+                <outputs>
+                  <output refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output]" name="Flat File Source Output">
+                    <outputColumns>
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Role]" dataType="wstr" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[Role]" length="40" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Role]" name="Role" truncationRowDisposition="IgnoreFailure">
+                        <properties>
+                          <property dataType="System.Boolean" description="Indicates whether the column uses the faster, locale-neutral parsing routines." name="FastParse">false</property>
+                          <property dataType="System.Boolean" description="Indicates whether the data is in binary format." name="UseBinaryFormat">false</property>
+                        </properties>
+                      </outputColumn>
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Name]" dataType="wstr" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[Name]" length="300" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Name]" name="Name" truncationRowDisposition="IgnoreFailure">
+                        <properties>
+                          <property dataType="System.Boolean" description="Indicates whether the column uses the faster, locale-neutral parsing routines." name="FastParse">false</property>
+                          <property dataType="System.Boolean" description="Indicates whether the data is in binary format." name="UseBinaryFormat">false</property>
+                        </properties>
+                      </outputColumn>
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Mobile]" dataType="wstr" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[Mobile]" length="60" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Mobile]" name="Mobile" truncationRowDisposition="IgnoreFailure">
+                        <properties>
+                          <property dataType="System.Boolean" description="Indicates whether the column uses the faster, locale-neutral parsing routines." name="FastParse">false</property>
+                          <property dataType="System.Boolean" description="Indicates whether the data is in binary format." name="UseBinaryFormat">false</property>
+                        </properties>
+                      </outputColumn>
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Email]" dataType="wstr" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[Email]" length="400" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Email]" name="Email" truncationRowDisposition="IgnoreFailure">
+                        <properties>
+                          <property dataType="System.Boolean" description="Indicates whether the column uses the faster, locale-neutral parsing routines." name="FastParse">false</property>
+                          <property dataType="System.Boolean" description="Indicates whether the data is in binary format." name="UseBinaryFormat">false</property>
+                        </properties>
+                      </outputColumn>
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Website]" dataType="wstr" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[Website]" length="400" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Website]" name="Website" truncationRowDisposition="IgnoreFailure">
+                        <properties>
+                          <property dataType="System.Boolean" description="Indicates whether the column uses the faster, locale-neutral parsing routines." name="FastParse">false</property>
+                          <property dataType="System.Boolean" description="Indicates whether the data is in binary format." name="UseBinaryFormat">false</property>
+                        </properties>
+                      </outputColumn>
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Sector]" dataType="wstr" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[Sector]" length="150" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Sector]" name="Sector" truncationRowDisposition="IgnoreFailure">
+                        <properties>
+                          <property dataType="System.Boolean" description="Indicates whether the column uses the faster, locale-neutral parsing routines." name="FastParse">false</property>
+                          <property dataType="System.Boolean" description="Indicates whether the data is in binary format." name="UseBinaryFormat">false</property>
+                        </properties>
+                      </outputColumn>
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Day]" dataType="wstr" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[Day]" length="40" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Day]" name="Day" truncationRowDisposition="IgnoreFailure">
+                        <properties>
+                          <property dataType="System.Boolean" description="Indicates whether the column uses the faster, locale-neutral parsing routines." name="FastParse">false</property>
+                          <property dataType="System.Boolean" description="Indicates whether the data is in binary format." name="UseBinaryFormat">false</property>
+                        </properties>
+                      </outputColumn>
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[From]" dataType="wstr" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[From]" length="40" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[From]" name="From" truncationRowDisposition="IgnoreFailure">
+                        <properties>
+                          <property dataType="System.Boolean" description="Indicates whether the column uses the faster, locale-neutral parsing routines." name="FastParse">false</property>
+                          <property dataType="System.Boolean" description="Indicates whether the data is in binary format." name="UseBinaryFormat">false</property>
+                        </properties>
+                      </outputColumn>
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[To]" dataType="wstr" errorOrTruncationOperation="Conversion" errorRowDisposition="FailComponent" externalMetadataColumnId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[To]" length="40" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[To]" name="To" truncationRowDisposition="IgnoreFailure">
+                        <properties>
+                          <property dataType="System.Boolean" description="Indicates whether the column uses the faster, locale-neutral parsing routines." name="FastParse">false</property>
+                          <property dataType="System.Boolean" description="Indicates whether the data is in binary format." name="UseBinaryFormat">false</property>
+                        </properties>
+                      </outputColumn>
+                    </outputColumns>
+                    <externalMetadataColumns isUsed="True">
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[Role]" dataType="wstr" length="40" name="Role" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[Name]" dataType="wstr" length="300" name="Name" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[Mobile]" dataType="wstr" length="60" name="Mobile" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[Email]" dataType="wstr" length="400" name="Email" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[Website]" dataType="wstr" length="400" name="Website" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[Sector]" dataType="wstr" length="150" name="Sector" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[Day]" dataType="wstr" length="40" name="Day" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[From]" dataType="wstr" length="40" name="From" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].ExternalColumns[To]" dataType="wstr" length="40" name="To" />
+                    </externalMetadataColumns>
+                  </output>
+                  <output refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Error Output]" isErrorOut="true" name="Flat File Source Error Output">
+                    <outputColumns>
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]" codePage="65001" dataType="text" description="Flat File Source Error Output Column" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Error Output].Columns[Flat File Source Error Output Column]" name="Flat File Source Error Output Column" />
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+                    </outputColumns>
+                    <externalMetadataColumns />
+                  </output>
+                </outputs>
+              </component>
+              <component
+                refId="Package\Each participant file\Stage participant file\Add the file name"
+                componentClassID="Microsoft.DerivedColumn"
+                contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+                description="Stamps every row with the name of the file it came from, which is how the procedure finds this file's rows."
+                name="Add the file name"
+                usesDispositions="true">
+                <inputs>
+                  <input refId="Package\Each participant file\Stage participant file\Add the file name.Inputs[Derived Column Input]" description="Input to the Derived Column Transformation" name="Derived Column Input">
+                    <externalMetadataColumns />
+                  </input>
+                </inputs>
+                <outputs>
+                  <output refId="Package\Each participant file\Stage participant file\Add the file name.Outputs[Derived Column Output]" description="Default Output of the Derived Column Transformation" exclusionGroup="1" name="Derived Column Output" synchronousInputId="Package\Each participant file\Stage participant file\Add the file name.Inputs[Derived Column Input]">
+                    <outputColumns>
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Add the file name.Outputs[Derived Column Output].Columns[FileName]" dataType="wstr" length="260" errorOrTruncationOperation="Computation" errorRowDisposition="FailComponent" lineageId="Package\Each participant file\Stage participant file\Add the file name.Outputs[Derived Column Output].Columns[FileName]" name="FileName" truncationRowDisposition="FailComponent">
+                        <properties>
+                          <property containsID="true" dataType="System.String" description="Derived Column Expression" name="Expression">(DT_WSTR,260)@[User::FileName]</property>
+                          <property containsID="true" dataType="System.String" description="Derived Column Friendly Expression" expressionType="Notify" name="FriendlyExpression">(DT_WSTR,260)@[User::FileName]</property>
+                        </properties>
+                      </outputColumn>
+                    </outputColumns>
+                    <externalMetadataColumns />
+                  </output>
+                  <output refId="Package\Each participant file\Stage participant file\Add the file name.Outputs[Derived Column Error Output]" description="Error Output of the Derived Column Transformation" exclusionGroup="1" isErrorOut="true" name="Derived Column Error Output" synchronousInputId="Package\Each participant file\Stage participant file\Add the file name.Inputs[Derived Column Input]">
+                    <outputColumns>
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Add the file name.Outputs[Derived Column Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Each participant file\Stage participant file\Add the file name.Outputs[Derived Column Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Add the file name.Outputs[Derived Column Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Each participant file\Stage participant file\Add the file name.Outputs[Derived Column Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+                    </outputColumns>
+                    <externalMetadataColumns />
+                  </output>
+                </outputs>
+              </component>
+              <component
+                refId="Package\Each participant file\Stage participant file\Stage rows as text"
+                componentClassID="Microsoft.OLEDBDestination"
+                contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+                description="Bulk-loads the file's rows, as text and in file order, into etl.ParticipantStaging."
+                name="Stage rows as text"
+                usesDispositions="true"
+                version="4">
+                <properties>
+                  <property dataType="System.Int32" description="The number of seconds before a command times out.  A value of 0 indicates an infinite time-out." name="CommandTimeout">0</property>
+                  <property dataType="System.String" description="Specifies the name of the database object used to open a rowset." name="OpenRowset">[etl].[ParticipantStaging]</property>
+                  <property dataType="System.String" description="Specifies the variable that contains the name of the database object used to open a rowset." name="OpenRowsetVariable"></property>
+                  <property dataType="System.String" description="The SQL command to be executed." name="SqlCommand"></property>
+                  <property dataType="System.Int32" description="Specifies the column code page to use when code page information is unavailable from the data source." name="DefaultCodePage">1252</property>
+                  <property dataType="System.Boolean" description="Forces the use of the DefaultCodePage property value when describing character data." name="AlwaysUseDefaultCodePage">false</property>
+                  <property dataType="System.Int32" description="Specifies the mode used to access the database." name="AccessMode" typeConverter="AccessMode">3</property>
+                  <property dataType="System.Boolean" description="Indicates whether the values supplied for identity columns will be copied to the destination. If false, values for identity columns will be auto-generated at the destination. Applies only if fast load is turned on." name="FastLoadKeepIdentity">false</property>
+                  <property dataType="System.Boolean" description="Indicates whether the columns containing null will have null inserted in the destination. If false, columns containing null will have their default values inserted at the destination. Applies only if fast load is turned on." name="FastLoadKeepNulls">true</property>
+                  <property dataType="System.String" description="Specifies options to be used with fast load.  Applies only if fast load is turned on." name="FastLoadOptions"></property>
+                  <property dataType="System.Int32" description="Specifies when commits are issued during data insertion.  A value of 0 specifies that one commit will be issued at the end of data insertion.  Applies only if fast load is turned on." name="FastLoadMaxInsertCommitSize">2147483647</property>
+                </properties>
+                <connections>
+                  <connection refId="Package\Each participant file\Stage participant file\Stage rows as text.Connections[OleDbConnection]" connectionManagerID="Package.ConnectionManagers[EMS]" connectionManagerRefId="Package.ConnectionManagers[EMS]" description="The OLE DB runtime connection used to access the database." name="OleDbConnection" />
+                </connections>
+                <inputs>
+                  <input refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input]" errorOrTruncationOperation="Insert" errorRowDisposition="FailComponent" hasSideEffects="true" name="OLE DB Destination Input">
+                    <inputColumns>
+                      <inputColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].Columns[FileName]" cachedDataType="wstr" cachedLength="260" cachedName="FileName" externalMetadataColumnId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[FileName]" lineageId="Package\Each participant file\Stage participant file\Add the file name.Outputs[Derived Column Output].Columns[FileName]" />
+                      <inputColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].Columns[Role]" cachedDataType="wstr" cachedLength="40" cachedName="Role" externalMetadataColumnId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[Role]" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Role]" />
+                      <inputColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].Columns[Name]" cachedDataType="wstr" cachedLength="300" cachedName="Name" externalMetadataColumnId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[Name]" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Name]" />
+                      <inputColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].Columns[Mobile]" cachedDataType="wstr" cachedLength="60" cachedName="Mobile" externalMetadataColumnId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[Mobile]" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Mobile]" />
+                      <inputColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].Columns[Email]" cachedDataType="wstr" cachedLength="400" cachedName="Email" externalMetadataColumnId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[Email]" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Email]" />
+                      <inputColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].Columns[Website]" cachedDataType="wstr" cachedLength="400" cachedName="Website" externalMetadataColumnId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[Website]" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Website]" />
+                      <inputColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].Columns[Sector]" cachedDataType="wstr" cachedLength="150" cachedName="Sector" externalMetadataColumnId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[Sector]" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Sector]" />
+                      <inputColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].Columns[Day]" cachedDataType="wstr" cachedLength="40" cachedName="Day" externalMetadataColumnId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[Day]" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[Day]" />
+                      <inputColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].Columns[From]" cachedDataType="wstr" cachedLength="40" cachedName="From" externalMetadataColumnId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[From]" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[From]" />
+                      <inputColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].Columns[To]" cachedDataType="wstr" cachedLength="40" cachedName="To" externalMetadataColumnId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[To]" lineageId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output].Columns[To]" />
+                    </inputColumns>
+                    <externalMetadataColumns isUsed="True">
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[Id]" dataType="i4" name="Id" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[FileName]" dataType="wstr" length="260" name="FileName" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[Role]" dataType="wstr" length="40" name="Role" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[Name]" dataType="wstr" length="300" name="Name" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[Mobile]" dataType="wstr" length="60" name="Mobile" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[Email]" dataType="wstr" length="400" name="Email" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[Website]" dataType="wstr" length="400" name="Website" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[Sector]" dataType="wstr" length="150" name="Sector" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[Day]" dataType="wstr" length="40" name="Day" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[From]" dataType="wstr" length="40" name="From" />
+                      <externalMetadataColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input].ExternalColumns[To]" dataType="wstr" length="40" name="To" />
+                    </externalMetadataColumns>
+                  </input>
+                </inputs>
+                <outputs>
+                  <output refId="Package\Each participant file\Stage participant file\Stage rows as text.Outputs[OLE DB Destination Error Output]" exclusionGroup="1" isErrorOut="true" name="OLE DB Destination Error Output" synchronousInputId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input]">
+                    <outputColumns>
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Each participant file\Stage participant file\Stage rows as text.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+                      <outputColumn refId="Package\Each participant file\Stage participant file\Stage rows as text.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Each participant file\Stage participant file\Stage rows as text.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+                    </outputColumns>
+                    <externalMetadataColumns />
+                  </output>
+                </outputs>
+              </component>
+              </components>
+              <paths>
+              <path refId="Package\Each participant file\Stage participant file.Paths[Flat File Source Output]" endId="Package\Each participant file\Stage participant file\Add the file name.Inputs[Derived Column Input]" name="Flat File Source Output" startId="Package\Each participant file\Stage participant file\Read participant CSV.Outputs[Flat File Source Output]" />
+              <path refId="Package\Each participant file\Stage participant file.Paths[Derived Column Output]" endId="Package\Each participant file\Stage participant file\Stage rows as text.Inputs[OLE DB Destination Input]" name="Derived Column Output" startId="Package\Each participant file\Stage participant file\Add the file name.Outputs[Derived Column Output]" />
+              </paths>
+            </pipeline>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable
+          DTS:refId="Package\Each participant file\Check and apply the rows"
+          DTS:CreationName="Microsoft.ExecuteSQLTask"
+          DTS:Description="Runs etl.usp_ImportParticipants for this file: every row is checked, the good ones are applied in one transaction, and every row is logged with what happened to it."
+          DTS:DTSID="{67908290-E23D-537F-8934-CF9ED9CA6CD9}"
+          DTS:ExecutableType="Microsoft.ExecuteSQLTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Check and apply the rows"
+          DTS:TaskContact="Execute SQL Task; Microsoft Corporation; SQL Server 2019; © 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+          DTS:ThreadHint="0">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <SQLTask:SqlTaskData
+              SQLTask:Connection="{6F4BCD2E-EC4A-5309-ACB2-B56C537B39DD}"
+              SQLTask:TimeOut="0"
+              SQLTask:SqlStatementSource="EXEC etl.usp_ImportParticipants @FileName = ?;" xmlns:SQLTask="www.microsoft.com/sqlserver/dts/tasks/sqltask">
+              <SQLTask:ParameterBinding
+                SQLTask:ParameterName="0"
+                SQLTask:DtsVariableName="User::FileName"
+                SQLTask:ParameterDirection="Input"
+                SQLTask:DataType="130"
+                SQLTask:ParameterSize="260" />
+            </SQLTask:SqlTaskData>
+          </DTS:ObjectData>
+        </DTS:Executable>
+        <DTS:Executable
+          DTS:refId="Package\Each participant file\Archive participant file"
+          DTS:CreationName="Microsoft.FileSystemTask"
+          DTS:Description="Moves the file into SourceFolder\Archive once it has loaded, so the next run doesn't load it again. A file that fails to load stays where it is."
+          DTS:DTSID="{526AC30E-17F2-5A23-8574-F26882F30C45}"
+          DTS:ExecutableType="Microsoft.FileSystemTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Archive participant file"
+          DTS:TaskContact="File System Task;Microsoft Corporation; SQL Server 2019; (C) 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+          DTS:ThreadHint="0">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <FileSystemData
+              TaskOperationType="MoveFile"
+              TaskOverwriteDestFile="True"
+              TaskSourcePath="User::CurrentFile"
+              TaskIsSourceVariable="True"
+              TaskDestinationPath="User::ArchiveFolder"
+              TaskIsDestinationVariable="True" />
+          </DTS:ObjectData>
+        </DTS:Executable>
+      </DTS:Executables>
+      <DTS:PrecedenceConstraints>
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package\Each participant file.PrecedenceConstraints[Staging cleared]"
+          DTS:CreationName=""
+          DTS:DTSID="{142796CD-3509-5C64-BDCB-C78A70CE4301}"
+          DTS:From="Package\Each participant file\Clear earlier staging"
+          DTS:LogicalAnd="True"
+          DTS:ObjectName="Staging cleared"
+          DTS:To="Package\Each participant file\Stage participant file" />
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package\Each participant file.PrecedenceConstraints[File staged]"
+          DTS:CreationName=""
+          DTS:DTSID="{4384AD11-9B90-52A3-BA5A-6D87AE74BAF6}"
+          DTS:From="Package\Each participant file\Stage participant file"
+          DTS:LogicalAnd="True"
+          DTS:ObjectName="File staged"
+          DTS:To="Package\Each participant file\Check and apply the rows" />
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package\Each participant file.PrecedenceConstraints[Rows applied]"
+          DTS:CreationName=""
+          DTS:DTSID="{1D2B6A09-0C20-5E69-A22C-E50E335F2E41}"
+          DTS:From="Package\Each participant file\Check and apply the rows"
+          DTS:LogicalAnd="True"
+          DTS:ObjectName="Rows applied"
+          DTS:To="Package\Each participant file\Archive participant file" />
+      </DTS:PrecedenceConstraints>
+      <DTS:ForEachVariableMappings>
+        <DTS:ForEachVariableMapping
+          DTS:CreationName=""
+          DTS:DTSID="{21672404-F827-5788-882C-8C9D4073B0D6}"
+          DTS:ObjectName="{0FAACC1A-E4FB-5321-8975-391901E3DF63}"
+          DTS:ValueIndex="0"
+          DTS:VariableName="User::CurrentFile" />
+      </DTS:ForEachVariableMappings>
+    </DTS:Executable>
+  </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package.PrecedenceConstraints[Archive folder ready]"
+          DTS:CreationName=""
+          DTS:DTSID="{B33978F0-5B2B-5714-8E52-52D903FBB635}"
+          DTS:From="Package\Make the archive folder"
+          DTS:LogicalAnd="True"
+          DTS:ObjectName="Archive folder ready"
+          DTS:To="Package\Each participant file" />
+  </DTS:PrecedenceConstraints>
+</DTS:Executable>

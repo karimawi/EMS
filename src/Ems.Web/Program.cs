@@ -1,13 +1,16 @@
 using Ems.Application;
 using Ems.Infrastructure;
 using Ems.Infrastructure.Persistence;
+using Ems.Web;
 using Ems.Web.Components;
 using Ems.Web.Endpoints;
 using Ems.Web.Services;
 using MudBlazor;
 using MudBlazor.Services;
 
-var builder = WebApplication.CreateBuilder(args);
+// "demo clear" and the like run a command against the database and exit; see DemoCommand.
+var demo = DemoCommand.IsDemoCommand(args);
+var builder = WebApplication.CreateBuilder(demo ? [] : args);
 
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 builder.Services.AddMudServices(options =>
@@ -22,6 +25,11 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddWebUi(builder.Configuration);
 
 var app = builder.Build();
+
+if (demo)
+{
+    return await DemoCommand.RunAsync(app.Services, args);
+}
 
 if (!app.Environment.IsDevelopment())
 {
@@ -44,3 +52,4 @@ app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
 
 await app.Services.InitializeDatabaseAsync();
 await app.RunAsync();
+return 0;

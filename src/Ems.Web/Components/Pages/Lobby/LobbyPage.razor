@@ -1,6 +1,6 @@
 @page "/lobby/{HotelId:int}"
 @layout KioskLayout
-@implements IDisposable
+@implements IAsyncDisposable
 @using System.Globalization
 @using Ems.Application.Hotels
 @using Ems.Application.Invites
@@ -14,12 +14,13 @@
 @inject IParticipantService<Investor> Investors
 @inject IParticipantService<Presenter> Presenters
 @inject EventCalendar Calendar
+@inject IJSRuntime JS
 
 @* The hotel lobby's departures board: what's on in each room now, what's next, and the rest of the day. *@
 <PageTitle>@($"{_hotel?.Name ?? "Lobby"} · EFG Events")</PageTitle>
 <LiveUpdates Areas="DataArea.Reservations | DataArea.Hotels | DataArea.Participants | DataArea.Sectors" OnChanged="LoadAsync" />
 
-<div class="ems-lobby">
+<div class="ems-lobby" @ref="_root">
     <header class="ems-lobby-head">
         <LobbyBrand />
         @if (_hotel is not null)
@@ -93,19 +94,44 @@
 
         @if (board.Later.Count > 0)
         {
-            <section class="ems-lobby-section">
-                <h2>@(board.NextDay == Today ? "Later today" : IsTomorrow(board.NextDay!.Value) ? "Later tomorrow" : $"Later on {board.NextDay.Value.ToDisplayString()}")</h2>
-                <div class="ems-lobby-board">
-                    @foreach (var meeting in board.Later)
+            // As many rows as fit on the screen; when there are more, they take turns, a page at a time.
+            var later = board.Later;
+            var perPage = RowsPerPage(later.Count);
+            var pageCount = PageCount(later.Count, perPage);
+            var page = Math.Min(_page, pageCount - 1);
+            var rows = later.Skip(page * perPage).Take(perPage).ToList();
+            <section class="ems-lobby-section ems-lobby-later" aria-label="Later meetings">
+                <h2>
+                    @(board.NextDay == Today ? "Later today" : IsTomorrow(board.NextDay!.Value) ? "Later tomorrow" : $"Later on {board.NextDay.Value.ToDisplayString()}")
+                    @if (pageCount > 1)
                     {
-                        <div class="ems-lobby-row">
-                            <span class="ems-lobby-row-time">@meeting.Time.Start.ToDisplayString()</span>
-                            <span class="ems-lobby-row-room">@meeting.RoomName</span>
-                            <span class="ems-lobby-row-pair">@meeting.InvestorName <MudIcon Icon="@Icons.Material.Rounded.SyncAlt" /> @meeting.PresenterName</span>
-                            <span class="ems-lobby-sector"><MudIcon Icon="@SectorIcons.Svg(SectorIconOf(meeting.SectorId))" />@meeting.SectorName</span>
-                            <span class="ems-lobby-status">Scheduled</span>
-                        </div>
+                        @Pages(page, pageCount)
+                        <span class="ems-lobby-countdown">@($"{later.Count} meetings")</span>
                     }
+                </h2>
+                <div class="ems-lobby-later-body">
+                    @* Never seen: the screen measures it to know how tall a row is. *@
+                    <div class="ems-lobby-row ems-lobby-probe" aria-hidden="true">
+                        <span class="ems-lobby-row-time">12:00 PM</span>
+                        <span class="ems-lobby-row-room">Room</span>
+                        <span class="ems-lobby-row-pair"><span>Investor</span><MudIcon Icon="@Icons.Material.Rounded.SyncAlt" /><span>Presenter</span></span>
+                        <span class="ems-lobby-sector"><MudIcon Icon="@Icons.Material.Rounded.Category" /><span>Sector</span></span>
+                        <span class="ems-lobby-status">Scheduled</span>
+                    </div>
+                    <div class="ems-lobby-viewport">
+                        @* One line of markup for the page leaving and the page arriving: the element a page had on screen
+                           carries on as it leaves, and only its class changes. *@
+                        @foreach (var shown in (_leaving is { } leaving ? [leaving] : Array.Empty<PageView>()).Append(new PageView(_pageVersion, rows, Leaving: false)))
+                        {
+                            <div class="@(shown.Leaving ? "ems-lobby-page is-leaving" : "ems-lobby-page")" @key="shown.Version" aria-hidden="@(shown.Leaving ? "true" : null)">
+                                @for (var index = 0; index < shown.Rows.Count; index++)
+                                {
+                                    @Row(shown.Rows[index], index)
+                                }
+                            </div>
+                        }
+                    </div>
+                    @Timeline(later, rows, page, pageCount)
                 </div>
             </section>
         }
@@ -120,7 +146,26 @@
 @code {
     private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
 
+    // How long each page of later meetings stays up, and how long the one before takes to leave.
+    private static readonly TimeSpan PageFor = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan LeaveFor = TimeSpan.FromMilliseconds(700);
+
     private PeriodicTimer? _timer;
+    private ElementReference _root;
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<LobbyPage>? _self;
+    private CancellationTokenSource? _paging;
+    private bool _boardShown;
+
+    // Rows that fit on their own, and with the time line under them. Guesses until the screen has been measured.
+    private int _rowsAlone = 5;
+    private int _rowsWithTimeline = 4;
+    private int _page;
+
+    // Goes up whenever a different page comes up, which plays its entrance and restarts its countdown.
+    private int _pageVersion;
+    private PageView? _leaving;
+    private DateTime _flippedUtc;
     private HotelDetails? _hotel;
     private IReadOnlyList<MeetingSummary> _meetings = [];
     private Dictionary<int, SectorIcon> _sectorIcons = [];
@@ -157,6 +202,98 @@
         _ = TickAsync(_timer);
     }
 
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        var boardShown = _loaded && Board.Later.Count > 0;
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/lobby.js");
+            await _module.InvokeVoidAsync("watch", _root, _self);
+            RestartPaging();
+        }
+        else if (boardShown && !_boardShown && _module is not null)
+        {
+            await _module.InvokeVoidAsync("refresh");
+        }
+
+        _boardShown = boardShown;
+    }
+
+    /// <summary>How many rows of later meetings fit on the screen: on their own, and with the time line under them.</summary>
+    [JSInvokable]
+    public void FitRows(int alone, int withTimeline)
+    {
+        var count = Board.Later.Count;
+        var before = RowsPerPage(count);
+        var first = Math.Min(_page, PageCount(count, before) - 1) * before;
+
+        _rowsAlone = Math.Max(1, alone);
+        _rowsWithTimeline = Math.Clamp(withTimeline, 1, _rowsAlone);
+        var after = RowsPerPage(count);
+        if (after != before)
+        {
+            // Whatever was at the top stays on screen.
+            _page = first / after;
+            _leaving = null;
+            RestartPaging();
+        }
+
+        StateHasChanged();
+    }
+
+    // All the later meetings fit if they can go without the time line; otherwise the time line takes its space.
+    private int RowsPerPage(int count) => count <= _rowsAlone ? _rowsAlone : _rowsWithTimeline;
+
+    private static int PageCount(int count, int perPage) => Math.Max(1, (count + perPage - 1) / perPage);
+
+    // Starts the countdown on the page on screen afresh.
+    private void RestartPaging()
+    {
+        _paging?.Cancel();
+        _paging?.Dispose();
+        _paging = new CancellationTokenSource();
+        _pageVersion++;
+        _flippedUtc = DateTime.UtcNow;
+        _ = PageAsync(_paging.Token);
+    }
+
+    private async Task PageAsync(CancellationToken cancellation)
+    {
+        try
+        {
+            while (true)
+            {
+                await Task.Delay(PageFor, cancellation);
+                await InvokeAsync(NextPage);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // A new countdown took over, or the screen was closed.
+        }
+    }
+
+    private void NextPage()
+    {
+        var later = Board.Later;
+        var perPage = RowsPerPage(later.Count);
+        var count = PageCount(later.Count, perPage);
+        if (count < 2)
+        {
+            _page = 0;
+            return;
+        }
+
+        // The page on screen slides away while the next one comes in.
+        var page = Math.Min(_page, count - 1);
+        _leaving = new PageView(_pageVersion, [.. later.Skip(page * perPage).Take(perPage)], Leaving: true);
+        _page = (page + 1) % count;
+        _pageVersion++;
+        _flippedUtc = DateTime.UtcNow;
+        StateHasChanged();
+    }
+
     protected override async Task OnParametersSetAsync()
     {
         _previewFrom = TimeOnly.TryParse(At, Invariant, out var from) ? from : null;
@@ -181,7 +318,16 @@
         {
             while (await timer.WaitForNextTickAsync())
             {
-                await InvokeAsync(StateHasChanged);
+                await InvokeAsync(() =>
+                {
+                    // The page that left has finished its exit by now.
+                    if (_leaving is not null && DateTime.UtcNow - _flippedUtc > LeaveFor)
+                    {
+                        _leaving = null;
+                    }
+
+                    StateHasChanged();
+                });
             }
         }
         catch (ObjectDisposedException)
@@ -191,6 +337,76 @@
     }
 
     private SectorIcon SectorIconOf(int sectorId) => _sectorIcons.GetValueOrDefault(sectorId);
+
+    private RenderFragment Row(MeetingSummary meeting, int index) =>
+        @<div class="ems-lobby-row" style="@($"--row: {index}")" @key="meeting.Id">
+            <span class="ems-lobby-row-time">@meeting.Time.Start.ToDisplayString()</span>
+            <span class="ems-lobby-row-room">@meeting.RoomName</span>
+            <span class="ems-lobby-row-pair"><span>@meeting.InvestorName</span><MudIcon Icon="@Icons.Material.Rounded.SyncAlt" /><span>@meeting.PresenterName</span></span>
+            <span class="ems-lobby-sector"><MudIcon Icon="@SectorIcons.Svg(SectorIconOf(meeting.SectorId))" /><span>@meeting.SectorName</span></span>
+            <span class="ems-lobby-status">Scheduled</span>
+        </div>;
+
+    // Under the board when it pages: the hours of the later meetings, with a window over the ones on screen that
+    // slides along as the pages turn and fills up as the next turn comes closer. It's always there, out of sight
+    // when there's only one page, so the screen can measure the room it takes.
+    private RenderFragment Timeline(IReadOnlyList<MeetingSummary> later, IReadOnlyList<MeetingSummary> rows, int page, int pageCount)
+    {
+        if (pageCount < 2)
+        {
+            return @<div class="ems-lobby-timeline is-idle" aria-hidden="true"></div>;
+        }
+
+        var from = TimeSpan.FromHours(later.Min(meeting => meeting.Time.Start).Hour);
+        var to = TimeSpan.FromHours(Math.Ceiling(later.Max(meeting => meeting.Time.End).ToTimeSpan().TotalHours));
+        var span = to - from;
+        var step = span.TotalHours > 8 ? 2 : 1;
+        var shownFrom = rows.Min(meeting => meeting.Time.Start);
+        var shownTo = rows.Max(meeting => meeting.Time.End);
+        var left = Percent(shownFrom.ToTimeSpan(), from, span);
+        var width = Percent(shownTo.ToTimeSpan(), from, span) - left;
+
+        return @<div class="ems-lobby-timeline" role="img"
+                     aria-label="@($"Showing the meetings from {shownFrom.ToDisplayString()} to {shownTo.ToDisplayString()}, page {page + 1} of {pageCount}")">
+            <div class="ems-lobby-scale">
+                @for (var hour = from; hour <= to; hour += TimeSpan.FromHours(1))
+                {
+                    var labelled = (int)(hour - from).TotalHours % step == 0;
+                    <span class="@(labelled ? "ems-lobby-hour" : "ems-lobby-hour is-minor")" style="@($"left: {Css(Percent(hour, from, span))}%")">
+                        @(labelled ? HourLabel(hour) : null)
+                    </span>
+                }
+            </div>
+            <div class="ems-lobby-track">
+                <span class="ems-lobby-window" style="@($"left: {Css(left)}%; width: {Css(width)}%")">
+                    <span class="ems-lobby-window-fill" @key="_pageVersion" style="@($"animation-duration: {PageFor.TotalSeconds.ToString(Invariant)}s")"></span>
+                </span>
+                @foreach (var start in later.Select(meeting => meeting.Time.Start).Distinct())
+                {
+                    <span class="@(rows.Any(meeting => meeting.Time.Start == start) ? "ems-lobby-tick is-lit" : "ems-lobby-tick")"
+                          style="@($"left: {Css(Percent(start.ToTimeSpan(), from, span))}%")"></span>
+                }
+            </div>
+        </div>;
+    }
+
+    // Which page is up: a square for each, or words when there are too many squares to count at a glance.
+    private static RenderFragment Pages(int page, int pageCount) => pageCount <= 10
+        ? @<span class="ems-lobby-dots" aria-label="@($"Page {page + 1} of {pageCount}")">
+              @for (var index = 0; index < pageCount; index++)
+              {
+                  <span class="@(index == page ? "is-current" : null)"></span>
+              }
+          </span>
+        : @<span class="ems-lobby-pages">@($"Page {page + 1} of {pageCount}")</span>;
+
+    // Where a time falls between the first and the last hour, from 0 to 100.
+    private static double Percent(TimeSpan time, TimeSpan from, TimeSpan span) => Math.Clamp((time - from) / span * 100, 0, 100);
+
+    private static string Css(double value) => value.ToString("0.##", Invariant);
+
+    // "1 PM": the hours along the time line don't need their minutes.
+    private static string HourLabel(TimeSpan hour) => new TimeOnly(hour.Hours, 0).ToString("h tt", Invariant);
 
     private RenderFragment Card(MeetingSummary meeting, bool isNow) =>
         @<article class="@(isNow ? "ems-lobby-card is-now" : "ems-lobby-card")">
@@ -246,5 +462,27 @@
         return minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
     }
 
-    public void Dispose() => _timer?.Dispose();
+    public async ValueTask DisposeAsync()
+    {
+        _timer?.Dispose();
+        _paging?.Cancel();
+        _paging?.Dispose();
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.InvokeVoidAsync("unwatch");
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The screen has gone already, and its watcher with it.
+            }
+        }
+
+        _self?.Dispose();
+    }
+
+    // A page of later meetings on screen. The one that has just been replaced stays a moment, so it can slide away.
+    private sealed record PageView(int Version, IReadOnlyList<MeetingSummary> Rows, bool Leaving);
 }

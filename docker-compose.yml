@@ -40,12 +40,17 @@ services:
       Event__Date: ${EMS_EVENT_DATE:-}
       # The web server in front passes on whether the visitor came over HTTPS.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
-      # Where the Hotels page drops CSV files for the SSIS hotel import to pick up.
+      # Where the Hotels page drops CSV files for the SSIS hotel import to pick up, and where the Investors and
+      # Presenters pages drop them for the participant import.
       Ssis__WatchFolder: /data/ssis-inbox
+      Ssis__ParticipantWatchFolder: /data/ssis-participants
+      # Optional: a logo.dev publishable key, for curated square logos ahead of the websites' own icons.
+      Icons__LogoDevToken: ${EMS_LOGO_DEV_TOKEN:-}
     volumes:
       - web-keys:/home/app/.aspnet/DataProtection-Keys
       # A Docker volume by default. Set EMS_SSIS_INBOX to a folder on the server (shared with the SSIS machine) instead.
       - ${EMS_SSIS_INBOX:-ssis-inbox}:/data/ssis-inbox
+      - ${EMS_SSIS_PARTICIPANT_INBOX:-ssis-participants}:/data/ssis-participants
     restart: unless-stopped
 
   proxy:
@@ -77,5 +82,6 @@ volumes:
   db-data:
   web-keys:
   ssis-inbox:
+  ssis-participants:
   caddy-data:
   caddy-config:

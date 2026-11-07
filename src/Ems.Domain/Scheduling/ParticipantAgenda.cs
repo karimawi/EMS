@@ -46,4 +46,11 @@ public sealed class ParticipantAgenda
 
     /// <summary>A separate copy, so a planner can try things out without touching the caller's agenda.</summary>
     public ParticipantAgenda Clone() => new(ParticipantId, Windows, _meetings);
+
+    /// <summary>
+    /// A copy without the meeting with <paramref name="counterpartId"/> at <paramref name="time"/>. Moving a meeting
+    /// checks the new time against everything else they have on, so the meeting itself mustn't get in the way.
+    /// </summary>
+    public ParticipantAgenda Without(int counterpartId, TimeRange time) =>
+        new(ParticipantId, Windows, _meetings.Where(meeting => meeting.CounterpartId != counterpartId || meeting.Time != time));
 }

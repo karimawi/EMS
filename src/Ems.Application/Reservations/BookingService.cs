@@ -42,6 +42,18 @@ public interface IBookingService
 
     /// <summary>The meetings the auto-scheduler would add to the current schedule. Nothing gets saved.</summary>
     Task<IReadOnlyList<ProposedMeeting>> ProposeScheduleAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The times, on any day, a confirmed meeting could move to: both people open to its sector and free apart from
+    /// this meeting, and a room free. Its current slot is included, so it can change room at the same time.
+    /// </summary>
+    Task<Result<IReadOnlyList<MoveOption>>> FindMoveOptionsAsync(int reservationId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Moves a confirmed meeting to another slot and saves its notes, after checking every rule again against the
+    /// latest data. Who's meeting and what about can't change.
+    /// </summary>
+    Task<Result> MoveAsync(int reservationId, int slotId, string? notes, CancellationToken cancellationToken = default);
 }
 
 internal sealed class BookingService(
@@ -144,6 +156,7 @@ internal sealed class BookingService(
             {
                 reservation.InvestorId,
                 reservation.PresenterId,
+                reservation.RoomSlot.Date,
                 reservation.RoomSlot.StartTime,
                 reservation.RoomSlot.EndTime,
                 reservation.RoomSlot.ConferenceRoom.HotelId,
@@ -157,7 +170,7 @@ internal sealed class BookingService(
         [
             .. meetings
                 .Where(meeting => isTheirs(meeting.InvestorId, meeting.PresenterId))
-                .Select(meeting => new Whereabouts(new TimeRange(meeting.StartTime, meeting.EndTime), meeting.HotelId)),
+                .Select(meeting => new Whereabouts(new TimeRange(meeting.Date, meeting.StartTime, meeting.EndTime), meeting.HotelId)),
         ];
 
         var investorWhereabouts = WhereaboutsOf((investor, _) => investor == investorId);
@@ -277,13 +290,164 @@ internal sealed class BookingService(
         ];
     }
 
+    public async Task<Result<IReadOnlyList<MoveOption>>> FindMoveOptionsAsync(int reservationId, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateAsync(cancellationToken);
+        var meeting = await LoadMovableAsync(db, reservationId, cancellationToken);
+        if (!meeting.IsSuccess)
+        {
+            return meeting.Error;
+        }
+
+        var (current, investor, presenter) = meeting.Value;
+        var openSlots = await SlotQueries.OpenSlotsAsync(db, cancellationToken);
+        var currentSlot = await SlotQueries.SlotAsync(db, current.RoomSlotId, cancellationToken);
+        IReadOnlyList<MoveOption> options =
+        [
+            .. openSlots
+                .Where(slot => MeetingRules.CanMeet(investor, presenter, current.SectorId, slot.Time))
+                .Append(currentSlot)
+                .GroupBy(slot => slot.Time)
+                .OrderBy(time => time.Key)
+                .Select(time => new MoveOption(
+                    time.Key,
+                    [
+                        .. time
+                            .GroupBy(slot => slot.HotelId)
+                            .Select(hotel => new HotelOption(
+                                hotel.Key,
+                                hotel.First().HotelName,
+                                hotel.First().City,
+                                hotel.First().HotelIconId,
+                                [.. hotel.OrderBy(slot => slot.RoomName).Select(slot => new RoomOption(slot.SlotId, slot.RoomId, slot.RoomName, slot.Capacity))]))
+                            .OrderBy(hotel => hotel.Name),
+                    ],
+                    time.Any(slot => slot.SlotId == current.RoomSlotId))),
+        ];
+        return Result.Success(options);
+    }
+
+    public async Task<Result> MoveAsync(int reservationId, int slotId, string? notes, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateAsync(cancellationToken);
+        var meeting = await LoadMovableAsync(db, reservationId, cancellationToken);
+        if (!meeting.IsSuccess)
+        {
+            return meeting.Error;
+        }
+
+        var (current, investor, presenter) = meeting.Value;
+        var reservation = await db.Reservations
+            .Include(entity => entity.Investor)
+            .Include(entity => entity.Presenter)
+            .SingleAsync(entity => entity.Id == reservationId, cancellationToken);
+        if (slotId != reservation.RoomSlotId)
+        {
+            var slot = await db.RoomSlots.Include(entity => entity.ConferenceRoom).SingleOrDefaultAsync(entity => entity.Id == slotId, cancellationToken);
+            if (slot is null)
+            {
+                return Error.NotFound("The room slot");
+            }
+
+            if (await db.Reservations.AnyAsync(other => other.RoomSlotId == slotId && other.Status == ReservationStatus.Confirmed, cancellationToken))
+            {
+                return Error.Conflict($"{slot.ConferenceRoom.Name} is already booked on {slot.Time.ToDisplayStringWithDay()}.");
+            }
+
+            if (MeetingRules.FindConflict(investor, presenter, current.SectorId, slot.Time) is { } conflict)
+            {
+                return Error.Conflict(Describe(conflict, current.InvestorName, current.PresenterName, current.SectorName, slot.Time));
+            }
+
+            var moved = UnitOfWork.Apply(() => reservation.MoveTo(slot));
+            if (!moved.IsSuccess)
+            {
+                return moved;
+            }
+        }
+
+        var noted = UnitOfWork.Apply(() => reservation.UpdateNotes(notes));
+        if (!noted.IsSuccess)
+        {
+            return noted;
+        }
+
+        var saved = await db.TrySaveAsync(logger, cancellationToken);
+        if (saved.IsSuccess)
+        {
+            notifier.Publish(DataArea.Reservations);
+        }
+
+        return saved;
+    }
+
+    /// <summary>
+    /// A confirmed meeting that hasn't taken place yet, with both people's agendas minus the meeting itself, which is
+    /// what a new time gets checked against.
+    /// </summary>
+    private static async Task<Result<(MovableMeeting Meeting, ParticipantAgenda Investor, ParticipantAgenda Presenter)>> LoadMovableAsync(
+        IEmsDbContext db, int reservationId, CancellationToken cancellationToken)
+    {
+        var meeting = await db.Reservations
+            .Where(reservation => reservation.Id == reservationId)
+            .Select(reservation => new MovableMeeting(
+                reservation.Status,
+                reservation.Outcome,
+                reservation.InvestorId,
+                reservation.Investor.Name,
+                reservation.PresenterId,
+                reservation.Presenter.Name,
+                reservation.SectorId,
+                reservation.Sector.Name,
+                reservation.RoomSlotId,
+                reservation.RoomSlot.Date,
+                reservation.RoomSlot.StartTime,
+                reservation.RoomSlot.EndTime))
+            .SingleOrDefaultAsync(cancellationToken);
+        if (meeting is null)
+        {
+            return Error.NotFound("The meeting");
+        }
+
+        if (meeting.Status == ReservationStatus.Cancelled)
+        {
+            return Error.Validation("This meeting was cancelled, so it can't be moved. Book a new one instead.");
+        }
+
+        if (meeting.Outcome.IsHeld())
+        {
+            return Error.Validation("This meeting has already taken place, so it can't be moved. If it was checked in by mistake, set it back to Scheduled first.");
+        }
+
+        var investor = (await AgendaQueries.LoadAsync(db.Investors.Where(investor => investor.Id == meeting.InvestorId), cancellationToken)).Single();
+        var presenter = (await AgendaQueries.LoadAsync(db.Presenters.Where(presenter => presenter.Id == meeting.PresenterId), cancellationToken)).Single();
+        return (meeting, investor.Without(meeting.PresenterId, meeting.Time), presenter.Without(meeting.InvestorId, meeting.Time));
+    }
+
+    private sealed record MovableMeeting(
+        ReservationStatus Status,
+        MeetingOutcome Outcome,
+        int InvestorId,
+        string InvestorName,
+        int PresenterId,
+        string PresenterName,
+        int SectorId,
+        string SectorName,
+        int RoomSlotId,
+        DateOnly Date,
+        TimeOnly StartTime,
+        TimeOnly EndTime)
+    {
+        public TimeRange Time => new(Date, StartTime, EndTime);
+    }
+
     private static string Describe(MeetingConflict conflict, string investor, string presenter, string sector, TimeRange time) =>
         conflict switch
         {
-            MeetingConflict.InvestorUnavailable => $"{investor} is not available for {sector} at {time}.",
-            MeetingConflict.PresenterUnavailable => $"{presenter} is not available for {sector} at {time}.",
-            MeetingConflict.InvestorBusy => $"{investor} already has a meeting that overlaps {time}.",
-            MeetingConflict.PresenterBusy => $"{presenter} already has a meeting that overlaps {time}.",
+            MeetingConflict.InvestorUnavailable => $"{investor} is not available for {sector} on {time.ToDisplayStringWithDay()}.",
+            MeetingConflict.PresenterUnavailable => $"{presenter} is not available for {sector} on {time.ToDisplayStringWithDay()}.",
+            MeetingConflict.InvestorBusy => $"{investor} already has a meeting that overlaps {time.ToDisplayStringWithDay()}.",
+            MeetingConflict.PresenterBusy => $"{presenter} already has a meeting that overlaps {time.ToDisplayStringWithDay()}.",
             MeetingConflict.AlreadyMeeting => $"{investor} and {presenter} already have a meeting together.",
             _ => throw new ArgumentOutOfRangeException(nameof(conflict), conflict, "Unknown meeting conflict."),
         };
@@ -342,7 +506,7 @@ internal sealed class BookingService(
             if (!presenters.TryGetValue(request.PresenterId, out var presenter)) return "The presenter no longer exists.";
             if (!slots.TryGetValue(request.SlotId, out var slot)) return "The room slot no longer exists.";
             if (!sectors.TryGetValue(request.SectorId, out var sector)) return "The sector no longer exists.";
-            if (occupiedSlots.Contains(slot.Id)) return $"{slot.ConferenceRoom.Name} is already booked at {slot.Time}.";
+            if (occupiedSlots.Contains(slot.Id)) return $"{slot.ConferenceRoom.Name} is already booked on {slot.Time.ToDisplayStringWithDay()}.";
 
             var conflict = MeetingRules.FindConflict(
                 investorAgendas[investor.Id], presenterAgendas[presenter.Id], request.SectorId, slot.Time);

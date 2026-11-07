@@ -70,7 +70,7 @@ else
                             @foreach (var window in context.Item.Availability)
                             {
                                 <span class="ems-window-tag">
-                                    <MudIcon Icon="@SectorIcons.Svg(window.SectorIcon)" Size="Size.Small" /><strong>@window.SectorName</strong> @window.Time.ToString()
+                                    <MudIcon Icon="@SectorIcons.Svg(window.SectorIcon)" Size="Size.Small" /><strong>@window.SectorName</strong> <span class="ems-window-day">@window.Time.Day.ToString("ddd d", System.Globalization.CultureInfo.InvariantCulture)</span> @window.Time.ToString()
                                 </span>
                             }
                         </div>
@@ -110,6 +110,11 @@ else
             </PagerContent>
         </MudDataGrid>
     </MudPaper>
+}
+
+@if (_participants is not null)
+{
+    <Ems.Web.Components.Pages.Hotels.SsisIngestionPanel Kind="Ems.Application.Abstractions.IngestionKind.Participants" />
 }
 
 @code {

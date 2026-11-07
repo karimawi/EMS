@@ -48,7 +48,7 @@ public sealed class BookingServiceTests : IAsyncLifetime
     {
         await _db.PresenterAsync("Koshary Kitchen", Window(_brief.Restaurants, 8, 12));
         await _db.PresenterAsync("Nile Bites", Window(_brief.Restaurants, 13, 14));
-        await _db.PresenterAsync("Sakara Cafe", new AvailabilityInput { SectorId = _brief.Restaurants, Start = At(13, 30), End = At(14, 45) });
+        await _db.PresenterAsync("Sakara Cafe", new AvailabilityInput { SectorId = _brief.Restaurants, Day = Day, Start = At(13, 30), End = At(14, 45) });
         await _db.PresenterAsync("Zooba", Window(_brief.Restaurants, 14, 16));
         await Booking.BookAsync(new BookingRequest(_brief.CibId, _brief.OltobId, _brief.Restaurants, await _db.SlotIdAsync(_brief.Room1Id, 13)));
 
@@ -57,10 +57,10 @@ public sealed class BookingServiceTests : IAsyncLifetime
         // Zooba can still meet CIB at 2 PM, so it's offered rather than explained.
         Assert.Equal(
             [
-                "Koshary Kitchen: Their Restaurants hours (8:00 AM – 12:00 PM) never overlap CIB's (1:00 PM – 4:00 PM) long enough for a meeting.",
-                "Nile Bites: Both are available 1:00 PM – 2:00 PM, but CIB is already booked at 1:00 PM.",
-                "Oltob: Already meeting CIB at 1:00 PM. A company pitches to each investor only once.",
-                "Sakara Cafe: Both are available 1:30 PM – 2:45 PM, but no room has a slot open then.",
+                "Koshary Kitchen: Their Restaurants hours (8:00 AM – 12:00 PM on Sun 8 Nov) never overlap CIB's (1:00 PM – 4:00 PM on Sun 8 Nov) long enough for a meeting.",
+                "Nile Bites: Both are available 1:00 PM – 2:00 PM on Sun 8 Nov, but CIB is already booked at 1:00 PM on Sun 8 Nov.",
+                "Oltob: Already meeting CIB at 1:00 PM on Sun 8 Nov. A company pitches to each investor only once.",
+                "Sakara Cafe: Both are available 1:30 PM – 2:45 PM on Sun 8 Nov, but no room has a slot open then.",
             ],
             misses.Select(miss => $"{miss.Name}: {miss.Why}"));
     }
@@ -73,7 +73,7 @@ public sealed class BookingServiceTests : IAsyncLifetime
         var zooba = await _db.PresenterAsync("Zooba", Window(_brief.Restaurants, 13, 16));
         await Booking.BookAsync(new BookingRequest(_brief.CibId, _brief.OltobId, _brief.Restaurants, await _db.SlotIdAsync(_brief.Room1Id, 13)));
 
-        var notes = await Booking.CheckTravelAsync(_brief.CibId, zooba, new TimeRange(At(14), At(15)));
+        var notes = await Booking.CheckTravelAsync(_brief.CibId, zooba, Hours(14, 15));
 
         Assert.Equal(new TravelNote(TravelFit.SameHotel, "CIB is already here from 1:00 PM to 2:00 PM."), notes[_brief.HiltonId]);
         Assert.Equal(new TravelNote(TravelFit.HotelChange, "CIB is at Hilton until 2:00 PM, with no time in between."), notes[marriott]);
@@ -118,7 +118,7 @@ public sealed class BookingServiceTests : IAsyncLifetime
         var clash = await Booking.BookAsync(
             new BookingRequest(_brief.CibId, otherPresenter, _brief.Restaurants, await _db.SlotIdAsync(_brief.Room2Id, 13)));
 
-        Assert.Equal("CIB already has a meeting that overlaps 1:00 PM – 2:00 PM.", clash.Error?.Message);
+        Assert.Equal("CIB already has a meeting that overlaps Sun 8 Nov, 1:00 PM – 2:00 PM.", clash.Error?.Message);
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public sealed class BookingServiceTests : IAsyncLifetime
 
         var outcome = await Booking.BookAsync(new BookingRequest(_brief.CibId, _brief.OltobId, _brief.Finance, slot));
 
-        Assert.Equal("Oltob is not available for Finance at 2:00 PM – 3:00 PM.", outcome.Error?.Message);
+        Assert.Equal("Oltob is not available for Finance on Sun 8 Nov, 2:00 PM – 3:00 PM.", outcome.Error?.Message);
     }
 
     [Fact]

@@ -37,7 +37,7 @@ public sealed class SearchServiceTests : IAsyncLifetime
 
         var meeting = Assert.Single(index.Find("CIB Oltob"));
         Assert.Equal("CIB meets Oltob", meeting.Title);
-        Assert.Equal("1:00 PM – 2:00 PM · Restaurants · Hilton, Conference Room 1", meeting.Detail);
+        Assert.Equal("Sun 8 Nov, 1:00 PM – 2:00 PM · Restaurants · Hilton, Conference Room 1", meeting.Detail);
         Assert.All(["1pm", "1 PM", "13:00", "1"], time => Assert.Contains(index.Find(time), hit => hit.Kind == SearchKind.Meeting));
         Assert.DoesNotContain(index.Find("2pm"), hit => hit.Kind == SearchKind.Meeting);
     }

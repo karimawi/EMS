@@ -1,4 +1,3 @@
-using System.Globalization;
 using Ems.Application.Reservations;
 using Ems.Domain.Scheduling;
 
@@ -27,6 +26,15 @@ public interface IInviteService
     /// <see langword="null"/> when the mobile number can't be turned into an international one.
     /// </summary>
     Uri? WhatsAppLink(MeetingSummary meeting, bool toInvestor);
+
+    /// <summary>
+    /// An email to the investor or the presenter, with a formal confirmation already written, ready to send from the
+    /// organizer's own mail app. It's <see langword="null"/> when there's no email address on file.
+    /// </summary>
+    /// <param name="meeting">The meeting to confirm.</param>
+    /// <param name="toInvestor">Whether it goes to the investor rather than the presenter.</param>
+    /// <param name="calendarLink">Where the meeting's calendar invite can be downloaded, to mention in the email.</param>
+    Uri? EmailLink(MeetingSummary meeting, bool toInvestor, Uri? calendarLink = null);
 }
 
 internal sealed class InviteService(IReservationService reservations, EventCalendar calendar, TimeProvider clock) : IInviteService
@@ -63,11 +71,49 @@ internal sealed class InviteService(IReservationService reservations, EventCalen
             return null;
         }
 
-        var day = calendar.Day.ToString("dddd d MMMM", CultureInfo.InvariantCulture);
-        var message = $"Hello {name}, this confirms your {meeting.SectorName} meeting with {counterpart} on {day}, "
+        var message = $"Hello {name}, this confirms your {meeting.SectorName} meeting with {counterpart} on {meeting.Time.Day.ToLongDisplayString()}, "
             + $"from {meeting.Time.Start.ToDisplayString()} to {meeting.Time.End.ToDisplayString()}, in {meeting.RoomName} at {meeting.HotelName}. See you there!";
         return new Uri($"https://wa.me/{number}?text={Uri.EscapeDataString(message)}");
     }
+
+    public Uri? EmailLink(MeetingSummary meeting, bool toInvestor, Uri? calendarLink = null)
+    {
+        ArgumentNullException.ThrowIfNull(meeting);
+
+        var (name, email, counterpart) = toInvestor
+            ? (meeting.InvestorName, meeting.InvestorEmail, meeting.PresenterName)
+            : (meeting.PresenterName, meeting.PresenterEmail, meeting.InvestorName);
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            return null;
+        }
+
+        var day = meeting.Time.Day.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        var subject = $"Meeting confirmation: {meeting.InvestorName} and {meeting.PresenterName}, {meeting.Time.Day.ToLongDisplayString()} at {meeting.Time.Start.ToDisplayString()}";
+        var body = string.Join("\r\n",
+        [
+            $"Dear {name},",
+            string.Empty,
+            $"We are pleased to confirm your {meeting.SectorName} meeting with {counterpart} at {calendar.Options.Name}.",
+            string.Empty,
+            $"Date: {day}",
+            $"Time: {meeting.Time.Start.ToDisplayString()} to {meeting.Time.End.ToDisplayString()} ({TimeZoneName})",
+            $"Venue: {meeting.RoomName}, {meeting.HotelName}",
+            $"Sector: {meeting.SectorName}",
+            .. calendarLink is null ? Array.Empty<string>() : [string.Empty, $"To add the meeting to your calendar, open {calendarLink.AbsoluteUri}"],
+            string.Empty,
+            "Should anything change, we will let you know right away. We look forward to welcoming you.",
+            string.Empty,
+            "Kind regards,",
+            "The EFG Holding Events team",
+        ]);
+        // The address keeps its @, which some mail apps won't read as %40.
+        var address = Uri.EscapeDataString(email.Trim()).Replace("%40", "@", StringComparison.Ordinal);
+        return new Uri($"mailto:{address}?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}");
+    }
+
+    // "Cairo time", from the configured zone, or the zone's own name when it isn't a city.
+    private string TimeZoneName => calendar.Options.TimeZone.Split('/') is [_, var city] ? $"{city.Replace('_', ' ')} time" : calendar.Zone.StandardName;
 
     // wa.me wants the full international number, digits only. A local number with one leading 0 gets the event's
     // country code, and 00 is the same as +.

@@ -1,3 +1,4 @@
+using Ems.Application.Invites;
 using Ems.Infrastructure.Persistence.Seeding;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,7 +29,8 @@ public static partial class DatabaseInitializer
         if (options.SeedSampleData)
         {
             var nowUtc = services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
-            if (await SampleData.SeedAsync(db, nowUtc, cancellationToken))
+            var firstDay = services.GetRequiredService<EventCalendar>().FirstDay;
+            if (await SampleData.SeedAsync(db, firstDay, nowUtc, cancellationToken))
             {
                 LogSeeded(logger);
             }

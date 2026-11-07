@@ -73,14 +73,14 @@ public abstract class Participant : Organization
         if (tooShort is not null)
         {
             throw new DomainException(
-                $"The window {tooShort.Time} is shorter than a {MeetingPolicy.Duration.TotalMinutes:0}-minute meeting.");
+                $"The window {tooShort.Time.ToDisplayStringWithDay()} is shorter than a {MeetingPolicy.Duration.TotalMinutes:0}-minute meeting.");
         }
 
         var stranded = confirmedMeetings.FirstOrDefault(meeting => !normalized.Any(window => window.Covers(meeting.SectorId, meeting.Time)));
         if (stranded is not null)
         {
             throw new DomainException(
-                $"The confirmed meeting at {stranded.Time} would no longer fit the availability for its sector. Cancel it first.");
+                $"The confirmed meeting on {stranded.Time.ToDisplayStringWithDay()} would no longer fit the availability for its sector. Cancel it first.");
         }
 
         _availability.Clear();

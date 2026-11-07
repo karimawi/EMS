@@ -23,7 +23,7 @@
                     @foreach (var meeting in _meetings)
                     {
                         <MudTimelineItem Color="Color.Primary" Size="Size.Small">
-                            <div class="ems-agenda-time">@meeting.Time.ToString()</div>
+                            <div class="ems-agenda-time">@meeting.Time.ToDisplayStringWithDay()</div>
                             <div class="ems-agenda-title">@($"With {(Role.IsInvestor ? meeting.PresenterName : meeting.InvestorName)}")</div>
                             <div class="ems-agenda-meta">@($"{meeting.SectorName} · {meeting.HotelName}, {meeting.RoomName}")</div>
                         </MudTimelineItem>

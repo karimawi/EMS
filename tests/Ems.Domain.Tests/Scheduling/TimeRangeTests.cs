@@ -6,6 +6,35 @@ namespace Ems.Domain.Tests.Scheduling;
 
 public sealed class TimeRangeTests
 {
+    private static readonly DateOnly Saturday = new(2026, 11, 7);
+    private static readonly DateOnly Sunday = new(2026, 11, 8);
+
+    [Fact]
+    public void Ranges_on_different_days_never_overlap_or_contain_each_other()
+    {
+        var saturday = Between(13, 16).On(Saturday);
+        var sunday = Hour(14).On(Sunday);
+
+        Assert.False(saturday.Overlaps(sunday));
+        Assert.False(saturday.Contains(sunday));
+        Assert.Null(saturday.Intersect(sunday));
+        Assert.True(saturday.Contains(Hour(14).On(Saturday)));
+    }
+
+    [Fact]
+    public void Merges_day_by_day_and_sorts_by_day_then_time()
+    {
+        var merged = TimeRange.Merge([Between(9, 11).On(Sunday), Between(13, 14).On(Saturday), Between(10, 12).On(Sunday), Between(12, 13).On(Saturday)]);
+
+        Assert.Equal([Between(12, 14).On(Saturday), Between(9, 12).On(Sunday)], merged);
+    }
+
+    [Fact]
+    public void Splitting_keeps_the_day()
+    {
+        Assert.All(Between(13, 16).On(Sunday).Split(MeetingPolicy.Duration), hour => Assert.Equal(Sunday, hour.Day));
+    }
+
     [Fact]
     public void Rejects_an_end_that_is_not_after_the_start()
     {

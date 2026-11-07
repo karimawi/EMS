@@ -68,7 +68,7 @@ public sealed partial class SearchIndex
                     : entry.Hit.Title.Contains(whole, StringComparison.OrdinalIgnoreCase) ? 1
                     : 2)
                 .ThenBy(entry => entry.Hit.Kind)
-                .ThenBy(entry => entry.Time?.Start)
+                .ThenBy(entry => entry.Time)
                 .ThenBy(entry => entry.Hit.Title, StringComparer.OrdinalIgnoreCase)
                 .Take(limit)
                 .Select(entry => entry.Hit),

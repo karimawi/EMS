@@ -1,5 +1,6 @@
 using Ems.Application.Abstractions;
 using Ems.Application.Common;
+using Ems.Application.Invites;
 using Ems.Application.Organizations;
 using Ems.Application.Scheduling;
 using Ems.Domain.Participants;
@@ -8,6 +9,7 @@ using Ems.Domain.Scheduling;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Ems.Application.Participants;
 
@@ -36,6 +38,7 @@ internal sealed class ParticipantService<TParticipant>(
     IWebsiteIconFinder iconFinder,
     IChangeNotifier notifier,
     TimeProvider clock,
+    IOptions<EventOptions> eventOptions,
     ILogger<ParticipantService<TParticipant>> logger) : IParticipantService<TParticipant>
     where TParticipant : Participant, IParticipantRole<TParticipant>
 {
@@ -100,7 +103,7 @@ internal sealed class ParticipantService<TParticipant>(
         }
 
         await using var db = await dbFactory.CreateAsync(cancellationToken);
-        var participant = TParticipant.Create(input.Name, input.Mobile, input.Email, input.Website);
+        var participant = TParticipant.Create(input.Name, Mobile(input), input.Email, input.Website);
 
         var checkedInput = await CheckReferencesAsync(db, participant, participantId: null, input, cancellationToken);
         if (!checkedInput.IsSuccess)
@@ -148,7 +151,7 @@ internal sealed class ParticipantService<TParticipant>(
             db.Entry(participant).Property(entity => entity.ConcurrencyStamp).OriginalValue = loadedStamp;
         }
 
-        participant.UpdateContact(input.Name, input.Mobile, input.Email, input.Website);
+        participant.UpdateContact(input.Name, Mobile(input), input.Email, input.Website);
         var checkedInput = await CheckReferencesAsync(db, participant, participantId, input, cancellationToken);
         if (!checkedInput.IsSuccess)
         {
@@ -212,6 +215,10 @@ internal sealed class ParticipantService<TParticipant>(
     }
 
     private DateTime Now => clock.GetUtcNow().UtcDateTime;
+
+    // Stored in E.164 form, like +201001234567, whatever way it was typed.
+    private string Mobile(ParticipantInput input) =>
+        PhoneRules.Normalize(input.Mobile, PhoneRules.RegionForDialCode(eventOptions.Value.CountryCode)) ?? string.Empty;
 
     private async Task<Result> SaveAsync(IEmsDbContext db, DataArea area, CancellationToken cancellationToken)
     {

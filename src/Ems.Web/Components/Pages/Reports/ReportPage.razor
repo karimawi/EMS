@@ -1,11 +1,13 @@
 @page "/report"
 @using Ems.Application.Hotels
+@using Ems.Application.Invites
 @using Ems.Application.Reservations
 @using Ems.Application.Scheduling
 @using Ems.Application.Sectors
 @using Ems.Domain.Reservations
 @using Microsoft.Extensions.Options
 @inject IReservationService Reservations
+@inject EventCalendar Calendar
 @inject IHotelService Hotels
 @inject ISectorService Sectors
 @inject IEventDayService EventDays
@@ -95,9 +97,9 @@
                                             <tr>
                                                 <td class="ems-nowrap" data-label="Time">@meeting.Time.ToString()</td>
                                                 <td data-label="Investor">@meeting.InvestorName</td>
-                                                <td class="ems-nowrap" data-label="Investor mobile">@meeting.InvestorMobile</td>
+                                                <td class="ems-nowrap" data-label="Investor mobile">@Calendar.Phone(meeting.InvestorMobile)</td>
                                                 <td data-label="Presenter">@meeting.PresenterName</td>
-                                                <td class="ems-nowrap" data-label="Presenter mobile">@meeting.PresenterMobile</td>
+                                                <td class="ems-nowrap" data-label="Presenter mobile">@Calendar.Phone(meeting.PresenterMobile)</td>
                                                 <td data-label="Sector">@meeting.SectorName</td>
                                                 <td data-label="Outcome" class="@(meeting.Outcome.IsInterest() ? "ems-report-interest" : meeting.Outcome.IsHeld() ? null : "ems-report-muted")">@OutcomeDisplay.Label(meeting.Outcome)</td>
                                             </tr>
@@ -178,7 +180,7 @@
             .Select(meeting => (IReadOnlyList<string?>)
             [
                 meeting.Time.Day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), meeting.HotelName, meeting.RoomName, meeting.Time.Start.ToDisplayString(), meeting.Time.End.ToDisplayString(),
-                meeting.InvestorName, meeting.InvestorMobile, meeting.PresenterName, meeting.PresenterMobile, meeting.SectorName,
+                meeting.InvestorName, Calendar.Phone(meeting.InvestorMobile), meeting.PresenterName, Calendar.Phone(meeting.PresenterMobile), meeting.SectorName,
                 OutcomeDisplay.Label(meeting.Outcome),
             ]);
         await Files.DownloadAsync("ems-meeting-report.csv", CsvDocument.Build(headers, rows));

@@ -23,6 +23,7 @@
     <PackageVersion Include="SkiaSharp" Version="4.153.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.153.0" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
+    <PackageVersion Include="libphonenumber-csharp" Version="9.0.43" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
   </ItemGroup>
 

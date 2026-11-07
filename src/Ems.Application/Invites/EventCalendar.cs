@@ -1,3 +1,4 @@
+using Ems.Application.Common;
 using Microsoft.Extensions.Options;
 
 namespace Ems.Application.Invites;
@@ -24,6 +25,12 @@ public sealed class EventCalendar(IOptions<EventOptions> options, TimeProvider c
     public DateOnly FirstDay => Options.Date ?? Today;
 
     public DateTime ToUtc(DateOnly day, TimeOnly time) => TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(time), Zone);
+
+    /// <summary>The country numbers written without a + belong to, from the configured calling code.</summary>
+    public string PhoneRegion => PhoneRules.RegionForDialCode(Options.CountryCode);
+
+    /// <summary>A stored phone number the way people read it, like +20 100 123 4567.</summary>
+    public string Phone(string? value) => PhoneRules.Display(value, PhoneRegion);
 
     private DateTime LocalNow => TimeZoneInfo.ConvertTime(clock.GetUtcNow(), Zone).DateTime;
 

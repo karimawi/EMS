@@ -10,10 +10,10 @@
         <MudForm @ref="_form" Model="_input" Validation="@Validator.ForMudForm()" ValidationDelay="0">
             <MudGrid Spacing="2">
                 <MudItem xs="12">
-                    <MudTextField @bind-Value="_input.Name" For="@(() => _input.Name)" Label="Hotel name" Variant="Variant.Outlined" AutoFocus="true" Immediate="true" />
+                    <MudTextField @bind-Value="_input.Name" For="@(() => _input.Name)" OnlyValidateIfDirty="true" Label="Hotel name" Variant="Variant.Outlined" AutoFocus="true" Immediate="true"  />
                 </MudItem>
                 <MudItem xs="12">
-                    <MudTextField @bind-Value="_input.Website" For="@(() => _input.Website)" Label="Website (optional)"
+                    <MudTextField @bind-Value="_input.Website" For="@(() => _input.Website)" OnlyValidateIfDirty="true" Label="Website (optional)"
                                   Variant="Variant.Outlined" InputType="InputType.Url" Placeholder="hilton.com"
                                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Language" DebounceInterval="600" />
                 </MudItem>
@@ -21,20 +21,20 @@
                     <CompanyIconPanel Name="@_input.Name" Website="@_input.Website" Input="_input" Saved="Saved" />
                 </MudItem>
                 <MudItem xs="12" sm="6">
-                    <MudTextField @bind-Value="_input.City" For="@(() => _input.City)" Label="City" Variant="Variant.Outlined" Immediate="true" />
+                    <MudTextField @bind-Value="_input.City" For="@(() => _input.City)" OnlyValidateIfDirty="true" Label="City" Variant="Variant.Outlined" Immediate="true"  />
                 </MudItem>
                 <MudItem xs="12" sm="6" Class="ems-rating-field">
                     <MudText Typo="Typo.caption" Class="mud-text-secondary">Star rating</MudText>
                     <MudRating SelectedValue="@(_input.StarRating ?? 0)" SelectedValueChanged="@(stars => _input.StarRating = stars == 0 ? null : stars)" Color="Color.Warning" />
                 </MudItem>
                 <MudItem xs="12">
-                    <MudTextField @bind-Value="_input.Address" For="@(() => _input.Address)" Label="Address" Variant="Variant.Outlined" />
+                    <MudTextField @bind-Value="_input.Address" For="@(() => _input.Address)" OnlyValidateIfDirty="true" Label="Address" Variant="Variant.Outlined" />
                 </MudItem>
-                <MudItem xs="12" sm="6">
-                    <MudTextField @bind-Value="_input.Phone" For="@(() => _input.Phone)" Label="Phone" Variant="Variant.Outlined" InputType="InputType.Telephone" />
+                <MudItem xs="12">
+                    <PhoneField @bind-Value="_input.Phone" For="@(() => _input.Phone)" Label="Phone (optional)" />
                 </MudItem>
-                <MudItem xs="12" sm="6">
-                    <MudTextField @bind-Value="_input.Email" For="@(() => _input.Email)" Label="Events email" Variant="Variant.Outlined" InputType="InputType.Email" />
+                <MudItem xs="12">
+                    <MudTextField @bind-Value="_input.Email" For="@(() => _input.Email)" OnlyValidateIfDirty="true" Label="Events email" Variant="Variant.Outlined" InputType="InputType.Email" />
                 </MudItem>
             </MudGrid>
         </MudForm>

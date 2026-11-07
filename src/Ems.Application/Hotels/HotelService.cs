@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using Ems.Application.Abstractions;
 using Ems.Application.Common;
+using Ems.Application.Invites;
 using Ems.Application.Organizations;
 using Ems.Domain.Hotels;
 using Ems.Domain.Reservations;
@@ -8,6 +9,7 @@ using Ems.Domain.Scheduling;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Ems.Application.Hotels;
 
@@ -47,6 +49,7 @@ internal sealed class HotelService(
     IWebsiteIconFinder iconFinder,
     IChangeNotifier notifier,
     TimeProvider clock,
+    IOptions<EventOptions> eventOptions,
     ILogger<HotelService> logger) : IHotelService
 {
     public async Task<IReadOnlyList<HotelSummary>> ListAsync(CancellationToken cancellationToken = default)
@@ -82,7 +85,7 @@ internal sealed class HotelService(
         }
 
         await using var db = await dbFactory.CreateAsync(cancellationToken);
-        var hotel = new Hotel(input.Name, input.City, input.Address, input.Phone, input.Email, input.StarRating, input.Website);
+        var hotel = new Hotel(input.Name, input.City, input.Address, Phone(input), input.Email, input.StarRating, input.Website);
         if (await db.Hotels.AnyAsync(existing => existing.Name == hotel.Name, cancellationToken))
         {
             return Error.Conflict($"A hotel named \"{hotel.Name}\" already exists.");
@@ -114,7 +117,7 @@ internal sealed class HotelService(
             return Error.NotFound("The hotel");
         }
 
-        hotel.Update(input.Name, input.City, input.Address, input.Phone, input.Email, input.StarRating, input.Website);
+        hotel.Update(input.Name, input.City, input.Address, Phone(input), input.Email, input.StarRating, input.Website);
         if (await db.Hotels.AnyAsync(other => other.Id != hotelId && other.Name == hotel.Name, cancellationToken))
         {
             return Error.Conflict($"A hotel named \"{hotel.Name}\" already exists.");
@@ -290,6 +293,10 @@ internal sealed class HotelService(
         room.RemoveSlot(slotId);
         return await SaveAsync(db, DataArea.Hotels | DataArea.Reservations, cancellationToken);
     }
+
+    // Stored in E.164 form, like +20225550101, whatever way it was typed.
+    private string? Phone(HotelInput input) =>
+        PhoneRules.Normalize(input.Phone, PhoneRules.RegionForDialCode(eventOptions.Value.CountryCode));
 
     private async Task<IReadOnlyList<HotelDetails>> LoadDetailsAsync(Expression<Func<Hotel, bool>> filter, CancellationToken cancellationToken)
     {

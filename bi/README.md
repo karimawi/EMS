@@ -123,7 +123,9 @@ they are, and leaves the rules to one set-based procedure, where they're easy to
 * **Rules.** `etl.usp_ImportParticipants @FileName` checks each row in file order, and the first rule a row breaks is
   the reason it's rejected: the role, a name of at most 150 characters, a mobile of 7 to 15 digits (optionally with
   `+`, separators ignored), a valid email if given, a public web address if given (tidied as the app stores it), a
-  sector that exists, a real date, real whole-minute times, To after From, and at least one hour.
+  sector that exists, a real date, real whole-minute times, To after From, and at least one hour. The mobile check
+  is looser than the app's forms, which use each country's numbering plan (T-SQL has no such data): a number the
+  procedure lets through can still be flagged when someone next edits that person in the app.
 * **Applying.** In one transaction: new investors and presenters are registered (names are unique per role, whatever
   their case), and the new hours are merged with any hours already given for that sector on that day, so overlapping
   or touching hours become one stretch, exactly as saving the form does. Hours someone already has are skipped, so a

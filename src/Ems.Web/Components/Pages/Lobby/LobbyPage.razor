@@ -1,0 +1,230 @@
+@page "/lobby/{HotelId:int}"
+@layout KioskLayout
+@implements IDisposable
+@using System.Globalization
+@using Ems.Application.Hotels
+@using Ems.Application.Invites
+@using Ems.Application.Participants
+@using Ems.Application.Reservations
+@using Ems.Application.Sectors
+@using Ems.Domain.Participants
+@inject IHotelService Hotels
+@inject IReservationService Reservations
+@inject ISectorService Sectors
+@inject IParticipantService<Investor> Investors
+@inject IParticipantService<Presenter> Presenters
+@inject EventCalendar Calendar
+
+@* The hotel lobby's departures board: what's on in each room now, what's next, and the rest of the day. *@
+<PageTitle>@($"{_hotel?.Name ?? "Lobby"} · EFG Events")</PageTitle>
+<LiveUpdates Areas="DataArea.Reservations | DataArea.Hotels | DataArea.Participants | DataArea.Sectors" OnChanged="LoadAsync" />
+
+<div class="ems-lobby">
+    <header class="ems-lobby-head">
+        <LobbyBrand />
+        @if (_hotel is not null)
+        {
+            <div class="ems-lobby-hotel">
+                <CompanyAvatar Name="@_hotel.Name" IconId="@_hotel.IconId" Size="Size.Large" />
+                <div>
+                    <h1>@_hotel.Name</h1>
+                    <span>@($"{_hotel.City} · Investor meetings")</span>
+                </div>
+            </div>
+        }
+        <div class="ems-lobby-clock">
+            <span class="ems-lobby-time">@Now.ToString("%h", Invariant)<span class="ems-lobby-colon">:</span>@Now.ToString("mm", Invariant)</span>
+            <span class="ems-lobby-ampm">@Now.ToString("tt", Invariant)</span>
+            <span class="ems-lobby-date">@(_previewFrom is { } from ? $"Preview from {from.ToDisplayString()}" : Calendar.Day.ToString("dddd d MMMM", Invariant))</span>
+        </div>
+    </header>
+
+    @if (!_loaded)
+    {
+        <div class="ems-lobby-done"></div>
+    }
+    else if (_hotel is null)
+    {
+        <div class="ems-lobby-done">
+            <h2>This hotel isn't part of the event any more.</h2>
+            <a href="lobby">Choose another hotel</a>
+        </div>
+    }
+    else if (Board is { Now.Count: 0, NextStart: null })
+    {
+        <div class="ems-lobby-done">
+            <MudIcon Icon="@Icons.Material.Rounded.EventAvailable" />
+            <h2>No more meetings here today</h2>
+            <p>Thank you for joining us.</p>
+        </div>
+    }
+    else
+    {
+        var board = Board;
+        @if (board.Now.Count > 0)
+        {
+            <section class="ems-lobby-section">
+                <h2><span class="ems-lobby-pulse" aria-hidden="true"></span>Happening now</h2>
+                <div class="ems-lobby-cards">
+                    @foreach (var meeting in board.Now)
+                    {
+                        @Card(meeting, isNow: true)
+                    }
+                </div>
+            </section>
+        }
+
+        @if (board.NextStart is { } nextStart)
+        {
+            <section class="ems-lobby-section">
+                <h2>
+                    <MudIcon Icon="@Icons.Material.Rounded.Schedule" />
+                    @($"Up next · {nextStart.ToDisplayString()}")
+                    <span class="ems-lobby-countdown">@Until(nextStart)</span>
+                </h2>
+                <div class="ems-lobby-cards">
+                    @foreach (var meeting in board.Next)
+                    {
+                        @Card(meeting, isNow: false)
+                    }
+                </div>
+            </section>
+        }
+
+        @if (board.Later.Count > 0)
+        {
+            <section class="ems-lobby-section">
+                <h2>Later today</h2>
+                <div class="ems-lobby-board">
+                    @foreach (var meeting in board.Later)
+                    {
+                        <div class="ems-lobby-row">
+                            <span class="ems-lobby-row-time">@meeting.Time.Start.ToDisplayString()</span>
+                            <span class="ems-lobby-row-room">@meeting.RoomName</span>
+                            <span class="ems-lobby-row-pair">@meeting.InvestorName <MudIcon Icon="@Icons.Material.Rounded.SyncAlt" /> @meeting.PresenterName</span>
+                            <span class="ems-lobby-sector"><MudIcon Icon="@SectorIcons.Svg(SectorIconOf(meeting.SectorId))" />@meeting.SectorName</span>
+                            <span class="ems-lobby-status">Scheduled</span>
+                        </div>
+                    }
+                </div>
+            </section>
+        }
+    }
+
+    <footer class="ems-lobby-foot">
+        <span><span class="ems-lobby-pulse" aria-hidden="true"></span>Live: updates the moment a meeting is booked or cancelled</span>
+        <a href="@($"hotels?hotel={HotelId}")">Exit</a>
+    </footer>
+</div>
+
+@code {
+    private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+
+    private PeriodicTimer? _timer;
+    private HotelDetails? _hotel;
+    private IReadOnlyList<MeetingSummary> _meetings = [];
+    private Dictionary<int, SectorIcon> _sectorIcons = [];
+    private Dictionary<int, Guid?> _investorIcons = [];
+    private Dictionary<int, Guid?> _presenterIcons = [];
+    private TimeOnly? _previewFrom;
+    private DateTime _previewStartedUtc;
+    private bool _loaded;
+
+    [Parameter]
+    public int HotelId { get; set; }
+
+    /// <summary>Shows the board as it would be at another time, like <c>?at=13:20</c>, with the clock running from there.</summary>
+    [SupplyParameterFromQuery(Name = "at")]
+    public string? At { get; set; }
+
+    private TimeOnly Now => _previewFrom is { } from ? from.Add(DateTime.UtcNow - _previewStartedUtc) : Calendar.Now;
+
+    private LobbyBoard Board => LobbyBoard.At(_meetings, Now);
+
+    protected override void OnInitialized()
+    {
+        // A tick a second keeps the clock and the progress bars moving.
+        _timer = new PeriodicTimer(TimeSpan.FromSeconds(1));
+        _ = TickAsync(_timer);
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _previewFrom = TimeOnly.TryParse(At, Invariant, out var from) ? from : null;
+        _previewStartedUtc = DateTime.UtcNow;
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _hotel = await Hotels.GetAsync(HotelId);
+        _meetings = await Reservations.ListAsync(new MeetingQuery { HotelId = HotelId });
+        _sectorIcons = (await Sectors.ListAsync()).ToDictionary(sector => sector.Id, sector => sector.Icon);
+        _investorIcons = (await Investors.ListAsync()).ToDictionary(investor => investor.Id, investor => investor.IconId);
+        _presenterIcons = (await Presenters.ListAsync()).ToDictionary(presenter => presenter.Id, presenter => presenter.IconId);
+        _loaded = true;
+    }
+
+    private async Task TickAsync(PeriodicTimer timer)
+    {
+        try
+        {
+            while (await timer.WaitForNextTickAsync())
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // The screen was closed between two ticks.
+        }
+    }
+
+    private SectorIcon SectorIconOf(int sectorId) => _sectorIcons.GetValueOrDefault(sectorId);
+
+    private RenderFragment Card(MeetingSummary meeting, bool isNow) =>
+        @<article class="@(isNow ? "ems-lobby-card is-now" : "ems-lobby-card")">
+            <div class="ems-lobby-card-top">
+                <span class="ems-lobby-room">@meeting.RoomName</span>
+                <span class="ems-lobby-hours">@meeting.Time.ToString()</span>
+            </div>
+            <div class="ems-lobby-pair">
+                <span class="ems-lobby-party">
+                    <CompanyAvatar Name="@meeting.InvestorName" IconId="@_investorIcons.GetValueOrDefault(meeting.InvestorId)" Size="Size.Medium" />
+                    <span><strong>@meeting.InvestorName</strong><small>Investor</small></span>
+                </span>
+                <MudIcon Icon="@Icons.Material.Rounded.SyncAlt" Class="ems-lobby-link" />
+                <span class="ems-lobby-party">
+                    <CompanyAvatar Name="@meeting.PresenterName" IconId="@_presenterIcons.GetValueOrDefault(meeting.PresenterId)" Size="Size.Medium" />
+                    <span><strong>@meeting.PresenterName</strong><small>Presenter</small></span>
+                </span>
+            </div>
+            <div class="ems-lobby-card-foot">
+                <span class="ems-lobby-sector"><MudIcon Icon="@SectorIcons.Svg(SectorIconOf(meeting.SectorId))" />@meeting.SectorName</span>
+                <span class="ems-lobby-note">@(isNow ? $"{Minutes(meeting.Time.End - Now)} left" : Until(meeting.Time.Start))</span>
+            </div>
+            @if (isNow)
+            {
+                var done = Math.Clamp((Now - meeting.Time.Start) / meeting.Time.Duration, 0, 1);
+                <div class="ems-lobby-progress" role="progressbar" aria-label="How far into the meeting" aria-valuemin="0" aria-valuemax="100"
+                     aria-valuenow="@((int)(done * 100))">
+                    <span style="@($"width: {(done * 100).ToString("0.#", Invariant)}%")"></span>
+                </div>
+            }
+        </article>;
+
+    private string Until(TimeOnly start)
+    {
+        var wait = start - Now;
+        return wait < TimeSpan.FromMinutes(1) ? "Starting now" : $"In {Minutes(wait)}";
+    }
+
+    // "45 min", or "1 h 5 min" for longer waits.
+    private static string Minutes(TimeSpan span)
+    {
+        var minutes = (int)Math.Ceiling(span.TotalMinutes);
+        return minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
+    }
+
+    public void Dispose() => _timer?.Dispose();
+}

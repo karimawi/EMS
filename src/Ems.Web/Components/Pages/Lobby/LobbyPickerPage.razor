@@ -1,0 +1,39 @@
+@page "/lobby"
+@layout KioskLayout
+@using Ems.Application.Hotels
+@inject IHotelService Hotels
+
+<PageTitle>Lobby TV · EFG Events</PageTitle>
+
+<div class="ems-lobby">
+    <header class="ems-lobby-head">
+        <LobbyBrand />
+    </header>
+
+    <section class="ems-lobby-section">
+        <h2>Which hotel is this screen in?</h2>
+        <div class="ems-lobby-cards">
+            @foreach (var hotel in _hotels ?? [])
+            {
+                <a class="ems-lobby-card ems-lobby-choice" href="@($"lobby/{hotel.Id}")">
+                    <span class="ems-lobby-party">
+                        <CompanyAvatar Name="@hotel.Name" IconId="@hotel.IconId" Size="Size.Medium" />
+                        <span><strong>@hotel.Name</strong><small>@hotel.City</small></span>
+                    </span>
+                    <MudIcon Icon="@Icons.Material.Rounded.Tv" />
+                </a>
+            }
+        </div>
+    </section>
+
+    <footer class="ems-lobby-foot">
+        <span>Open it on the lobby screen and go full screen (F11). It keeps itself up to date.</span>
+        <a href="">Exit</a>
+    </footer>
+</div>
+
+@code {
+    private IReadOnlyList<HotelSummary>? _hotels;
+
+    protected override async Task OnInitializedAsync() => _hotels = await Hotels.ListAsync();
+}

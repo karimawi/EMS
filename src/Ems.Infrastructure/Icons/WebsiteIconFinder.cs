@@ -4,21 +4,29 @@ using Ems.Application.Abstractions;
 using Ems.Domain.Organizations;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace Ems.Infrastructure.Icons;
 
 /// <summary>
-/// Finds a company's icon the way a browser would: the icons its home page links to, the ones in its web app
-/// manifest, and finally <c>/favicon.ico</c>. It tries the best few until one turns out to be an image we can use.
+/// Finds a company's icon and makes it a square picture of up to 800 pixels, the way logo.dev serves logos. It asks,
+/// in order: logo.dev, when there's a key for it; the company's own website, the way a browser would (the icons the
+/// home page links to, the ones in its web app manifest, <c>/apple-touch-icon.png</c> and <c>/favicon.ico</c>); and
+/// then Google's and DuckDuckGo's public favicon services, which know the icons of sites that turn robots away, like
+/// cibeg.com behind its bot check. It keeps the sharpest picture it actually gets, not the one a page claims is.
 /// </summary>
 /// <remarks>
 /// It's careful, because the address comes from a form. Every address we request has to be a public one (and
 /// <see cref="PublicNetwork"/> checks the connections too), we follow redirects ourselves so each hop gets checked,
-/// downloads are capped, and the whole search has a time limit. Results are remembered for a while, so the preview in
-/// the editor and the save right after it only go to the site once.
+/// downloads are capped, pictures are decoded with a size limit, and the whole search has a time limit. Results are
+/// remembered for a while, so the preview in the editor and the save right after it only go out once.
 /// </remarks>
-internal sealed partial class WebsiteIconFinder(HttpClient http, IMemoryCache cache, ILogger<WebsiteIconFinder> logger)
-    : IWebsiteIconFinder
+internal sealed partial class WebsiteIconFinder(
+    HttpClient http,
+    IMemoryCache cache,
+    IIconImageProcessor processor,
+    IOptions<IconOptions> options,
+    ILogger<WebsiteIconFinder> logger) : IWebsiteIconFinder
 {
     // The <head> is near the top, so a megabyte of page is more than enough to find the icon links.
     private const int MaxPageBytes = 1024 * 1024;
@@ -26,7 +34,13 @@ internal sealed partial class WebsiteIconFinder(HttpClient http, IMemoryCache ca
     private const int MaxRedirects = 5;
     private const int MaxDownloads = 4;
 
-    private static readonly TimeSpan SearchBudget = TimeSpan.FromSeconds(15);
+    // From this size on an icon is sharp everywhere we show it, so there's no need to keep looking.
+    private const int SharpEnough = 256;
+
+    // A site's own icon smaller than this is worth comparing with what Google has for it.
+    private const int WorthComparing = 128;
+
+    private static readonly TimeSpan SearchBudget = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan RememberFor = TimeSpan.FromMinutes(30);
 
     public async Task<FoundIcon?> FindAsync(Uri website, CancellationToken cancellationToken = default)
@@ -58,6 +72,32 @@ internal sealed partial class WebsiteIconFinder(HttpClient http, IMemoryCache ca
 
     private async Task<FoundIcon?> SearchAsync(Uri website, CancellationToken cancellationToken)
     {
+        // logo.dev's logos are picked by people and already the right shape, so when it has one, that's the one.
+        if (LogoDev(website) is ({ } request, { } credit) && await TryIconAsync(request, credit, cancellationToken) is { } logo)
+        {
+            return logo.Found;
+        }
+
+        var (best, pageUrl) = await FromWebsiteAsync(website, cancellationToken);
+
+        if (best is null || best.Size < WorthComparing)
+        {
+            best = Sharper(best, await TryIconAsync(GoogleFavicon(pageUrl), credit: null, cancellationToken));
+        }
+
+        best ??= await TryIconAsync(DuckDuckGoFavicon(pageUrl), credit: null, cancellationToken);
+
+        if (best is null)
+        {
+            LogNoIcon(logger, website);
+        }
+
+        return best?.Found;
+    }
+
+    /// <summary>The sharpest of the best few icons the site points at, and the page we ended up reading.</summary>
+    private async Task<(Candidate? Best, Uri PageUrl)> FromWebsiteAsync(Uri website, CancellationToken cancellationToken)
+    {
         var page = await TryDownloadAsync(website, MaxPageBytes, cutShort: true, cancellationToken);
         if (page is null && WithWww(website) is { } www)
         {
@@ -67,53 +107,93 @@ internal sealed partial class WebsiteIconFinder(HttpClient http, IMemoryCache ca
 
         var pageUrl = page?.Url ?? website;
 
-        var candidates = new List<IconLink>();
+        var links = new List<IconLink>();
         if (page is not null && IsHtml(page.MediaType))
         {
             var (icons, manifestUrl) = IconLinks.FromHtml(Encoding.UTF8.GetString(page.Content), pageUrl);
-            candidates.AddRange(icons);
+            links.AddRange(icons);
             if (manifestUrl is not null
                 && await TryDownloadAsync(manifestUrl, MaxManifestBytes, cutShort: false, cancellationToken) is { } manifest)
             {
-                candidates.AddRange(IconLinks.FromManifest(manifest.Content, manifest.Url));
+                links.AddRange(IconLinks.FromManifest(manifest.Content, manifest.Url));
             }
         }
 
-        candidates.Add(IconLinks.DefaultFavicon(pageUrl));
+        links.Add(IconLinks.DefaultAppleTouchIcon(pageUrl));
+        links.Add(IconLinks.DefaultFavicon(pageUrl));
 
-        foreach (var candidate in IconLinks.Rank(candidates).Take(MaxDownloads))
-        {
-            if (await TryFetchIconAsync(candidate.Url, pageUrl, cancellationToken) is { } icon)
-            {
-                return icon;
-            }
-        }
-
-        LogNoIcon(logger, website);
-        return null;
-    }
-
-    private async Task<FoundIcon?> TryFetchIconAsync(Uri url, Uri pageUrl, CancellationToken cancellationToken)
-    {
-        FoundIcon? icon;
-        if (url.Scheme == "data")
+        // Pages often claim a bigger icon than they serve, so measure what actually arrives.
+        Candidate? best = null;
+        foreach (var link in IconLinks.Rank(links).Take(MaxDownloads))
         {
             // Some pages inline their favicon as a data: URL. There's nothing to download, and the page gets the credit.
-            icon = DecodeDataUrl(url) is { } inline ? new FoundIcon(inline, pageUrl) : null;
+            var credit = link.Url.Scheme == "data" ? pageUrl : null;
+            best = Sharper(best, await TryIconAsync(link.Url, credit, cancellationToken));
+            if (best?.Size >= SharpEnough)
+            {
+                break;
+            }
+        }
+
+        return (best, pageUrl);
+    }
+
+    /// <summary>Downloads a picture and squares it, or <see langword="null"/> if it isn't one we can use.</summary>
+    /// <param name="url">Where to get it: a web address or a data: URL.</param>
+    /// <param name="credit">What to say it came from, when that isn't simply where we downloaded it.</param>
+    /// <param name="cancellationToken">Stops the download.</param>
+    private async Task<Candidate?> TryIconAsync(Uri url, Uri? credit, CancellationToken cancellationToken)
+    {
+        byte[]? content;
+        Uri? source;
+        if (url.Scheme == "data")
+        {
+            content = DecodeDataUrl(url);
+            source = credit;
         }
         else
         {
-            var download = await TryDownloadAsync(url, CompanyIcon.MaxBytes, cutShort: false, cancellationToken);
-            icon = download is null ? null : new FoundIcon(download.Content, download.Url);
+            var download = await TryDownloadAsync(url, CompanyIcon.MaxSourceBytes, cutShort: false, cancellationToken);
+            content = download?.Content;
+            source = credit ?? download?.Url;
         }
 
-        return icon is not null
-            && icon.Content.Length <= CompanyIcon.MaxBytes
-            && ImageFormat.Detect(icon.Content) is not null
-            && icon.Source.AbsoluteUri.Length <= CompanyIcon.SourceUrlMaxLength
-                ? icon
+        return content is not null
+            && source is not null
+            && source.AbsoluteUri.Length <= CompanyIcon.SourceUrlMaxLength
+            && processor.MakeSquare(content) is { } square
+                ? new Candidate(new FoundIcon(square.Content, source), square.Size)
                 : null;
     }
+
+    // The earlier one wins a tie: it came from a source we trust more.
+    private static Candidate? Sharper(Candidate? first, Candidate? second) =>
+        second is not null && (first is null || second.Size > first.Size) ? second : first;
+
+    /// <summary>
+    /// logo.dev's address for the site's domain, asking for the largest square PNG and a 404 when it has no logo, and
+    /// the address to credit, which leaves the key out because it's shown in the editor and saved with the icon.
+    /// </summary>
+    private (Uri Request, Uri Credit)? LogoDev(Uri website)
+    {
+        if (options.Value.LogoDevToken is not { Length: > 0 } token)
+        {
+            return null;
+        }
+
+        var domain = website.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? website.Host[4..] : website.Host;
+        var credit = new Uri($"https://img.logo.dev/{Uri.EscapeDataString(domain)}");
+        var request = new Uri(
+            $"{credit.AbsoluteUri}?token={Uri.EscapeDataString(token)}&size={CompanyIcon.MaxPixels}&format=png&fallback=404");
+        return (request, credit);
+    }
+
+    // The service Chrome itself uses for favicons. It answers 404 when it doesn't know the site.
+    private static Uri GoogleFavicon(Uri pageUrl) => new(
+        "https://t1.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&size=256&url="
+        + Uri.EscapeDataString(pageUrl.GetLeftPart(UriPartial.Authority)));
+
+    private static Uri DuckDuckGoFavicon(Uri pageUrl) => new($"https://icons.duckduckgo.com/ip3/{pageUrl.Host}.ico");
 
     /// <summary>
     /// Fetches an address, following up to five redirects by hand so every hop gets checked before we go there. With
@@ -234,4 +314,6 @@ internal sealed partial class WebsiteIconFinder(HttpClient http, IMemoryCache ca
     private static partial void LogOutOfTime(ILogger logger, Uri website, double seconds);
 
     private sealed record Download(Uri Url, string? MediaType, byte[] Content);
+
+    private sealed record Candidate(FoundIcon Found, int Size);
 }

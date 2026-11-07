@@ -217,6 +217,7 @@
     private static string GapText(SheetGap gap) => gap.Kind switch
     {
         SheetGapKind.Break => $"{Duration(gap.Length)} free",
+        SheetGapKind.Move when gap.Length >= TimeSpan.FromHours(1) => $"{Duration(gap.Length)} free, then on to {gap.Hotel}",
         SheetGapKind.Move => $"On to {gap.Hotel}, with {Duration(gap.Length)} to get there",
         _ when gap.Length == TimeSpan.Zero => $"Straight on to {gap.Hotel}, with no time in between",
         _ => $"On to {gap.Hotel}, with only {Duration(gap.Length)} to get there",

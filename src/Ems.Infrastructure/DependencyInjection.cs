@@ -30,6 +30,8 @@ public static class DependencyInjection
         services.AddSingleton<IEmsDbContextFactory, EmsDbContextFactory>();
         services.AddSingleton<IChangeNotifier, InProcessChangeNotifier>();
         services.AddSingleton<IHotelCsvReader, CsvHotelReader>();
+        services.Configure<SsisOptions>(configuration.GetSection(SsisOptions.SectionName));
+        services.AddSingleton<ISsisInbox, SsisInbox>();
 
         services.AddMemoryCache();
         services.AddHttpClient<IWebsiteIconFinder, WebsiteIconFinder>(client =>

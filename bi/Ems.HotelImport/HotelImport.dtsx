@@ -5,7 +5,7 @@
   DTS:CreationName="Microsoft.Package"
   DTS:CreatorComputerName="EMS"
   DTS:CreatorName="EMS"
-  DTS:Description="Loads every hotel CSV file in SourceFolder into dbo.Hotels. It cleans the values up the same way the web app does, drops incomplete rows and skips hotels we already have, so it's safe to run again."
+  DTS:Description="Loads every hotel CSV file in SourceFolder into dbo.Hotels. Values are normalized like the web app does, incomplete rows are rejected and hotels that already exist are skipped, so the package can be rerun safely. Every row is logged to dbo.ETL_ImportLogs, and each file moves to SourceFolder\Archive once it has loaded."
   DTS:DTSID="{612A3738-5DF9-50F9-B4C6-8BCB6AEAC4C5}"
   DTS:ExecutableType="Microsoft.Package"
   DTS:LastModifiedProductVersion="16.0.5685.0"
@@ -13,8 +13,8 @@
   DTS:ObjectName="HotelImport"
   DTS:PackageType="5"
   DTS:ProtectionLevel="0"
-  DTS:VersionBuild="1"
-  DTS:VersionGUID="{F4100468-25CD-539D-A79E-02145D009298}">
+  DTS:VersionBuild="2"
+  DTS:VersionGUID="{6627792E-4FDF-5DD6-9C63-621BD8222226}">
   <DTS:Property
     DTS:Name="PackageFormatVersion">8</DTS:Property>
   <DTS:ConnectionManagers>
@@ -118,7 +118,7 @@
     <DTS:PackageParameter
       DTS:CreationName=""
       DTS:DataType="8"
-      DTS:Description="The folder with the hotel CSV files in it. Each file starts with the header Name,City,Address,Phone,Email,StarRating."
+      DTS:Description="Folder that holds the hotel CSV files (header: Name,City,Address,Phone,Email,StarRating)."
       DTS:DTSID="{08EEDA07-AC54-5C0F-9C07-B6986FDB4B86}"
       DTS:ObjectName="SourceFolder">
       <DTS:Property
@@ -128,7 +128,7 @@
     <DTS:PackageParameter
       DTS:CreationName=""
       DTS:DataType="8"
-      DTS:Description="Which files in SourceFolder to pick up."
+      DTS:Description="Which files in SourceFolder to load."
       DTS:DTSID="{39C3F66C-8734-50B1-B098-730B1CCFB31A}"
       DTS:ObjectName="FileSpec">
       <DTS:Property
@@ -138,7 +138,7 @@
     <DTS:PackageParameter
       DTS:CreationName=""
       DTS:DataType="8"
-      DTS:Description="The OLE DB connection string for the EMS database."
+      DTS:Description="OLE DB connection string of the EMS database."
       DTS:DTSID="{A15852A8-CF9B-5446-9BF9-98F08DFFDEAF}"
       DTS:ObjectName="EmsConnectionString">
       <DTS:Property
@@ -149,7 +149,7 @@
   <DTS:Variables>
     <DTS:Variable
       DTS:CreationName=""
-      DTS:Description="The full path of the file the loop is loading right now."
+      DTS:Description="The file the loop is currently loading (fully qualified path)."
       DTS:DTSID="{C24F8A91-0032-53E4-A9D6-EBCD23FE41F4}"
       DTS:IncludeInDebugDump="2345"
       DTS:Namespace="User"
@@ -157,12 +157,43 @@
       <DTS:VariableValue
         DTS:DataType="8">C:\EMS\Import\Hotels\hilton-cairo.csv</DTS:VariableValue>
     </DTS:Variable>
+    <DTS:Variable
+      DTS:CreationName=""
+      DTS:Description="Where loaded files go: an Archive folder inside SourceFolder. The loop doesn't look in subfolders, so a file is only ever loaded once."
+      DTS:DTSID="{A4597769-A748-50AB-9FCD-F5F9EEBC2649}"
+      DTS:EvaluateAsExpression="True"
+      DTS:Expression="@[$Package::SourceFolder] + &quot;\\Archive&quot;"
+      DTS:IncludeInDebugDump="2345"
+      DTS:Namespace="User"
+      DTS:ObjectName="ArchiveFolder">
+      <DTS:VariableValue
+        DTS:DataType="8">C:\EMS\Import\Hotels\Archive</DTS:VariableValue>
+    </DTS:Variable>
   </DTS:Variables>
   <DTS:Executables>
     <DTS:Executable
+      DTS:refId="Package\Make the archive folder"
+      DTS:CreationName="Microsoft.FileSystemTask"
+      DTS:Description="Creates SourceFolder\Archive, or carries on if it's already there."
+      DTS:DTSID="{6255E9EE-ACF3-5B85-940D-B0E3C354932C}"
+      DTS:ExecutableType="Microsoft.FileSystemTask"
+      DTS:LocaleID="-1"
+      DTS:ObjectName="Make the archive folder"
+      DTS:TaskContact="File System Task;Microsoft Corporation; SQL Server 2019; (C) 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+      DTS:ThreadHint="0">
+      <DTS:Variables />
+      <DTS:ObjectData>
+        <FileSystemData
+          TaskOperationType="CreateDirectory"
+          TaskOverwriteDestFile="True"
+          TaskSourcePath="User::ArchiveFolder"
+          TaskIsSourceVariable="True" />
+      </DTS:ObjectData>
+    </DTS:Executable>
+    <DTS:Executable
       DTS:refId="Package\Each hotel file"
       DTS:CreationName="STOCK:FOREACHLOOP"
-      DTS:Description="Runs the data flow once for each matching file in SourceFolder."
+      DTS:Description="Runs the data flow once for every matching file in SourceFolder."
       DTS:DTSID="{C9825C48-1676-5AC9-8CFB-558097DBC6C3}"
       DTS:ExecutableType="STOCK:FOREACHLOOP"
       DTS:LocaleID="-1"
@@ -196,7 +227,7 @@
           DTS:refId="Package\Each hotel file\Load hotel file"
           DTS:CreationName="Microsoft.Pipeline"
           DTS:DelayValidation="True"
-          DTS:Description="Reads one hotel file and adds any hotels we don't have yet."
+          DTS:Description="Reads one hotel file and appends the hotels it does not know yet."
           DTS:DTSID="{9A91D055-213D-55B8-827F-F9BC91E3E0B3}"
           DTS:ExecutableType="Microsoft.Pipeline"
           DTS:LocaleID="-1"
@@ -286,7 +317,7 @@
                 refId="Package\Each hotel file\Load hotel file\Normalize values"
                 componentClassID="Microsoft.DerivedColumn"
                 contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
-                description="Trims every value, turns blank optional values into NULL, strips the separators out of phone numbers, converts the star rating to a number, and builds an upper-case name key so the lookup can ignore case."
+                description="Trims every value, turns blank optional values into NULL, strips phone separators, converts the star rating to an integer and builds an upper-case name key for a case-insensitive lookup."
                 name="Normalize values"
                 usesDispositions="true">
                 <inputs>
@@ -363,7 +394,7 @@
                 refId="Package\Each hotel file\Load hotel file\Drop incomplete rows"
                 componentClassID="Microsoft.ConditionalSplit"
                 contactInfo="Conditional Split;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
-                description="A row without a hotel name or city can't become a hotel, so it goes out through the Incomplete output."
+                description="Rows without a hotel name or city cannot become hotels; they leave through the Incomplete output."
                 name="Drop incomplete rows"
                 usesDispositions="true">
                 <inputs>
@@ -376,7 +407,7 @@
                   </input>
                 </inputs>
                 <outputs>
-                  <output refId="Package\Each hotel file\Load hotel file\Drop incomplete rows.Outputs[Incomplete]" description="Rows missing a name or a city" exclusionGroup="1" name="Incomplete" synchronousInputId="Package\Each hotel file\Load hotel file\Drop incomplete rows.Inputs[Conditional Split Input]">
+                  <output refId="Package\Each hotel file\Load hotel file\Drop incomplete rows.Outputs[Incomplete]" description="Rows that lack a name or a city" exclusionGroup="1" name="Incomplete" synchronousInputId="Package\Each hotel file\Load hotel file\Drop incomplete rows.Inputs[Conditional Split Input]">
                     <properties>
                       <property dataType="System.Int32" description="Specifies the position of the condition in the list of conditions that the transformation evaluates. The evaluation order is from the lowest to the highest value." name="EvaluationOrder">0</property>
                       <property containsID="true" dataType="System.String" description="Specifies the expression. This expression should evaluate to True or False." name="Expression">ISNULL(#{Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output].Columns[HotelName]}) || #{Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output].Columns[HotelName]} == "" || ISNULL(#{Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output].Columns[City]}) || #{Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output].Columns[City]} == ""</property>
@@ -403,7 +434,7 @@
                 refId="Package\Each hotel file\Load hotel file\Skip existing hotels"
                 componentClassID="Microsoft.Lookup"
                 contactInfo="Lookup;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;6"
-                description="A hotel whose upper-cased name we already have goes to the match output and gets dropped, so running the package again never duplicates a hotel. Upper-casing both sides matches the case-insensitive unique index on dbo.Hotels.Name."
+                description="Hotels whose upper-case name already exists are routed to the match output and dropped, so rerunning the package never duplicates a hotel. Upper-casing both sides mirrors the case-insensitive unique index on dbo.Hotels.Name."
                 name="Skip existing hotels"
                 usesDispositions="true"
                 version="6">
@@ -455,10 +486,33 @@ where [refTable].[NameKey] = ?</property>
                 </outputs>
               </component>
               <component
+                refId="Package\Each hotel file\Load hotel file\Copy new hotels for the log"
+                componentClassID="Microsoft.Multicast"
+                contactInfo="Multicast;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+                description="Sends each new hotel both to dbo.Hotels and to the import log."
+                name="Copy new hotels for the log">
+                <inputs>
+                  <input refId="Package\Each hotel file\Load hotel file\Copy new hotels for the log.Inputs[Multicast Input 1]" name="Multicast Input 1">
+                    <externalMetadataColumns />
+                  </input>
+                </inputs>
+                <outputs>
+                  <output refId="Package\Each hotel file\Load hotel file\Copy new hotels for the log.Outputs[Multicast Output 1]" deleteOutputOnPathDetached="true" name="Multicast Output 1" synchronousInputId="Package\Each hotel file\Load hotel file\Copy new hotels for the log.Inputs[Multicast Input 1]">
+                    <externalMetadataColumns />
+                  </output>
+                  <output refId="Package\Each hotel file\Load hotel file\Copy new hotels for the log.Outputs[Multicast Output 2]" deleteOutputOnPathDetached="true" name="Multicast Output 2" synchronousInputId="Package\Each hotel file\Load hotel file\Copy new hotels for the log.Inputs[Multicast Input 1]">
+                    <externalMetadataColumns />
+                  </output>
+                  <output refId="Package\Each hotel file\Load hotel file\Copy new hotels for the log.Outputs[Multicast Output 3]" dangling="true" deleteOutputOnPathDetached="true" name="Multicast Output 3" synchronousInputId="Package\Each hotel file\Load hotel file\Copy new hotels for the log.Inputs[Multicast Input 1]">
+                    <externalMetadataColumns />
+                  </output>
+                </outputs>
+              </component>
+              <component
                 refId="Package\Each hotel file\Load hotel file\Insert new hotels"
                 componentClassID="Microsoft.OLEDBDestination"
                 contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
-                description="Bulk-inserts the new hotels. CHECK_CONSTRAINTS keeps the table's rules, like the 1 to 5 star rating, in force during the fast load."
+                description="Bulk-inserts the new hotels. CHECK_CONSTRAINTS keeps the table's rules (such as the 1-5 star rating) enforced during the fast load."
                 name="Insert new hotels"
                 usesDispositions="true"
                 version="4">
@@ -509,17 +563,343 @@ where [refTable].[NameKey] = ?</property>
                   </output>
                 </outputs>
               </component>
+              <component
+                refId="Package\Each hotel file\Load hotel file\Log inserted rows"
+                componentClassID="Microsoft.DerivedColumn"
+                contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+                description="Adds what the import log needs: the file's name, when its load started (UTC) and the status Inserted."
+                name="Log inserted rows"
+                usesDispositions="true">
+                <inputs>
+                  <input refId="Package\Each hotel file\Load hotel file\Log inserted rows.Inputs[Derived Column Input]" description="Input to the Derived Column Transformation" name="Derived Column Input">
+                    <externalMetadataColumns />
+                  </input>
+                </inputs>
+                <outputs>
+                  <output refId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Output]" description="Default Output of the Derived Column Transformation" exclusionGroup="1" name="Derived Column Output" synchronousInputId="Package\Each hotel file\Load hotel file\Log inserted rows.Inputs[Derived Column Input]">
+                    <outputColumns>
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Output].Columns[FileName]" dataType="wstr" length="260" errorOrTruncationOperation="Computation" errorRowDisposition="FailComponent" lineageId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Output].Columns[FileName]" name="FileName" truncationRowDisposition="FailComponent">
+                        <properties>
+                          <property containsID="true" dataType="System.String" description="Derived Column Expression" name="Expression">(DT_WSTR,260)RIGHT(@[User::CurrentFile], FINDSTRING(REVERSE(@[User::CurrentFile]), "\\", 1) - 1)</property>
+                          <property containsID="true" dataType="System.String" description="Derived Column Friendly Expression" expressionType="Notify" name="FriendlyExpression">(DT_WSTR,260)RIGHT(@[User::CurrentFile], FINDSTRING(REVERSE(@[User::CurrentFile]), "\\", 1) - 1)</property>
+                        </properties>
+                      </outputColumn>
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Output].Columns[ProcessedAt]" dataType="dbTimeStamp2" scale="3" errorOrTruncationOperation="Computation" errorRowDisposition="FailComponent" lineageId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Output].Columns[ProcessedAt]" name="ProcessedAt" truncationRowDisposition="FailComponent">
+                        <properties>
+                          <property containsID="true" dataType="System.String" description="Derived Column Expression" name="Expression">(DT_DBTIMESTAMP2,3)DATEADD("Minute", (DT_I4)ROUND(DATEDIFF("Second", GETDATE(), GETUTCDATE()) / 60.0, 0), @[System::ContainerStartTime])</property>
+                          <property containsID="true" dataType="System.String" description="Derived Column Friendly Expression" expressionType="Notify" name="FriendlyExpression">(DT_DBTIMESTAMP2,3)DATEADD("Minute", (DT_I4)ROUND(DATEDIFF("Second", GETDATE(), GETUTCDATE()) / 60.0, 0), @[System::ContainerStartTime])</property>
+                        </properties>
+                      </outputColumn>
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Output].Columns[Status]" dataType="wstr" length="20" errorOrTruncationOperation="Computation" errorRowDisposition="FailComponent" lineageId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Output].Columns[Status]" name="Status" truncationRowDisposition="FailComponent">
+                        <properties>
+                          <property containsID="true" dataType="System.String" description="Derived Column Expression" name="Expression">(DT_WSTR,20)"Inserted"</property>
+                          <property containsID="true" dataType="System.String" description="Derived Column Friendly Expression" expressionType="Notify" name="FriendlyExpression">(DT_WSTR,20)"Inserted"</property>
+                        </properties>
+                      </outputColumn>
+                    </outputColumns>
+                    <externalMetadataColumns />
+                  </output>
+                  <output refId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Error Output]" description="Error Output of the Derived Column Transformation" exclusionGroup="1" isErrorOut="true" name="Derived Column Error Output" synchronousInputId="Package\Each hotel file\Load hotel file\Log inserted rows.Inputs[Derived Column Input]">
+                    <outputColumns>
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+                    </outputColumns>
+                    <externalMetadataColumns />
+                  </output>
+                </outputs>
+              </component>
+              <component
+                refId="Package\Each hotel file\Load hotel file\Write inserted rows to the log"
+                componentClassID="Microsoft.OLEDBDestination"
+                contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+                description="Writes one dbo.ETL_ImportLogs row per inserted hotel, for the ingestion history in the web app."
+                name="Write inserted rows to the log"
+                usesDispositions="true"
+                version="4">
+                <properties>
+                  <property dataType="System.Int32" description="The number of seconds before a command times out.  A value of 0 indicates an infinite time-out." name="CommandTimeout">0</property>
+                  <property dataType="System.String" description="Specifies the name of the database object used to open a rowset." name="OpenRowset">[dbo].[ETL_ImportLogs]</property>
+                  <property dataType="System.String" description="Specifies the variable that contains the name of the database object used to open a rowset." name="OpenRowsetVariable"></property>
+                  <property dataType="System.String" description="The SQL command to be executed." name="SqlCommand"></property>
+                  <property dataType="System.Int32" description="Specifies the column code page to use when code page information is unavailable from the data source." name="DefaultCodePage">1252</property>
+                  <property dataType="System.Boolean" description="Forces the use of the DefaultCodePage property value when describing character data." name="AlwaysUseDefaultCodePage">false</property>
+                  <property dataType="System.Int32" description="Specifies the mode used to access the database." name="AccessMode" typeConverter="AccessMode">3</property>
+                  <property dataType="System.Boolean" description="Indicates whether the values supplied for identity columns will be copied to the destination. If false, values for identity columns will be auto-generated at the destination. Applies only if fast load is turned on." name="FastLoadKeepIdentity">false</property>
+                  <property dataType="System.Boolean" description="Indicates whether the columns containing null will have null inserted in the destination. If false, columns containing null will have their default values inserted at the destination. Applies only if fast load is turned on." name="FastLoadKeepNulls">true</property>
+                  <property dataType="System.String" description="Specifies options to be used with fast load.  Applies only if fast load is turned on." name="FastLoadOptions">CHECK_CONSTRAINTS</property>
+                  <property dataType="System.Int32" description="Specifies when commits are issued during data insertion.  A value of 0 specifies that one commit will be issued at the end of data insertion.  Applies only if fast load is turned on." name="FastLoadMaxInsertCommitSize">2147483647</property>
+                </properties>
+                <connections>
+                  <connection refId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Connections[OleDbConnection]" connectionManagerID="Package.ConnectionManagers[EMS]" connectionManagerRefId="Package.ConnectionManagers[EMS]" description="The OLE DB runtime connection used to access the database." name="OleDbConnection" />
+                </connections>
+                <inputs>
+                  <input refId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input]" errorOrTruncationOperation="Insert" errorRowDisposition="FailComponent" hasSideEffects="true" name="OLE DB Destination Input">
+                    <inputColumns>
+                      <inputColumn refId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input].Columns[FileName]" cachedDataType="wstr" cachedLength="260" cachedName="FileName" externalMetadataColumnId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[FileName]" lineageId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Output].Columns[FileName]" />
+                      <inputColumn refId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input].Columns[HotelName]" cachedDataType="wstr" cachedLength="150" cachedName="HotelName" externalMetadataColumnId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[HotelNameInserted]" lineageId="Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output].Columns[HotelName]" />
+                      <inputColumn refId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input].Columns[ProcessedAt]" cachedDataType="dbTimeStamp2" cachedScale="3" cachedName="ProcessedAt" externalMetadataColumnId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[ProcessedAt]" lineageId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Output].Columns[ProcessedAt]" />
+                      <inputColumn refId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input].Columns[Status]" cachedDataType="wstr" cachedLength="20" cachedName="Status" externalMetadataColumnId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[Status]" lineageId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Output].Columns[Status]" />
+                    </inputColumns>
+                    <externalMetadataColumns isUsed="True">
+                      <externalMetadataColumn refId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[Id]" dataType="i4" name="Id" />
+                      <externalMetadataColumn refId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[FileName]" dataType="wstr" length="260" name="FileName" />
+                      <externalMetadataColumn refId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[HotelNameInserted]" dataType="wstr" length="150" name="HotelNameInserted" />
+                      <externalMetadataColumn refId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[ProcessedAt]" dataType="dbTimeStamp2" scale="3" name="ProcessedAt" />
+                      <externalMetadataColumn refId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[Status]" dataType="wstr" length="20" name="Status" />
+                    </externalMetadataColumns>
+                  </input>
+                </inputs>
+                <outputs>
+                  <output refId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Outputs[OLE DB Destination Error Output]" exclusionGroup="1" isErrorOut="true" name="OLE DB Destination Error Output" synchronousInputId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input]">
+                    <outputColumns>
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+                    </outputColumns>
+                    <externalMetadataColumns />
+                  </output>
+                </outputs>
+              </component>
+              <component
+                refId="Package\Each hotel file\Load hotel file\Log skipped rows"
+                componentClassID="Microsoft.DerivedColumn"
+                contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+                description="Adds what the import log needs: the file's name, when its load started (UTC) and the status Skipped."
+                name="Log skipped rows"
+                usesDispositions="true">
+                <inputs>
+                  <input refId="Package\Each hotel file\Load hotel file\Log skipped rows.Inputs[Derived Column Input]" description="Input to the Derived Column Transformation" name="Derived Column Input">
+                    <externalMetadataColumns />
+                  </input>
+                </inputs>
+                <outputs>
+                  <output refId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Output]" description="Default Output of the Derived Column Transformation" exclusionGroup="1" name="Derived Column Output" synchronousInputId="Package\Each hotel file\Load hotel file\Log skipped rows.Inputs[Derived Column Input]">
+                    <outputColumns>
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Output].Columns[FileName]" dataType="wstr" length="260" errorOrTruncationOperation="Computation" errorRowDisposition="FailComponent" lineageId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Output].Columns[FileName]" name="FileName" truncationRowDisposition="FailComponent">
+                        <properties>
+                          <property containsID="true" dataType="System.String" description="Derived Column Expression" name="Expression">(DT_WSTR,260)RIGHT(@[User::CurrentFile], FINDSTRING(REVERSE(@[User::CurrentFile]), "\\", 1) - 1)</property>
+                          <property containsID="true" dataType="System.String" description="Derived Column Friendly Expression" expressionType="Notify" name="FriendlyExpression">(DT_WSTR,260)RIGHT(@[User::CurrentFile], FINDSTRING(REVERSE(@[User::CurrentFile]), "\\", 1) - 1)</property>
+                        </properties>
+                      </outputColumn>
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Output].Columns[ProcessedAt]" dataType="dbTimeStamp2" scale="3" errorOrTruncationOperation="Computation" errorRowDisposition="FailComponent" lineageId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Output].Columns[ProcessedAt]" name="ProcessedAt" truncationRowDisposition="FailComponent">
+                        <properties>
+                          <property containsID="true" dataType="System.String" description="Derived Column Expression" name="Expression">(DT_DBTIMESTAMP2,3)DATEADD("Minute", (DT_I4)ROUND(DATEDIFF("Second", GETDATE(), GETUTCDATE()) / 60.0, 0), @[System::ContainerStartTime])</property>
+                          <property containsID="true" dataType="System.String" description="Derived Column Friendly Expression" expressionType="Notify" name="FriendlyExpression">(DT_DBTIMESTAMP2,3)DATEADD("Minute", (DT_I4)ROUND(DATEDIFF("Second", GETDATE(), GETUTCDATE()) / 60.0, 0), @[System::ContainerStartTime])</property>
+                        </properties>
+                      </outputColumn>
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Output].Columns[Status]" dataType="wstr" length="20" errorOrTruncationOperation="Computation" errorRowDisposition="FailComponent" lineageId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Output].Columns[Status]" name="Status" truncationRowDisposition="FailComponent">
+                        <properties>
+                          <property containsID="true" dataType="System.String" description="Derived Column Expression" name="Expression">(DT_WSTR,20)"Skipped"</property>
+                          <property containsID="true" dataType="System.String" description="Derived Column Friendly Expression" expressionType="Notify" name="FriendlyExpression">(DT_WSTR,20)"Skipped"</property>
+                        </properties>
+                      </outputColumn>
+                    </outputColumns>
+                    <externalMetadataColumns />
+                  </output>
+                  <output refId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Error Output]" description="Error Output of the Derived Column Transformation" exclusionGroup="1" isErrorOut="true" name="Derived Column Error Output" synchronousInputId="Package\Each hotel file\Load hotel file\Log skipped rows.Inputs[Derived Column Input]">
+                    <outputColumns>
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+                    </outputColumns>
+                    <externalMetadataColumns />
+                  </output>
+                </outputs>
+              </component>
+              <component
+                refId="Package\Each hotel file\Load hotel file\Write skipped rows to the log"
+                componentClassID="Microsoft.OLEDBDestination"
+                contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+                description="Writes one dbo.ETL_ImportLogs row per skipped hotel, for the ingestion history in the web app."
+                name="Write skipped rows to the log"
+                usesDispositions="true"
+                version="4">
+                <properties>
+                  <property dataType="System.Int32" description="The number of seconds before a command times out.  A value of 0 indicates an infinite time-out." name="CommandTimeout">0</property>
+                  <property dataType="System.String" description="Specifies the name of the database object used to open a rowset." name="OpenRowset">[dbo].[ETL_ImportLogs]</property>
+                  <property dataType="System.String" description="Specifies the variable that contains the name of the database object used to open a rowset." name="OpenRowsetVariable"></property>
+                  <property dataType="System.String" description="The SQL command to be executed." name="SqlCommand"></property>
+                  <property dataType="System.Int32" description="Specifies the column code page to use when code page information is unavailable from the data source." name="DefaultCodePage">1252</property>
+                  <property dataType="System.Boolean" description="Forces the use of the DefaultCodePage property value when describing character data." name="AlwaysUseDefaultCodePage">false</property>
+                  <property dataType="System.Int32" description="Specifies the mode used to access the database." name="AccessMode" typeConverter="AccessMode">3</property>
+                  <property dataType="System.Boolean" description="Indicates whether the values supplied for identity columns will be copied to the destination. If false, values for identity columns will be auto-generated at the destination. Applies only if fast load is turned on." name="FastLoadKeepIdentity">false</property>
+                  <property dataType="System.Boolean" description="Indicates whether the columns containing null will have null inserted in the destination. If false, columns containing null will have their default values inserted at the destination. Applies only if fast load is turned on." name="FastLoadKeepNulls">true</property>
+                  <property dataType="System.String" description="Specifies options to be used with fast load.  Applies only if fast load is turned on." name="FastLoadOptions">CHECK_CONSTRAINTS</property>
+                  <property dataType="System.Int32" description="Specifies when commits are issued during data insertion.  A value of 0 specifies that one commit will be issued at the end of data insertion.  Applies only if fast load is turned on." name="FastLoadMaxInsertCommitSize">2147483647</property>
+                </properties>
+                <connections>
+                  <connection refId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Connections[OleDbConnection]" connectionManagerID="Package.ConnectionManagers[EMS]" connectionManagerRefId="Package.ConnectionManagers[EMS]" description="The OLE DB runtime connection used to access the database." name="OleDbConnection" />
+                </connections>
+                <inputs>
+                  <input refId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input]" errorOrTruncationOperation="Insert" errorRowDisposition="FailComponent" hasSideEffects="true" name="OLE DB Destination Input">
+                    <inputColumns>
+                      <inputColumn refId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input].Columns[FileName]" cachedDataType="wstr" cachedLength="260" cachedName="FileName" externalMetadataColumnId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[FileName]" lineageId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Output].Columns[FileName]" />
+                      <inputColumn refId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input].Columns[HotelName]" cachedDataType="wstr" cachedLength="150" cachedName="HotelName" externalMetadataColumnId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[HotelNameInserted]" lineageId="Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output].Columns[HotelName]" />
+                      <inputColumn refId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input].Columns[ProcessedAt]" cachedDataType="dbTimeStamp2" cachedScale="3" cachedName="ProcessedAt" externalMetadataColumnId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[ProcessedAt]" lineageId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Output].Columns[ProcessedAt]" />
+                      <inputColumn refId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input].Columns[Status]" cachedDataType="wstr" cachedLength="20" cachedName="Status" externalMetadataColumnId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[Status]" lineageId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Output].Columns[Status]" />
+                    </inputColumns>
+                    <externalMetadataColumns isUsed="True">
+                      <externalMetadataColumn refId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[Id]" dataType="i4" name="Id" />
+                      <externalMetadataColumn refId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[FileName]" dataType="wstr" length="260" name="FileName" />
+                      <externalMetadataColumn refId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[HotelNameInserted]" dataType="wstr" length="150" name="HotelNameInserted" />
+                      <externalMetadataColumn refId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[ProcessedAt]" dataType="dbTimeStamp2" scale="3" name="ProcessedAt" />
+                      <externalMetadataColumn refId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[Status]" dataType="wstr" length="20" name="Status" />
+                    </externalMetadataColumns>
+                  </input>
+                </inputs>
+                <outputs>
+                  <output refId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Outputs[OLE DB Destination Error Output]" exclusionGroup="1" isErrorOut="true" name="OLE DB Destination Error Output" synchronousInputId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input]">
+                    <outputColumns>
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+                    </outputColumns>
+                    <externalMetadataColumns />
+                  </output>
+                </outputs>
+              </component>
+              <component
+                refId="Package\Each hotel file\Load hotel file\Log rejected rows"
+                componentClassID="Microsoft.DerivedColumn"
+                contactInfo="Derived Column;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;0"
+                description="Adds what the import log needs: the file's name, when its load started (UTC) and the status Rejected."
+                name="Log rejected rows"
+                usesDispositions="true">
+                <inputs>
+                  <input refId="Package\Each hotel file\Load hotel file\Log rejected rows.Inputs[Derived Column Input]" description="Input to the Derived Column Transformation" name="Derived Column Input">
+                    <externalMetadataColumns />
+                  </input>
+                </inputs>
+                <outputs>
+                  <output refId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Output]" description="Default Output of the Derived Column Transformation" exclusionGroup="1" name="Derived Column Output" synchronousInputId="Package\Each hotel file\Load hotel file\Log rejected rows.Inputs[Derived Column Input]">
+                    <outputColumns>
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Output].Columns[FileName]" dataType="wstr" length="260" errorOrTruncationOperation="Computation" errorRowDisposition="FailComponent" lineageId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Output].Columns[FileName]" name="FileName" truncationRowDisposition="FailComponent">
+                        <properties>
+                          <property containsID="true" dataType="System.String" description="Derived Column Expression" name="Expression">(DT_WSTR,260)RIGHT(@[User::CurrentFile], FINDSTRING(REVERSE(@[User::CurrentFile]), "\\", 1) - 1)</property>
+                          <property containsID="true" dataType="System.String" description="Derived Column Friendly Expression" expressionType="Notify" name="FriendlyExpression">(DT_WSTR,260)RIGHT(@[User::CurrentFile], FINDSTRING(REVERSE(@[User::CurrentFile]), "\\", 1) - 1)</property>
+                        </properties>
+                      </outputColumn>
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Output].Columns[ProcessedAt]" dataType="dbTimeStamp2" scale="3" errorOrTruncationOperation="Computation" errorRowDisposition="FailComponent" lineageId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Output].Columns[ProcessedAt]" name="ProcessedAt" truncationRowDisposition="FailComponent">
+                        <properties>
+                          <property containsID="true" dataType="System.String" description="Derived Column Expression" name="Expression">(DT_DBTIMESTAMP2,3)DATEADD("Minute", (DT_I4)ROUND(DATEDIFF("Second", GETDATE(), GETUTCDATE()) / 60.0, 0), @[System::ContainerStartTime])</property>
+                          <property containsID="true" dataType="System.String" description="Derived Column Friendly Expression" expressionType="Notify" name="FriendlyExpression">(DT_DBTIMESTAMP2,3)DATEADD("Minute", (DT_I4)ROUND(DATEDIFF("Second", GETDATE(), GETUTCDATE()) / 60.0, 0), @[System::ContainerStartTime])</property>
+                        </properties>
+                      </outputColumn>
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Output].Columns[Status]" dataType="wstr" length="20" errorOrTruncationOperation="Computation" errorRowDisposition="FailComponent" lineageId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Output].Columns[Status]" name="Status" truncationRowDisposition="FailComponent">
+                        <properties>
+                          <property containsID="true" dataType="System.String" description="Derived Column Expression" name="Expression">(DT_WSTR,20)"Rejected"</property>
+                          <property containsID="true" dataType="System.String" description="Derived Column Friendly Expression" expressionType="Notify" name="FriendlyExpression">(DT_WSTR,20)"Rejected"</property>
+                        </properties>
+                      </outputColumn>
+                    </outputColumns>
+                    <externalMetadataColumns />
+                  </output>
+                  <output refId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Error Output]" description="Error Output of the Derived Column Transformation" exclusionGroup="1" isErrorOut="true" name="Derived Column Error Output" synchronousInputId="Package\Each hotel file\Load hotel file\Log rejected rows.Inputs[Derived Column Input]">
+                    <outputColumns>
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+                    </outputColumns>
+                    <externalMetadataColumns />
+                  </output>
+                </outputs>
+              </component>
+              <component
+                refId="Package\Each hotel file\Load hotel file\Write rejected rows to the log"
+                componentClassID="Microsoft.OLEDBDestination"
+                contactInfo="OLE DB Destination;Microsoft Corporation; Microsoft SQL Server; (C) Microsoft Corporation; All Rights Reserved; http://www.microsoft.com/sql/support;4"
+                description="Writes one dbo.ETL_ImportLogs row per rejected hotel, for the ingestion history in the web app."
+                name="Write rejected rows to the log"
+                usesDispositions="true"
+                version="4">
+                <properties>
+                  <property dataType="System.Int32" description="The number of seconds before a command times out.  A value of 0 indicates an infinite time-out." name="CommandTimeout">0</property>
+                  <property dataType="System.String" description="Specifies the name of the database object used to open a rowset." name="OpenRowset">[dbo].[ETL_ImportLogs]</property>
+                  <property dataType="System.String" description="Specifies the variable that contains the name of the database object used to open a rowset." name="OpenRowsetVariable"></property>
+                  <property dataType="System.String" description="The SQL command to be executed." name="SqlCommand"></property>
+                  <property dataType="System.Int32" description="Specifies the column code page to use when code page information is unavailable from the data source." name="DefaultCodePage">1252</property>
+                  <property dataType="System.Boolean" description="Forces the use of the DefaultCodePage property value when describing character data." name="AlwaysUseDefaultCodePage">false</property>
+                  <property dataType="System.Int32" description="Specifies the mode used to access the database." name="AccessMode" typeConverter="AccessMode">3</property>
+                  <property dataType="System.Boolean" description="Indicates whether the values supplied for identity columns will be copied to the destination. If false, values for identity columns will be auto-generated at the destination. Applies only if fast load is turned on." name="FastLoadKeepIdentity">false</property>
+                  <property dataType="System.Boolean" description="Indicates whether the columns containing null will have null inserted in the destination. If false, columns containing null will have their default values inserted at the destination. Applies only if fast load is turned on." name="FastLoadKeepNulls">true</property>
+                  <property dataType="System.String" description="Specifies options to be used with fast load.  Applies only if fast load is turned on." name="FastLoadOptions">CHECK_CONSTRAINTS</property>
+                  <property dataType="System.Int32" description="Specifies when commits are issued during data insertion.  A value of 0 specifies that one commit will be issued at the end of data insertion.  Applies only if fast load is turned on." name="FastLoadMaxInsertCommitSize">2147483647</property>
+                </properties>
+                <connections>
+                  <connection refId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Connections[OleDbConnection]" connectionManagerID="Package.ConnectionManagers[EMS]" connectionManagerRefId="Package.ConnectionManagers[EMS]" description="The OLE DB runtime connection used to access the database." name="OleDbConnection" />
+                </connections>
+                <inputs>
+                  <input refId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input]" errorOrTruncationOperation="Insert" errorRowDisposition="FailComponent" hasSideEffects="true" name="OLE DB Destination Input">
+                    <inputColumns>
+                      <inputColumn refId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input].Columns[FileName]" cachedDataType="wstr" cachedLength="260" cachedName="FileName" externalMetadataColumnId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[FileName]" lineageId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Output].Columns[FileName]" />
+                      <inputColumn refId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input].Columns[HotelName]" cachedDataType="wstr" cachedLength="150" cachedName="HotelName" externalMetadataColumnId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[HotelNameInserted]" lineageId="Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output].Columns[HotelName]" />
+                      <inputColumn refId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input].Columns[ProcessedAt]" cachedDataType="dbTimeStamp2" cachedScale="3" cachedName="ProcessedAt" externalMetadataColumnId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[ProcessedAt]" lineageId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Output].Columns[ProcessedAt]" />
+                      <inputColumn refId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input].Columns[Status]" cachedDataType="wstr" cachedLength="20" cachedName="Status" externalMetadataColumnId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[Status]" lineageId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Output].Columns[Status]" />
+                    </inputColumns>
+                    <externalMetadataColumns isUsed="True">
+                      <externalMetadataColumn refId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[Id]" dataType="i4" name="Id" />
+                      <externalMetadataColumn refId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[FileName]" dataType="wstr" length="260" name="FileName" />
+                      <externalMetadataColumn refId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[HotelNameInserted]" dataType="wstr" length="150" name="HotelNameInserted" />
+                      <externalMetadataColumn refId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[ProcessedAt]" dataType="dbTimeStamp2" scale="3" name="ProcessedAt" />
+                      <externalMetadataColumn refId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input].ExternalColumns[Status]" dataType="wstr" length="20" name="Status" />
+                    </externalMetadataColumns>
+                  </input>
+                </inputs>
+                <outputs>
+                  <output refId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Outputs[OLE DB Destination Error Output]" exclusionGroup="1" isErrorOut="true" name="OLE DB Destination Error Output" synchronousInputId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input]">
+                    <outputColumns>
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]" dataType="i4" lineageId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Outputs[OLE DB Destination Error Output].Columns[ErrorCode]" name="ErrorCode" specialFlags="1" />
+                      <outputColumn refId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]" dataType="i4" lineageId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Outputs[OLE DB Destination Error Output].Columns[ErrorColumn]" name="ErrorColumn" specialFlags="2" />
+                    </outputColumns>
+                    <externalMetadataColumns />
+                  </output>
+                </outputs>
+              </component>
               </components>
               <paths>
               <path refId="Package\Each hotel file\Load hotel file.Paths[Flat File Source Output]" endId="Package\Each hotel file\Load hotel file\Normalize values.Inputs[Derived Column Input]" name="Flat File Source Output" startId="Package\Each hotel file\Load hotel file\Read hotel CSV.Outputs[Flat File Source Output]" />
               <path refId="Package\Each hotel file\Load hotel file.Paths[Derived Column Output]" endId="Package\Each hotel file\Load hotel file\Drop incomplete rows.Inputs[Conditional Split Input]" name="Derived Column Output" startId="Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output]" />
               <path refId="Package\Each hotel file\Load hotel file.Paths[Complete]" endId="Package\Each hotel file\Load hotel file\Skip existing hotels.Inputs[Lookup Input]" name="Complete" startId="Package\Each hotel file\Load hotel file\Drop incomplete rows.Outputs[Complete]" />
-              <path refId="Package\Each hotel file\Load hotel file.Paths[Lookup No Match Output]" endId="Package\Each hotel file\Load hotel file\Insert new hotels.Inputs[OLE DB Destination Input]" name="Lookup No Match Output" startId="Package\Each hotel file\Load hotel file\Skip existing hotels.Outputs[Lookup No Match Output]" />
+              <path refId="Package\Each hotel file\Load hotel file.Paths[Lookup No Match Output]" endId="Package\Each hotel file\Load hotel file\Copy new hotels for the log.Inputs[Multicast Input 1]" name="Lookup No Match Output" startId="Package\Each hotel file\Load hotel file\Skip existing hotels.Outputs[Lookup No Match Output]" />
+              <path refId="Package\Each hotel file\Load hotel file.Paths[Multicast Output 1]" endId="Package\Each hotel file\Load hotel file\Insert new hotels.Inputs[OLE DB Destination Input]" name="Multicast Output 1" startId="Package\Each hotel file\Load hotel file\Copy new hotels for the log.Outputs[Multicast Output 1]" />
+              <path refId="Package\Each hotel file\Load hotel file.Paths[Multicast Output 2]" endId="Package\Each hotel file\Load hotel file\Log inserted rows.Inputs[Derived Column Input]" name="Multicast Output 2" startId="Package\Each hotel file\Load hotel file\Copy new hotels for the log.Outputs[Multicast Output 2]" />
+              <path refId="Package\Each hotel file\Load hotel file.Paths[Inserted log rows]" endId="Package\Each hotel file\Load hotel file\Write inserted rows to the log.Inputs[OLE DB Destination Input]" name="Inserted log rows" startId="Package\Each hotel file\Load hotel file\Log inserted rows.Outputs[Derived Column Output]" />
+              <path refId="Package\Each hotel file\Load hotel file.Paths[Lookup Match Output]" endId="Package\Each hotel file\Load hotel file\Log skipped rows.Inputs[Derived Column Input]" name="Lookup Match Output" startId="Package\Each hotel file\Load hotel file\Skip existing hotels.Outputs[Lookup Match Output]" />
+              <path refId="Package\Each hotel file\Load hotel file.Paths[Skipped log rows]" endId="Package\Each hotel file\Load hotel file\Write skipped rows to the log.Inputs[OLE DB Destination Input]" name="Skipped log rows" startId="Package\Each hotel file\Load hotel file\Log skipped rows.Outputs[Derived Column Output]" />
+              <path refId="Package\Each hotel file\Load hotel file.Paths[Incomplete]" endId="Package\Each hotel file\Load hotel file\Log rejected rows.Inputs[Derived Column Input]" name="Incomplete" startId="Package\Each hotel file\Load hotel file\Drop incomplete rows.Outputs[Incomplete]" />
+              <path refId="Package\Each hotel file\Load hotel file.Paths[Rejected log rows]" endId="Package\Each hotel file\Load hotel file\Write rejected rows to the log.Inputs[OLE DB Destination Input]" name="Rejected log rows" startId="Package\Each hotel file\Load hotel file\Log rejected rows.Outputs[Derived Column Output]" />
               </paths>
             </pipeline>
           </DTS:ObjectData>
         </DTS:Executable>
+        <DTS:Executable
+          DTS:refId="Package\Each hotel file\Archive hotel file"
+          DTS:CreationName="Microsoft.FileSystemTask"
+          DTS:Description="Moves the file into SourceFolder\Archive once it has loaded, so the next run doesn't load it again. A file that fails to load stays where it is."
+          DTS:DTSID="{15220D09-392B-5B5F-BBDA-CB9BA5DF400A}"
+          DTS:ExecutableType="Microsoft.FileSystemTask"
+          DTS:LocaleID="-1"
+          DTS:ObjectName="Archive hotel file"
+          DTS:TaskContact="File System Task;Microsoft Corporation; SQL Server 2019; (C) 2019 Microsoft Corporation; All Rights Reserved;http://www.microsoft.com/sql/support/default.asp;1"
+          DTS:ThreadHint="0">
+          <DTS:Variables />
+          <DTS:ObjectData>
+            <FileSystemData
+              TaskOperationType="MoveFile"
+              TaskOverwriteDestFile="True"
+              TaskSourcePath="User::CurrentFile"
+              TaskIsSourceVariable="True"
+              TaskDestinationPath="User::ArchiveFolder"
+              TaskIsDestinationVariable="True" />
+          </DTS:ObjectData>
+        </DTS:Executable>
       </DTS:Executables>
+      <DTS:PrecedenceConstraints>
+        <DTS:PrecedenceConstraint
+          DTS:refId="Package\Each hotel file.PrecedenceConstraints[Constraint]"
+          DTS:CreationName=""
+          DTS:DTSID="{43391144-5EAA-53E3-A1DD-4FA8132EBF08}"
+          DTS:From="Package\Each hotel file\Load hotel file"
+          DTS:LogicalAnd="True"
+          DTS:ObjectName="Constraint"
+          DTS:To="Package\Each hotel file\Archive hotel file" />
+      </DTS:PrecedenceConstraints>
       <DTS:ForEachVariableMappings>
         <DTS:ForEachVariableMapping
           DTS:CreationName=""
@@ -530,4 +910,14 @@ where [refTable].[NameKey] = ?</property>
       </DTS:ForEachVariableMappings>
     </DTS:Executable>
   </DTS:Executables>
+  <DTS:PrecedenceConstraints>
+    <DTS:PrecedenceConstraint
+      DTS:refId="Package.PrecedenceConstraints[Constraint]"
+      DTS:CreationName=""
+      DTS:DTSID="{896E7556-5240-5CD4-BFCB-6C170C588EEC}"
+      DTS:From="Package\Make the archive folder"
+      DTS:LogicalAnd="True"
+      DTS:ObjectName="Constraint"
+      DTS:To="Package\Each hotel file" />
+  </DTS:PrecedenceConstraints>
 </DTS:Executable>

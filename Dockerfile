@@ -19,8 +19,8 @@ FROM mcr.microsoft.com/dotnet/aspnet:10.0
 RUN apt-get update \
     && apt-get install --yes --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
-    && mkdir -p /home/app/.aspnet/DataProtection-Keys \
-    && chown -R app:app /home/app/.aspnet
+    && mkdir -p /home/app/.aspnet/DataProtection-Keys /data/ssis-inbox \
+    && chown -R app:app /home/app/.aspnet /data/ssis-inbox
 WORKDIR /app
 COPY --from=build /app .
 USER app

@@ -1128,6 +1128,45 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 .ems-import-summary { display: flex; flex-wrap: wrap; gap: 6px; margin: 16px 0 8px; }
 .ems-import-table { max-height: 46vh; overflow: auto; }
 
+/* SSIS ingestion: the dropzone and what's waiting on the left, what the package logged on the right. */
+.ems-ingestion { margin-top: 24px; }
+.ems-ingestion-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 24px; }
+.ems-ingestion-inbox, .ems-ingestion-history { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ems-ingestion-folder { overflow-wrap: anywhere; }
+.ems-ingestion-subhead { margin: 8px 0 0; color: var(--mud-palette-text-secondary); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.ems-ingestion-quiet { margin: 0; color: var(--mud-palette-text-secondary); font-size: 0.85rem; }
+.ems-ingestion-waiting, .ems-ingestion-files, .ems-ingestion-rows { margin: 0; padding: 0; list-style: none; }
+.ems-ingestion-waiting { display: flex; flex-direction: column; border: 1px solid var(--ems-border); }
+.ems-ingestion-waiting li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--ems-border); font-size: 0.85rem; }
+.ems-ingestion-waiting li:first-child { border-top: 0; }
+.ems-ingestion-waiting .mud-icon-root { color: var(--mud-palette-warning); }
+.ems-ingestion-name { min-width: 0; overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.ems-ingestion-meta { margin-left: auto; flex: none; color: var(--mud-palette-text-secondary); font-size: 0.78rem; white-space: nowrap; }
+.ems-ingestion-files { display: flex; flex-direction: column; gap: 10px; }
+.ems-ingestion-files > li { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--ems-border); background: var(--ems-surface-sunken); }
+.ems-ingestion-file-head { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 0.9rem; }
+.ems-ingestion-file-head .mud-icon-root { color: var(--mud-palette-primary); }
+.ems-ingestion-counts { display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.ems-ingestion-rows { display: flex; flex-direction: column; gap: 2px; }
+.ems-ingestion-rows li { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 0.82rem; }
+.ems-ingestion-rows li > span:first-of-type { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ems-ingestion-rows li.is-ready .mud-icon-root { color: var(--mud-palette-success); }
+.ems-ingestion-rows li.is-skipped .mud-icon-root, .ems-outcome.is-skipped .mud-icon-root { color: var(--mud-palette-text-secondary); }
+.ems-ingestion-rows li.is-invalid .mud-icon-root { color: var(--mud-palette-error); }
+.ems-ingestion-more { padding-left: 26px; color: var(--mud-palette-text-secondary); }
+
+/* A small "this updates by itself" badge. */
+.ems-live { display: inline-flex; flex: none; align-items: center; gap: 6px; padding: 2px 8px; border: 1px solid var(--ems-border); color: var(--mud-palette-text-secondary); font-size: 0.75rem; font-weight: 600; }
+.ems-live-dot { width: 7px; height: 7px; background: var(--mud-palette-success); animation: ems-pulse 2s ease-out infinite; }
+
+@media (max-width: 960px) {
+  .ems-ingestion-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ems-live-dot { animation: none; }
+}
+
 /* 12. Print & small screens ---------------------------------------------------- */
 
 @media print {

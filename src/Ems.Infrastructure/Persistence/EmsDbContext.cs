@@ -1,5 +1,6 @@
 using Ems.Application.Abstractions;
 using Ems.Domain.Hotels;
+using Ems.Domain.Ingestion;
 using Ems.Domain.Organizations;
 using Ems.Domain.Participants;
 using Ems.Domain.Reservations;
@@ -32,6 +33,8 @@ public sealed class EmsDbContext(DbContextOptions<EmsDbContext> options) : DbCon
 
     public DbSet<Reservation> Reservations => Set<Reservation>();
 
+    public DbSet<EtlImportLog> EtlImportLogs => Set<EtlImportLog>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         // We only ever deal in whole minutes, so time(0) loses nothing.
@@ -43,6 +46,7 @@ public sealed class EmsDbContext(DbContextOptions<EmsDbContext> options) : DbCon
         // Store enums by name. It reads better in SQL, SSRS and SSIS, and reordering the enum later can't change old rows.
         configurationBuilder.Properties<ReservationStatus>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<MeetingOutcome>().HaveConversion<string>().HaveMaxLength(16);
+        configurationBuilder.Properties<EtlImportStatus>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<SectorIcon>().HaveConversion<string>().HaveMaxLength(32);
 
         // Compare text the way the domain compares names, which is ignoring case.

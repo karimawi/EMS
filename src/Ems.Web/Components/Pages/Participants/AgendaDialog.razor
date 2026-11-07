@@ -33,6 +33,8 @@
         }
     </DialogContent>
     <DialogActions>
+        <MudButton Href="@($"{(Role.IsInvestor ? "investors" : "presenters")}/{Participant.Id}/schedule")" Variant="Variant.Text" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Rounded.PictureAsPdf">Schedule as PDF or image</MudButton>
         @if (_meetings is { Count: > 0 })
         {
             <MudButton Href="@($"{(Role.IsInvestor ? "investors" : "presenters")}/{Participant.Id}/agenda.ics")" download="" Variant="Variant.Text"

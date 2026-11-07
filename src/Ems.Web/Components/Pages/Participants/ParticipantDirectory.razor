@@ -96,6 +96,7 @@ else
                 <TemplateColumn T="ParticipantSummary" Sortable="false" CellClass="ems-actions-cell">
                     <CellTemplate>
                         <MudTooltip Text="Agenda"><MudIconButton Icon="@Icons.Material.Rounded.EventNote" Size="Size.Small" OnClick="() => ShowAgendaAsync(context.Item)" aria-label="@($"{context.Item.Name} agenda")" /></MudTooltip>
+                        <MudTooltip Text="Schedule as PDF or image"><MudIconButton Icon="@Icons.Material.Rounded.PictureAsPdf" Size="Size.Small" Href="@SchedulePath(context.Item)" aria-label="@($"{context.Item.Name} schedule as PDF or image")" /></MudTooltip>
                         <MudTooltip Text="Edit"><MudIconButton Icon="@Icons.Material.Rounded.Edit" Size="Size.Small" OnClick="() => EditAsync(context.Item)" aria-label="@($"Edit {context.Item.Name}")" /></MudTooltip>
                         <MudTooltip Text="Delete"><MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline" Size="Size.Small" Color="Color.Error" OnClick="() => DeleteAsync(context.Item)" aria-label="@($"Delete {context.Item.Name}")" /></MudTooltip>
                     </CellTemplate>
@@ -181,6 +182,8 @@ else
         };
         return Dialogs.OpenAsync<ParticipantEditorDialog<TParticipant>>(title, parameters, new DialogOptions { MaxWidth = MaxWidth.Medium });
     }
+
+    private string SchedulePath(ParticipantSummary participant) => $"{(Role.IsInvestor ? "investors" : "presenters")}/{participant.Id}/schedule";
 
     private async Task ShowAgendaAsync(ParticipantSummary participant)
     {

@@ -1,0 +1,9 @@
+@page "/investors/{InvestorId:int}/schedule"
+@layout KioskLayout
+
+<ScheduleSheetView Role="ParticipantRole.Investor" ParticipantId="InvestorId" />
+
+@code {
+    [Parameter]
+    public int InvestorId { get; set; }
+}

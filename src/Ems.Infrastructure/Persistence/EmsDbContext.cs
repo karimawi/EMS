@@ -47,6 +47,7 @@ public sealed class EmsDbContext(DbContextOptions<EmsDbContext> options) : DbCon
         configurationBuilder.Properties<ReservationStatus>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<MeetingOutcome>().HaveConversion<string>().HaveMaxLength(16);
         configurationBuilder.Properties<EtlImportStatus>().HaveConversion<string>().HaveMaxLength(20);
+        configurationBuilder.Properties<EtlRecordType>().HaveConversion<string>().HaveMaxLength(20);
         configurationBuilder.Properties<SectorIcon>().HaveConversion<string>().HaveMaxLength(32);
 
         // Compare text the way the domain compares names, which is ignoring case.

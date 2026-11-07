@@ -6,6 +6,8 @@ Project("{F14B399A-7131-4C87-9E4B-1186C45EF12D}") = "Ems.Reports", "Ems.Reports\
 EndProject
 Project("{159641D6-6404-4A2A-AE62-294DE0FE8301}") = "Ems.HotelImport", "Ems.HotelImport\Ems.HotelImport.dtproj", "{9AE8DE48-49C0-4848-95B4-0E9D60B68E4E}"
 EndProject
+Project("{159641D6-6404-4A2A-AE62-294DE0FE8301}") = "Ems.ParticipantImport", "Ems.ParticipantImport\Ems.ParticipantImport.dtproj", "{3C2B7E51-8F6A-4D2B-9E35-6A1D0C4B7F92}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Development|Default = Development|Default
@@ -15,6 +17,8 @@ Global
 		{A4AB1110-FB8E-491F-ADCD-D50226875851}.Development|Default.Build.0 = Debug
 		{9AE8DE48-49C0-4848-95B4-0E9D60B68E4E}.Development|Default.ActiveCfg = Development
 		{9AE8DE48-49C0-4848-95B4-0E9D60B68E4E}.Development|Default.Build.0 = Development
+		{3C2B7E51-8F6A-4D2B-9E35-6A1D0C4B7F92}.Development|Default.ActiveCfg = Development
+		{3C2B7E51-8F6A-4D2B-9E35-6A1D0C4B7F92}.Development|Default.Build.0 = Development
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

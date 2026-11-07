@@ -112,6 +112,11 @@ else
     </MudPaper>
 }
 
+@if (_participants is not null)
+{
+    <Ems.Web.Components.Pages.Hotels.SsisIngestionPanel Kind="Ems.Application.Abstractions.IngestionKind.Participants" />
+}
+
 @code {
     private IReadOnlyList<ParticipantSummary>? _participants;
     private IReadOnlyList<SectorSummary> _sectors = [];

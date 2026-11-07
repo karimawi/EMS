@@ -1,4 +1,5 @@
 @using System.Globalization
+@using Ems.Application.Abstractions
 @using Ems.Application.Hotels
 @using Ems.Application.Invites
 @using Ems.Domain.Ingestion
@@ -9,19 +10,32 @@
 @inject Feedback Feedback
 
 @*
-    The SSIS side of hotel imports. Files dropped here are checked, then saved to the folder the package watches. The
-    package logs every row it reads to dbo.ETL_ImportLogs, outside this app, so the panel looks again every few seconds.
+    The SSIS side of an import: hotels, or investors and presenters. Files dropped here are checked, then saved to the
+    folder the package watches. The package logs every row it reads to dbo.ETL_ImportLogs, outside this app, so the
+    panel looks again every few seconds.
 *@
-<LiveUpdates Areas="DataArea.Hotels" OnChanged="LoadAsync" />
+<LiveUpdates Areas="@(IsParticipants ? DataArea.Participants : DataArea.Hotels)" OnChanged="LoadAsync" />
 
 <MudPaper Elevation="0" Class="ems-card ems-ingestion">
     <div class="ems-card-header">
         <div>
-            <MudText Typo="Typo.h6">SSIS CSV ingestion</MudText>
-            <MudText Typo="Typo.body2" Class="mud-text-secondary">
-                Files dropped here wait in the folder the SSIS hotel import watches. Each run loads them, logs every row to
-                <code>dbo.ETL_ImportLogs</code> and moves the file into Archive.
-            </MudText>
+            <MudText Typo="Typo.h6">@(IsParticipants ? "SSIS CSV ingestion for investors and presenters" : "SSIS CSV ingestion")</MudText>
+            @if (IsParticipants)
+            {
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                    Files dropped here wait in the folder the SSIS participant import watches. Each run stages them, checks every row
+                    against the same rules as the form, adds the good ones, logs every row to <code>dbo.ETL_ImportLogs</code>, and moves
+                    the file into Archive. Columns: <code>Role,Name,Mobile,Email,Website,Sector,Day,From,To</code>, one row per sector,
+                    day and hours. <MudLink Href="samples/participants.csv" Target="_blank" Typo="Typo.body2">Download a sample file.</MudLink>
+                </MudText>
+            }
+            else
+            {
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">
+                    Files dropped here wait in the folder the SSIS hotel import watches. Each run loads them, logs every row to
+                    <code>dbo.ETL_ImportLogs</code> and moves the file into Archive.
+                </MudText>
+            }
         </div>
         <span class="ems-live" title="@($"Checks the import log every {PollSeconds} seconds")"><span class="ems-live-dot" aria-hidden="true"></span>Live</span>
     </div>
@@ -37,8 +51,9 @@
                 @if (!_history.HasInbox)
                 {
                     <MudAlert Severity="Severity.Info" Dense="true">
-                        There's no watch folder set up yet. Set <code>Ssis:WatchFolder</code> to the package's SourceFolder
-                        (by default <code>C:\EMS\Import\Hotels</code>), as this server reaches it.
+                        There's no watch folder set up yet. Set <code>@(IsParticipants ? "Ssis:ParticipantWatchFolder" : "Ssis:WatchFolder")</code> to the
+                        package's SourceFolder (by default <code>@(IsParticipants ? @"C:\EMS\Import\Participants" : @"C:\EMS\Import\Hotels")</code>), as this
+                        server reaches it.
                     </MudAlert>
                 }
                 else
@@ -48,7 +63,7 @@
                         <CustomContent>
                             <div class="@($"ems-dropzone{(_dragging ? " is-dragging" : string.Empty)}")" @onclick="context.OpenFilePickerAsync">
                                 <MudIcon Icon="@Icons.Material.Rounded.DriveFolderUpload" Size="Size.Large" Color="Color.Primary" />
-                                <MudText Typo="Typo.subtitle1">Drop hotel CSV files for SSIS</MudText>
+                                <MudText Typo="Typo.subtitle1">@(IsParticipants ? "Drop investor and presenter CSV files for SSIS" : "Drop hotel CSV files for SSIS")</MudText>
                                 <MudText Typo="Typo.caption" Class="mud-text-secondary ems-ingestion-folder">@($"Checked here first, then saved to {_history.InboxLocation}")</MudText>
                             </div>
                         </CustomContent>
@@ -87,7 +102,7 @@
                 @if (_history.Files.Count == 0)
                 {
                     <EmptyState Icon="@Icons.Material.Rounded.ManageHistory" Title="No SSIS runs logged yet"
-                                Text="Run HotelImport.dtsx, or the SQL Agent job that runs it. Every row it reads lands in dbo.ETL_ImportLogs and shows up here within seconds." />
+                                Text="@($"Run {(IsParticipants ? "ParticipantImport.dtsx" : "HotelImport.dtsx")}, or the SQL Agent job that runs it. Every row it reads lands in dbo.ETL_ImportLogs and shows up here within seconds.")" />
                 }
                 else
                 {
@@ -110,7 +125,13 @@
                                     {
                                         <li class="@StatusClass(row.Status)">
                                             <MudIcon Icon="@StatusIcon(row.Status)" Size="Size.Small" />
-                                            <span>@(string.IsNullOrWhiteSpace(row.HotelName) ? "A row without a hotel name" : row.HotelName)</span>
+                                            <span class="ems-ingestion-row-text">
+                                                <span>@(string.IsNullOrWhiteSpace(row.Name) ? $"A row without a {(IsParticipants ? "name" : "hotel name")}" : row.Name)</span>
+                                                @if (IsParticipants && row.Detail is { Length: > 0 } detail)
+                                                {
+                                                    <small>@($"{(row.RecordType is EtlRecordType.Investor or EtlRecordType.Presenter ? $"{row.RecordType} · " : string.Empty)}{detail}")</small>
+                                                }
+                                            </span>
                                             <span class="ems-ingestion-meta">@StatusText(row.Status)</span>
                                         </li>
                                     }
@@ -130,13 +151,21 @@
 
 @code {
     private const int MaxFiles = 5;
-    private const int RowsShown = 4;
     private const int PollSeconds = 5;
 
     private IngestionHistory? _history;
     private PeriodicTimer? _timer;
     private bool _dragging;
     private bool _busy;
+
+    /// <summary>Which import the panel is for. Hotels by default.</summary>
+    [Parameter]
+    public IngestionKind Kind { get; set; } = IngestionKind.Hotels;
+
+    private bool IsParticipants => Kind == IngestionKind.Participants;
+
+    // Participant files explain their rejections row by row, so they show more of them.
+    private int RowsShown => IsParticipants ? 8 : 4;
 
     protected override async Task OnInitializedAsync()
     {
@@ -145,7 +174,7 @@
         _ = PollAsync(_timer);
     }
 
-    private async Task LoadAsync() => _history = await Ingestion.GetHistoryAsync();
+    private async Task LoadAsync() => _history = await Ingestion.GetHistoryAsync(Kind);
 
     // SSIS writes to the log table directly, so nothing in the app hears about it. Looking every few seconds does.
     private async Task PollAsync(PeriodicTimer timer)
@@ -187,12 +216,12 @@
                 }
                 catch (IOException)
                 {
-                    Feedback.Warning($"{file.Name} is over 1 MB, which is far more than a hotel list needs.");
+                    Feedback.Warning($"{file.Name} is over 1 MB, which is far more than an import file needs.");
                     continue;
                 }
 
                 buffer.Position = 0;
-                var dropped = await Ingestion.DropAsync(new ImportFile(file.Name, buffer));
+                var dropped = await Ingestion.DropAsync(Kind, new ImportFile(file.Name, buffer));
                 if (dropped.IsSuccess)
                 {
                     Feedback.Success($"{dropped.Value} is in the SSIS watch folder. It loads on the package's next run.");
@@ -215,9 +244,9 @@
         ? @<text></text>
         : @<span class="@($"ems-outcome {StatusClass(status)}")"><MudIcon Icon="@StatusIcon(status)" Size="Size.Small" />@($"{file.Count(status)} {StatusText(status)}")</span>;
 
-    private static string StatusText(EtlImportStatus status) => status switch
+    private string StatusText(EtlImportStatus status) => status switch
     {
-        EtlImportStatus.Inserted => "inserted",
+        EtlImportStatus.Inserted => IsParticipants ? "added" : "inserted",
         EtlImportStatus.Skipped => "already there",
         _ => "rejected",
     };

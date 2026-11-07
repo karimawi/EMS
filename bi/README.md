@@ -8,7 +8,9 @@ also create the `rpt` reporting schema used here).
 |---|---|
 | `Ems.Reports` (SSRS) | `MeetingSchedule.rdl`: a KPI ribbon (room utilization and meeting outcomes), the high-interest sectors, then every reserved time slot with its investor, presenter, hotel, conference room and outcome |
 | `Ems.HotelImport` (SSIS) | `HotelImport.dtsx`: loads hotel CSV files from a watch folder into `dbo.Hotels`, logs every row to `dbo.ETL_ImportLogs` and archives each file |
+| `Ems.ParticipantImport` (SSIS) | `ParticipantImport.dtsx`: loads investor and presenter CSV files (one row per sector, day and hours), checks every row against the web app's rules in `etl.usp_ImportParticipants`, logs every row with what happened or why not, and archives each file |
 | `sample-data/hotels` | Four hotel files, one hotel per file, ready for the package (and for the web app's **Import CSV**) |
+| `sample-data/participants` | New investors, new presenters, and a file of rows that break the rules, to see each rejection reason |
 
 ## SSRS: meeting schedule report
 
@@ -19,12 +21,16 @@ also create the `rpt` reporting schema used here).
   Then the schedule: meetings grouped by hotel, then by conference room, listed by time with the investor's and
   presenter's names and mobiles, the sector and the outcome, with deal interest and follow-ups in bold green. Hotel
   and room headings repeat on continuation pages; every page carries the filter summary and "Page X of Y".
-* **Parameters.** *Hotel* and *Sector*, each defaulting to "All". Their lists come from `rpt.usp_HotelOptions` and
-  `rpt.usp_SectorOptions`, so new hotels and sectors appear without editing the report.
-* **Data.** `rpt.usp_MeetingSchedule @HotelId, @SectorId` over the `rpt.vw_MeetingSchedule` view (confirmed
-  reservations only, each with its `Outcome` and a readable `OutcomeLabel`). The ribbon comes from
-  `rpt.usp_EventKpis @HotelId` (one row) and the sector table from `rpt.usp_SectorInterest @HotelId`. Both follow the
-  Hotel parameter only: room-hours don't belong to a sector, so the ribbon always covers every sector. The report
+* **Days.** The event can run over several days. The schedule groups by day first, each day under a green band with
+  its meeting count, and starts each day on a new page.
+* **Parameters.** *Day*, *Hotel* and *Sector*, each defaulting to "All". Their lists come from `rpt.usp_DayOptions`
+  (every day with a room slot), `rpt.usp_HotelOptions` and `rpt.usp_SectorOptions`, so new days, hotels and sectors
+  appear without editing the report.
+* **Data.** `rpt.usp_MeetingSchedule @HotelId, @SectorId, @MeetingDate` over the `rpt.vw_MeetingSchedule` view
+  (confirmed reservations only, each with its `MeetingDate`, its `Outcome` and a readable `OutcomeLabel`). The ribbon
+  comes from `rpt.usp_EventKpis @HotelId, @MeetingDate` (one row) and the sector table from
+  `rpt.usp_SectorInterest @HotelId, @MeetingDate`. Both follow the Day and Hotel parameters only: room-hours don't
+  belong to a sector, so the ribbon always covers every sector. The report
   depends on that contract rather than on the tables, so the schema can evolve without breaking deployed reports. The
   web app's **Meeting report** page shows the same grouping, and its dashboard the same KPIs.
 * **Data source.** `EMS.rds` points at `(localdb)\MSSQLLocalDB` with Windows authentication, which suits preview in
@@ -32,7 +38,7 @@ also create the `rpt` reporting schema used here).
   instance that hosts the EMS database.
 * **Deploy.** Set *TargetServerURL* in the project properties (default `http://localhost/ReportServer`) and deploy. The
   report lands at `/EMS/MeetingSchedule`; set `Reporting:ReportServerUrl` in the web app's `appsettings.json` and the
-  **Meeting report** page embeds it, filtered by the same hotel and sector, with PDF and Excel links.
+  **Meeting report** page embeds it, filtered by the same day, hotel and sector, with PDF and Excel links.
 
 ## SSIS: hotel import
 
@@ -92,6 +98,51 @@ saves to a volume; set `EMS_SSIS_INBOX` in `.env` to a folder on the server that
 Three of the sample hotels are new. `hilton-cairo.csv` already exists in the seeded database and is logged as
 skipped, which shows the rerun-safety in practice.
 
+## SSIS: investor and presenter import
+
+```
+Make the archive folder (SourceFolder\Archive)
+  └─► Each participant file (Foreach *.csv in SourceFolder)
+        Clear earlier staging ─► Stage participant file ─► Check and apply the rows ─► Archive participant file
+                                 (data flow)               (EXEC etl.usp_ImportParticipants)
+
+Stage participant file:  Read participant CSV ─► Add the file name ─► Stage rows as text (etl.ParticipantStaging)
+```
+
+People take more checking than hotels: a name can repeat across rows, hours can overlap, sectors must exist, and
+dates and times come as text. So the package does what SSIS is best at, moving a file's rows into the database as
+they are, and leaves the rules to one set-based procedure, where they're easy to read and test.
+
+* **File format.** `Role,Name,Mobile,Email,Website,Sector,Day,From,To`, in that order, with a header row. One row per
+  sector, day and hours, so someone with three sectors has three rows. *Role* is `Investor` or `Presenter`, *Day* is
+  `yyyy-mm-dd`, and *From* and *To* are times like `13:00` or `1:00 PM`. Contact details only matter on a new
+  person's first good row; people who are already registered keep theirs.
+* **Staging.** Every value lands as text in `etl.ParticipantStaging`, tagged with the file name, so a bad value never
+  fails the load. A value longer than its staging column is cut short rather than failing the file; every real limit
+  is shorter, so the checks still reject it.
+* **Rules.** `etl.usp_ImportParticipants @FileName` checks each row in file order, and the first rule a row breaks is
+  the reason it's rejected: the role, a name of at most 150 characters, a mobile of 7 to 15 digits (optionally with
+  `+`, separators ignored), a valid email if given, a public web address if given (tidied as the app stores it), a
+  sector that exists, a real date, real whole-minute times, To after From, and at least one hour.
+* **Applying.** In one transaction: new investors and presenters are registered (names are unique per role, whatever
+  their case), and the new hours are merged with any hours already given for that sector on that day, so overlapping
+  or touching hours become one stretch, exactly as saving the form does. Hours someone already has are skipped, so a
+  file can be loaded again safely. Anyone whose hours changed gets a new concurrency stamp, so an edit form opened
+  before the import can't quietly overwrite it. The staged rows are deleted at the end.
+* **Audit trail.** One `dbo.ETL_ImportLogs` row per file row, with `RecordType` (`Investor`, `Presenter`, or
+  `Participant` when the role couldn't be read), `ParticipantNameInserted`, `Status` and a `Detail`: what was added, or
+  the reason for the rejection, like "There's no sector called Space Mining."
+* **Web side.** The **Investors** and **Presenters** pages have the same kind of dropzone and history as the Hotels
+  page. A dropped file must have exactly the nine columns in order, since SSIS reads them by position. It's saved
+  with Windows line endings, which the flat file connection expects. Point `Ssis:ParticipantWatchFolder` at the
+  package's SourceFolder (on Windows it defaults to `C:\EMS\Import\Participants`; in Docker set
+  `EMS_SSIS_PARTICIPANT_INBOX`).
+
+Run it like the hotel import: copy `sample-data\participants\*.csv` to `C:\EMS\Import\Participants` (or drop them on
+the Investors page), check **EmsConnectionString**, and execute `ParticipantImport.dtsx`. The sample dates are 7 and 8
+November 2026; change them to the days of your event. `needs-fixing.csv` adds one set of hours for CIB, skips another
+it already has, and rejects eight rows, one for each kind of mistake.
+
 ## How these files were verified
 
 The development environment for this repository has no Windows or SSDT tooling, so the artifacts were authored
@@ -108,3 +159,7 @@ directly in their SSDT file formats and verified as follows:
   package's. The package has not been opened in the SSIS designer here; if the designer offers to
   refresh metadata on first open, accept it. The designer also lays the tasks out automatically, because no layout
   information is stored.
+* **Participant import.** The same automated check passes for `ParticipantImport.dtsx`. `etl.usp_ImportParticipants`
+  is covered by tests against SQL Server 2022 that stage rows the way the data flow does and run it the way the
+  Execute SQL task does: new people, merged and skipped hours, every rejection reason, a rerun of the same file, and
+  that imported people can be booked straight away. The three sample files were also run through it.

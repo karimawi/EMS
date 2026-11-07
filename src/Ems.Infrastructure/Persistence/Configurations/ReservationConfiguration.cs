@@ -10,9 +10,20 @@ internal sealed class ReservationConfiguration : IEntityTypeConfiguration<Reserv
 
     private static readonly string AllStatuses = string.Join(", ", Enum.GetNames<ReservationStatus>().Select(name => $"'{name}'"));
 
+    private static readonly string AllOutcomes = string.Join(", ", Enum.GetNames<MeetingOutcome>().Select(name => $"'{name}'"));
+
+    private static readonly string Scheduled = $"'{nameof(MeetingOutcome.Scheduled)}'";
+
     public void Configure(EntityTypeBuilder<Reservation> builder)
     {
-        builder.ToTable("Reservations", table => table.HasCheckConstraint("CK_Reservations_Status", $"[Status] IN ({AllStatuses})"));
+        builder.ToTable("Reservations", table =>
+        {
+            table.HasCheckConstraint("CK_Reservations_Status", $"[Status] IN ({AllStatuses})");
+            table.HasCheckConstraint("CK_Reservations_Outcome", $"[Outcome] IN ({AllOutcomes})");
+
+            // A cancelled meeting never took place, so it can't have an outcome.
+            table.HasCheckConstraint("CK_Reservations_CancelledOutcome", $"[Status] = {Confirmed} OR [Outcome] = {Scheduled}");
+        });
 
         builder.Property(reservation => reservation.Notes).HasMaxLength(Reservation.NotesMaxLength);
         builder.Property(reservation => reservation.CancellationReason).HasMaxLength(Reservation.CancellationReasonMaxLength);

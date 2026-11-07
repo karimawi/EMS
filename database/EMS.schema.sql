@@ -803,3 +803,191 @@ END;
 COMMIT;
 GO
 
+BEGIN TRANSACTION;
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107010120_MeetingOutcomes'
+)
+BEGIN
+    ALTER TABLE [Reservations] ADD [Outcome] nvarchar(16) NOT NULL DEFAULT N'Scheduled';
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107010120_MeetingOutcomes'
+)
+BEGIN
+    ALTER TABLE [Reservations] ADD [OutcomeRecordedAtUtc] datetime2(3) NULL;
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107010120_MeetingOutcomes'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [Reservations] ADD CONSTRAINT [CK_Reservations_CancelledOutcome] CHECK ([Status] = ''Confirmed'' OR [Outcome] = ''Scheduled'')');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107010120_MeetingOutcomes'
+)
+BEGIN
+    EXEC(N'ALTER TABLE [Reservations] ADD CONSTRAINT [CK_Reservations_Outcome] CHECK ([Outcome] IN (''Scheduled'', ''CheckedIn'', ''DealInterest'', ''FollowUp'', ''NoMatch''))');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107010120_MeetingOutcomes'
+)
+BEGIN
+    EXEC(N'CREATE OR ALTER VIEW rpt.vw_MeetingSchedule
+    AS
+    SELECT
+        r.Id         AS ReservationId,
+        h.Id         AS HotelId,
+        h.Name       AS HotelName,
+        h.City       AS HotelCity,
+        cr.Id        AS ConferenceRoomId,
+        cr.Name      AS ConferenceRoomName,
+        rs.StartTime,
+        rs.EndTime,
+        s.Id         AS SectorId,
+        s.Name       AS SectorName,
+        i.Id         AS InvestorId,
+        i.Name       AS InvestorName,
+        i.Mobile     AS InvestorMobile,
+        p.Id         AS PresenterId,
+        p.Name       AS PresenterName,
+        p.Mobile     AS PresenterMobile,
+        r.Notes,
+        r.CreatedAtUtc,
+        r.Outcome,
+        CASE r.Outcome
+            WHEN N''CheckedIn''    THEN N''Checked in''
+            WHEN N''DealInterest'' THEN N''Deal interest''
+            WHEN N''FollowUp''     THEN N''Follow-up requested''
+            WHEN N''NoMatch''      THEN N''No match''
+            ELSE N''Scheduled''
+        END AS OutcomeLabel
+    FROM dbo.Reservations    AS r
+    JOIN dbo.RoomSlots       AS rs ON rs.Id = r.RoomSlotId
+    JOIN dbo.ConferenceRooms AS cr ON cr.Id = rs.ConferenceRoomId
+    JOIN dbo.Hotels          AS h  ON h.Id  = cr.HotelId
+    JOIN dbo.Sectors         AS s  ON s.Id  = r.SectorId
+    JOIN dbo.Investors       AS i  ON i.Id  = r.InvestorId
+    JOIN dbo.Presenters      AS p  ON p.Id  = r.PresenterId
+    WHERE r.Status = N''Confirmed'';');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107010120_MeetingOutcomes'
+)
+BEGIN
+    EXEC(N'CREATE OR ALTER PROCEDURE rpt.usp_MeetingSchedule
+        @HotelId  INT = NULL,
+        @SectorId INT = NULL
+    AS
+    BEGIN
+        SET NOCOUNT ON;
+
+        SELECT
+            ReservationId, HotelId, HotelName, HotelCity, ConferenceRoomId, ConferenceRoomName,
+            StartTime, EndTime, SectorName,
+            InvestorName, InvestorMobile, PresenterName, PresenterMobile, Notes, Outcome, OutcomeLabel
+        FROM rpt.vw_MeetingSchedule
+        WHERE (@HotelId IS NULL OR HotelId = @HotelId)
+          AND (@SectorId IS NULL OR SectorId = @SectorId)
+        ORDER BY HotelName, ConferenceRoomName, StartTime
+        OPTION (RECOMPILE); -- both filters are optional, so plan for the values we actually got
+    END;');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107010120_MeetingOutcomes'
+)
+BEGIN
+    EXEC(N'CREATE OR ALTER PROCEDURE rpt.usp_EventKpis
+        @HotelId INT = NULL
+    AS
+    BEGIN
+        SET NOCOUNT ON;
+
+        WITH slots AS (
+            SELECT
+                DATEDIFF(MINUTE, rs.StartTime, rs.EndTime) / 60.0 AS RoomHours,
+                CASE WHEN EXISTS (
+                    SELECT 1 FROM dbo.Reservations AS r WHERE r.RoomSlotId = rs.Id AND r.Status = N''Confirmed''
+                ) THEN 1 ELSE 0 END AS IsBooked
+            FROM dbo.RoomSlots       AS rs
+            JOIN dbo.ConferenceRooms AS cr ON cr.Id = rs.ConferenceRoomId
+            WHERE @HotelId IS NULL OR cr.HotelId = @HotelId
+        ),
+        hours AS (
+            SELECT ISNULL(SUM(RoomHours), 0) AS Total, ISNULL(SUM(RoomHours * IsBooked), 0) AS Booked FROM slots
+        ),
+        meetings AS (
+            SELECT
+                COUNT(*) AS Meetings,
+                ISNULL(SUM(CASE WHEN Outcome <> N''Scheduled'' THEN 1 ELSE 0 END), 0) AS Held,
+                ISNULL(SUM(CASE WHEN Outcome = N''DealInterest'' THEN 1 ELSE 0 END), 0) AS DealInterest,
+                ISNULL(SUM(CASE WHEN Outcome = N''FollowUp'' THEN 1 ELSE 0 END), 0) AS FollowUps,
+                ISNULL(SUM(CASE WHEN Outcome = N''NoMatch'' THEN 1 ELSE 0 END), 0) AS NoMatch
+            FROM rpt.vw_MeetingSchedule
+            WHERE @HotelId IS NULL OR HotelId = @HotelId
+        )
+        SELECT
+            CAST(hours.Total AS DECIMAL(9, 1))  AS TotalRoomHours,
+            CAST(hours.Booked AS DECIMAL(9, 1)) AS BookedRoomHours,
+            CAST(ISNULL(hours.Booked / NULLIF(hours.Total, 0), 0) AS DECIMAL(5, 4)) AS RoomUtilization,
+            meetings.Meetings, meetings.Held, meetings.DealInterest, meetings.FollowUps, meetings.NoMatch
+        FROM hours CROSS JOIN meetings
+        OPTION (RECOMPILE);
+    END;');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107010120_MeetingOutcomes'
+)
+BEGIN
+    EXEC(N'CREATE OR ALTER PROCEDURE rpt.usp_SectorInterest
+        @HotelId INT = NULL
+    AS
+    BEGIN
+        SET NOCOUNT ON;
+
+        SELECT
+            SectorId,
+            SectorName,
+            COUNT(*) AS Meetings,
+            SUM(CASE WHEN Outcome <> N''Scheduled'' THEN 1 ELSE 0 END)    AS Held,
+            SUM(CASE WHEN Outcome = N''DealInterest'' THEN 1 ELSE 0 END)  AS DealInterest,
+            SUM(CASE WHEN Outcome = N''FollowUp'' THEN 1 ELSE 0 END)      AS FollowUps,
+            SUM(CASE WHEN Outcome = N''NoMatch'' THEN 1 ELSE 0 END)       AS NoMatch,
+            CAST(
+                SUM(CASE WHEN Outcome IN (N''DealInterest'', N''FollowUp'') THEN 1.0 ELSE 0 END)
+                / NULLIF(SUM(CASE WHEN Outcome IN (N''DealInterest'', N''FollowUp'', N''NoMatch'') THEN 1 ELSE 0 END), 0)
+                AS DECIMAL(5, 4)) AS InterestRate
+        FROM rpt.vw_MeetingSchedule
+        WHERE @HotelId IS NULL OR HotelId = @HotelId
+        GROUP BY SectorId, SectorName
+        ORDER BY DealInterest DESC, FollowUps DESC, Meetings DESC, SectorName
+        OPTION (RECOMPILE);
+    END;');
+END;
+
+IF NOT EXISTS (
+    SELECT * FROM [__EFMigrationsHistory]
+    WHERE [MigrationId] = N'20261107010120_MeetingOutcomes'
+)
+BEGIN
+    INSERT INTO [__EFMigrationsHistory] ([MigrationId], [ProductVersion])
+    VALUES (N'20261107010120_MeetingOutcomes', N'10.0.14');
+END;
+
+COMMIT;
+GO
+

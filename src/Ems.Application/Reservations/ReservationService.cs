@@ -12,6 +12,9 @@ public interface IReservationService
 
     /// <summary>Cancels a confirmed meeting, which frees up its room slot, investor and presenter for that hour.</summary>
     Task<Result> CancelAsync(int reservationId, string? reason, CancellationToken cancellationToken = default);
+
+    /// <summary>Records how a confirmed meeting went: checked in, then a deal, a follow-up or no match.</summary>
+    Task<Result> RecordOutcomeAsync(int reservationId, MeetingOutcome outcome, CancellationToken cancellationToken = default);
 }
 
 internal sealed class ReservationService(
@@ -55,6 +58,35 @@ internal sealed class ReservationService(
         if (!cancelled.IsSuccess)
         {
             return cancelled;
+        }
+
+        var saved = await db.TrySaveAsync(logger, cancellationToken);
+        if (saved.IsSuccess)
+        {
+            notifier.Publish(DataArea.Reservations);
+        }
+
+        return saved;
+    }
+
+    public async Task<Result> RecordOutcomeAsync(int reservationId, MeetingOutcome outcome, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateAsync(cancellationToken);
+        var reservation = await db.Reservations.FindAsync([reservationId], cancellationToken);
+        if (reservation is null)
+        {
+            return Error.NotFound("The meeting");
+        }
+
+        if (reservation.Outcome == outcome)
+        {
+            return Result.Success();
+        }
+
+        var recorded = UnitOfWork.Apply(() => reservation.RecordOutcome(outcome, clock.GetUtcNow().UtcDateTime));
+        if (!recorded.IsSuccess)
+        {
+            return recorded;
         }
 
         var saved = await db.TrySaveAsync(logger, cancellationToken);

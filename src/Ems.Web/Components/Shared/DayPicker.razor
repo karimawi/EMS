@@ -11,6 +11,10 @@
         <button type="button" class="@TileClass(Selected.Count == 0)" aria-pressed="@Pressed(Selected.Count == 0)" @onclick="ClearAsync">
             <span class="ems-day-name">All</span>
             <span class="ems-day-date">days</span>
+            @if (Note?.Invoke(null) is { } allNote)
+            {
+                <span class="ems-day-note">@allNote</span>
+            }
         </button>
     }
     @foreach (var day in AllDays)
@@ -20,6 +24,10 @@
                 title="@day.ToLongDisplayString()">
             <span class="ems-day-name">@(day == Calendar.Today ? "Today" : day.ToString("ddd", Invariant))</span>
             <span class="ems-day-date">@day.ToString("d MMM", Invariant)</span>
+            @if (Note?.Invoke(day) is { } note)
+            {
+                <span class="ems-day-note">@note</span>
+            }
         </button>
     }
     @if (AllowOtherDays)
@@ -58,6 +66,10 @@
 
     [Parameter]
     public string Label { get; set; } = "Day";
+
+    /// <summary>A line under each tile, like "3 meetings". It's asked for <see langword="null"/> for the All tile.</summary>
+    [Parameter]
+    public Func<DateOnly?, string?>? Note { get; set; }
 
     private IEnumerable<DateOnly> AllDays => Days.Concat(_extraDays).Concat(Selected).Distinct().Order();
 

@@ -10,6 +10,7 @@ public static class WebUiServiceCollectionExtensions
         services.Configure<EventOptions>(configuration.GetSection(EventOptions.SectionName));
         services.AddScoped<Feedback>();
         services.AddScoped<BrowserFiles>();
+        services.AddHostedService<CompanyIconWorker>();
         return services;
     }
 }

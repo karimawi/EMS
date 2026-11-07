@@ -1,10 +1,12 @@
 @typeparam TParticipant where TParticipant : Ems.Domain.Participants.Participant
 @using Ems.Application.Invites
 @using Ems.Application.Participants
+@using Ems.Application.Scheduling
 @using Ems.Application.Sectors
 @inject IParticipantService<TParticipant> Participants
 @inject EventCalendar Calendar
 @inject ISectorService SectorService
+@inject IEventDayService EventDays
 @inject IDialogService Dialogs
 @inject Feedback Feedback
 
@@ -34,6 +36,8 @@ else
     <MudPaper Elevation="0" Class="ems-card pa-0 ems-grid-card">
         <MudDataGrid T="ParticipantSummary" Items="VisibleParticipants" Hover="true" Elevation="0" SortMode="SortMode.Single" RowsPerPage="25" Class="ems-grid">
             <ToolBarContent>
+                <DayPicker Days="Days" Selected="@(_day is { } day ? [day] : [])" SelectedChanged="@(days => _day = days.Count == 0 ? null : days.First())"
+                           AllowAll="true" Label="@($"Show the {Role.Plural.ToLowerInvariant()} available on one day")" Note="AvailableOn" />
                 <div class="ems-grid-toolbar">
                     <MudTextField @bind-Value="_search" Placeholder="Search name, mobile, email or website" Variant="Variant.Outlined" Margin="Margin.Dense"
                                   Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Search" Immediate="true" Clearable="true" Class="ems-grid-search" />
@@ -66,12 +70,12 @@ else
                     </CellTemplate>
                 </PropertyColumn>
                 <TemplateColumn T="ParticipantSummary" Title="Mobile" Sortable="false" CellClass="ems-nowrap">
-                    <CellTemplate>@Calendar.Phone(context.Item.Mobile)</CellTemplate>
+                    <CellTemplate><PhoneNumber Value="@context.Item.Mobile" /></CellTemplate>
                 </TemplateColumn>
                 <TemplateColumn T="ParticipantSummary" Title="Sectors and hours" Sortable="false" CellClass="ems-col-windows">
                     <CellTemplate>
                         <div class="ems-windows">
-                            @foreach (var window in context.Item.Availability)
+                            @foreach (var window in Windows(context.Item))
                             {
                                 <span class="ems-window-tag">
                                     <MudIcon Icon="@SectorIcons.Svg(window.SectorIcon)" Size="Size.Small" /><strong>@window.SectorName</strong> <span class="ems-window-day">@window.Time.Day.ToString("ddd d", System.Globalization.CultureInfo.InvariantCulture)</span> @window.Time.ToString()
@@ -82,10 +86,10 @@ else
                 </TemplateColumn>
                 <TemplateColumn T="ParticipantSummary" Title="Day" Sortable="false" HeaderClass="ems-col-day" CellClass="ems-col-day">
                     <CellTemplate>
-                        <DayTimeline Compact="true" Lanes="@([new DayTimeline.Lane(context.Item.Name, [.. context.Item.Availability.Select(window => window.Time)], [])])" />
+                        <DayTimeline Compact="true" Lanes="@([new DayTimeline.Lane(context.Item.Name, [.. Windows(context.Item).Select(window => window.Time)], [])])" />
                     </CellTemplate>
                 </TemplateColumn>
-                <PropertyColumn Property="participant => participant.MeetingCount" Title="Meetings">
+                <PropertyColumn Property="participant => participant.MeetingCount" Title="@(_day is null ? "Meetings" : "Meetings, all days")">
                     <CellTemplate>
                         @if (context.Item.MeetingCount == 0)
                         {
@@ -127,6 +131,8 @@ else
     private IReadOnlyCollection<int> _sectorFilter = [];
     private string _search = string.Empty;
     private bool _onlyWithoutMeetings;
+    private DateOnly? _day;
+    private IReadOnlyList<DateOnly> _eventDays = [];
 
     [Parameter, EditorRequired]
     public ParticipantRole Role { get; set; } = null!;
@@ -144,8 +150,22 @@ else
                 || PhoneRules.Matches(participant.Mobile, _search, Calendar.PhoneRegion)
                 || (participant.Email?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false)
                 || (participant.Website?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false))
-            .Where(participant => _sectorFilter.Count == 0 || participant.Availability.Any(window => _sectorFilter.Contains(window.SectorId)))
+            .Where(participant => _day is null || participant.Availability.Any(window => window.Time.Day == _day))
+            .Where(participant => _sectorFilter.Count == 0 || Windows(participant).Any(window => _sectorFilter.Contains(window.SectorId)))
             .Where(participant => !_onlyWithoutMeetings || participant.MeetingCount == 0);
+
+    // The event's days, and any day someone gave hours for even if no room has slots on it yet.
+    private IReadOnlyList<DateOnly> Days =>
+        [.. _eventDays.Concat((_participants ?? []).SelectMany(participant => participant.Availability).Select(window => window.Time.Day)).Distinct().Order()];
+
+    // With a day picked, only the hours on that day.
+    private IEnumerable<AvailabilitySummary> Windows(ParticipantSummary participant) =>
+        participant.Availability.Where(window => _day is null || window.Time.Day == _day);
+
+    private string AvailableOn(DateOnly? day) =>
+        day is null
+            ? $"{(_participants ?? []).Count} in all"
+            : $"{(_participants ?? []).Count(participant => participant.Availability.Any(window => window.Time.Day == day))} free";
 
     protected override Task OnInitializedAsync() => RefreshAsync();
 
@@ -162,6 +182,7 @@ else
     private async Task RefreshAsync()
     {
         _sectors = await SectorService.ListAsync();
+        _eventDays = await EventDays.ListAsync();
         _participants = await Participants.ListAsync();
     }
 

@@ -20,13 +20,26 @@ public sealed class PhoneRulesTests
     [InlineData("call me", "That isn't a phone number. Write it like 010 01234567.")]
     [InlineData("0100 555 01", "That isn't a valid number in Egypt. Write it like 010 01234567.")]
     [InlineData("+44 7400 1234", "That isn't a valid number in United Kingdom. Write it like 07400 123456.")]
-    [InlineData("02 2555 0101", "That's a landline. Enter a mobile number, like 010 01234567.")]
     public void A_mobile_number_that_cannot_be_dialled_says_why(string typed, string problem) =>
         Assert.Equal(new PhoneCheck(null, problem), PhoneRules.Check(typed, "EG", mobile: true));
 
-    [Fact]
-    public void A_landline_is_fine_where_any_phone_will_do() =>
-        Assert.Equal("+20225550101", PhoneRules.Check("02 2555 0101", "EG", mobile: false).Number);
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void A_landline_is_fine_too(bool mobile) =>
+        Assert.Equal("+20225550101", PhoneRules.Check("02 2555 0101", "EG", mobile).Number);
+
+    [Theory]
+    [InlineData("+201005550101", PhoneKind.Mobile)]
+    [InlineData("01005550101", PhoneKind.Mobile)]
+    [InlineData("+20 2 35679700", PhoneKind.Landline)]
+    [InlineData("+44 20 7946 0958", PhoneKind.Landline)]
+    [InlineData("+44 7400 123456", PhoneKind.Mobile)]
+    [InlineData("+1 201 555 0123", PhoneKind.Unknown)] // US mobiles and landlines share ranges.
+    [InlineData("0100 555", PhoneKind.Unknown)]
+    [InlineData(null, PhoneKind.Unknown)]
+    public void Tells_mobiles_from_landlines_where_the_numbering_plan_can(string? number, PhoneKind kind) =>
+        Assert.Equal(kind, PhoneRules.KindOf(number, "EG"));
 
     [Theory]
     [InlineData("+201005550101", "+20 10 05550101")]

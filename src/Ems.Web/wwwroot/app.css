@@ -1092,10 +1092,11 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 
 /* Fixed column widths keep every room's table lined up with the others. */
 .ems-report-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 0.85rem; }
-.ems-report-table th:nth-child(1) { width: 18%; }
-.ems-report-table th:nth-child(2), .ems-report-table th:nth-child(4) { width: 21%; }
-.ems-report-table th:nth-child(3), .ems-report-table th:nth-child(5) { width: 15%; }
+.ems-report-table th:nth-child(1) { width: 16%; }
+.ems-report-table th:nth-child(2), .ems-report-table th:nth-child(4) { width: 18%; }
+.ems-report-table th:nth-child(3), .ems-report-table th:nth-child(5) { width: 13%; }
 .ems-report-table th:nth-child(6) { width: 10%; }
+.ems-report-table th:nth-child(7) { width: 12%; }
 .ems-report-table th { text-align: left; padding: 8px 10px; color: var(--mud-palette-text-secondary); font-weight: 600; border-bottom: 1px solid var(--ems-border); }
 .ems-report-table td { padding: 8px 10px; border-bottom: 1px solid var(--ems-border); }
 .ems-report-table tbody tr:nth-child(even) { background: var(--ems-surface-sunken); }

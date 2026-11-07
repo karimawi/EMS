@@ -1,10 +1,12 @@
 # EFG Events with its database, behind a small web server.
 #
-#   docker compose up -d                       on your own machine: http://localhost:8080
-#   sudo ./deploy/install.sh                   on a server: http://<server address>
-#   sudo ./deploy/install.sh events.example.com   on a server with a domain: https://events.example.com
+#   ./deploy/setup.sh  or  .\deploy\setup.ps1     asks a few questions, writes .env and starts everything
+#   docker compose up -d                          the same with the defaults: http://localhost:8080
+#   sudo ./deploy/install.sh [events.example.com]   a fresh Linux server, Docker included
 #
 # Settings come from .env (see .env.example). Nothing needs changing to try it locally.
+#
+# Demo data, from the host:  docker compose exec web ems-demo status | clear | load | save
 name: efg-events
 
 services:
@@ -37,7 +39,12 @@ services:
     environment:
       ConnectionStrings__Ems: Server=db;Database=EMS;User Id=sa;Password=${EMS_DB_PASSWORD:-Efg_Events_Local_1};TrustServerCertificate=True
       Database__SeedSampleData: ${EMS_SAMPLE_DATA:-true}
+      Event__Name: ${EMS_EVENT_NAME:-EFG Holding investor meetings}
       Event__Date: ${EMS_EVENT_DATE:-}
+      Event__TimeZone: ${EMS_TIME_ZONE:-Africa/Cairo}
+      Event__CountryCode: ${EMS_COUNTRY_CODE:-20}
+      # Optional: the SSRS web service, like http://reports.example.com/ReportServer, to embed the deployed report.
+      Reporting__ReportServerUrl: ${EMS_REPORT_SERVER_URL:-}
       # The web server in front passes on whether the visitor came over HTTPS.
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
       # Where the Hotels page drops CSV files for the SSIS hotel import to pick up, and where the Investors and

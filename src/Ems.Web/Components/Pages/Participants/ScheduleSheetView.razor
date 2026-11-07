@@ -1,0 +1,242 @@
+@using System.Globalization
+@using Ems.Application.Invites
+@using Ems.Application.Participants
+@inject IScheduleSheetService Sheets
+@inject EventCalendar Calendar
+@inject BrowserFiles Files
+@inject Feedback Feedback
+
+@* Someone's day on one A4 page, to save as a PDF or a picture and send them before the event. *@
+<PageTitle>@Title</PageTitle>
+<LiveUpdates Areas="DataArea.Reservations | DataArea.Participants | DataArea.Hotels | DataArea.Sectors" OnChanged="LoadAsync" />
+
+<div class="ems-sheet-stage">
+    <nav class="ems-sheet-toolbar" aria-label="Schedule">
+        <a class="ems-sheet-back" href="@(Role.IsInvestor ? "investors" : "presenters")">
+            <MudIcon Icon="@Icons.Material.Rounded.ArrowBack" />@Role.Plural
+        </a>
+        <span class="ems-sheet-hint">For a PDF, pick “Save as PDF” as the printer.</span>
+        <div class="ems-sheet-actions">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Image"
+                       Disabled="@(_sheet is null || _saving)" OnClick="SaveImageAsync">@(_saving ? "Saving…" : "Save as image")</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.PictureAsPdf"
+                       Disabled="@(_sheet is null)" OnClick="Files.PrintAsync">Save as PDF</MudButton>
+        </div>
+    </nav>
+
+    @if (!_loaded)
+    {
+        <div class="ems-sheet ems-sheet-placeholder" aria-busy="true"></div>
+    }
+    else if (_sheet is not { } sheet)
+    {
+        <div class="ems-lobby-done">
+            <h2>@($"This {Role.Singular.ToLowerInvariant()} isn't registered any more.")</h2>
+            <a href="@(Role.IsInvestor ? "investors" : "presenters")">@($"Back to {Role.Plural}")</a>
+        </div>
+    }
+    else
+    {
+        var person = sheet.Person;
+        <article class="ems-sheet" @ref="_element" aria-label="@Title">
+            <header class="ems-sheet-band">
+                <div class="ems-sheet-top">
+                    <div class="ems-sheet-brand">
+                        <img src="brand/efg-holding.svg" alt="EFG Holding" width="170" height="27" />
+                        <span class="ems-sheet-rule" aria-hidden="true"></span>
+                        <span>Events</span>
+                    </div>
+                    <div class="ems-sheet-kind">
+                        <strong>@($"{Role.Singular} schedule")</strong>
+                        <span>@sheet.Day.ToString("dddd d MMMM yyyy", Invariant)</span>
+                    </div>
+                </div>
+
+                <div class="ems-sheet-person">
+                    <CompanyAvatar Name="@person.Name" IconId="@person.IconId" Size="Size.Large" />
+                    <div class="ems-sheet-who">
+                        <h1>@person.Name</h1>
+                        <ul class="ems-sheet-contact">
+                            <li><MudIcon Icon="@Icons.Material.Rounded.PhoneIphone" />@person.Mobile</li>
+                            @if (person.Email is { } email)
+                            {
+                                <li><MudIcon Icon="@Icons.Material.Rounded.MailOutline" />@email</li>
+                            }
+                            @if (person.Website is { } website)
+                            {
+                                <li><MudIcon Icon="@Icons.Material.Rounded.Language" />@Format.Website(website)</li>
+                            }
+                        </ul>
+                    </div>
+                </div>
+
+                <ul class="ems-sheet-sectors" aria-label="Sectors">
+                    @foreach (var sector in sheet.Sectors)
+                    {
+                        <li>
+                            <MudIcon Icon="@SectorIcons.Svg(sector.Icon)" />
+                            <span>
+                                <strong>@sector.Name</strong>
+                                <small>@string.Join(", ", sector.Hours)</small>
+                            </span>
+                        </li>
+                    }
+                </ul>
+            </header>
+
+            <dl class="ems-sheet-stats">
+                <div><dt>Meetings</dt><dd>@sheet.Meetings.Count</dd></div>
+                <div><dt>Hotels</dt><dd>@sheet.HotelCount</dd></div>
+                <div><dt>First meeting</dt><dd>@(sheet.Meetings is [var first, ..] ? first.Meeting.Time.Start.ToDisplayString() : "–")</dd></div>
+                <div><dt>Done by</dt><dd>@(sheet.Meetings is [.., var last] ? last.Meeting.Time.End.ToDisplayString() : "–")</dd></div>
+            </dl>
+
+            <section class="ems-sheet-day">
+                <h2>@(sheet.Meetings.Count == 0 ? "Meetings" : "Your day")</h2>
+                @if (sheet.Meetings.Count == 0)
+                {
+                    <div class="ems-sheet-empty">
+                        <MudIcon Icon="@Icons.Material.Rounded.EventBusy" />
+                        <div>
+                            <strong>Nothing is booked yet</strong>
+                            <span>@($"Meetings show up here as the organizers book them. {person.Name} is open to the sectors above, at the hours next to each.")</span>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <ol class="ems-sheet-list">
+                        @foreach (var entry in sheet.Meetings)
+                        {
+                            @if (entry.Before.Kind != SheetGapKind.None)
+                            {
+                                <li class="@($"ems-sheet-gap{(entry.Before.Kind == SheetGapKind.Rush ? " is-rush" : string.Empty)}")">
+                                    <MudIcon Icon="@GapIcon(entry.Before.Kind)" /><span>@GapText(entry.Before)</span>
+                                </li>
+                            }
+                            <li class="ems-sheet-meeting">
+                                <div class="ems-sheet-when">
+                                    <strong>@entry.Meeting.Time.Start.ToDisplayString()</strong>
+                                    <span>@($"to {entry.Meeting.Time.End.ToDisplayString()}")</span>
+                                </div>
+                                <div class="ems-sheet-what">
+                                    <div class="ems-sheet-with">
+                                        <CompanyAvatar Name="@entry.With" IconId="@entry.WithIconId" Size="Size.Medium" />
+                                        <div>
+                                            <small>@(Role.IsInvestor ? "Meeting the presenter" : "Presenting to")</small>
+                                            <strong>@entry.With</strong>
+                                        </div>
+                                    </div>
+                                    <ul class="ems-sheet-where">
+                                        <li><MudIcon Icon="@SectorIcons.Svg(entry.SectorIcon)" />@entry.Meeting.SectorName</li>
+                                        <li><MudIcon Icon="@Icons.Material.Rounded.Apartment" />@entry.Meeting.HotelName</li>
+                                        <li><MudIcon Icon="@Icons.Material.Rounded.MeetingRoom" />@entry.Meeting.RoomName</li>
+                                    </ul>
+                                    @if (entry.Meeting.Notes is { Length: > 0 } notes)
+                                    {
+                                        <p class="ems-sheet-notes">@notes</p>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ol>
+                }
+            </section>
+
+            <footer class="ems-sheet-foot">
+                <span class="ems-sheet-sign"><span aria-hidden="true"></span>EFG Holding Events</span>
+                <span>@($"Correct as of {_asOf}. If anything changes, the organizers will let you know.")</span>
+            </footer>
+        </article>
+    }
+</div>
+
+@code {
+    private static readonly CultureInfo Invariant = CultureInfo.InvariantCulture;
+    private static readonly char[] UnsafeFileNameCharacters = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
+
+    // A4 at 96 pixels to the inch. The picture is drawn at twice that.
+    private const int A4Width = 794;
+
+    private ScheduleSheet? _sheet;
+    private ElementReference _element;
+    private string _asOf = string.Empty;
+    private bool _loaded;
+    private bool _saving;
+
+    [Parameter, EditorRequired]
+    public ParticipantRole Role { get; set; } = null!;
+
+    [Parameter]
+    public int ParticipantId { get; set; }
+
+    private string Title => _sheet is null ? $"{Role.Singular} schedule · EFG Events" : $"{_sheet.Person.Name} schedule · EFG Events";
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _sheet = Role.IsInvestor ? await Sheets.InvestorAsync(ParticipantId) : await Sheets.PresenterAsync(ParticipantId);
+        _asOf = $"{Calendar.Now.ToDisplayString()} on {Calendar.Day.ToString("dddd d MMMM", Invariant)}";
+        _loaded = true;
+    }
+
+    private async Task SaveImageAsync()
+    {
+        if (_sheet is null)
+        {
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            await Files.SaveImageAsync(_element, $"{FileName(_sheet.Person.Name)} schedule.png", A4Width);
+        }
+        catch (JSException)
+        {
+            Feedback.Warning("The picture couldn't be made in this browser. Save as PDF works everywhere.");
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    // Leaves out the characters Windows won't have in a file name, wherever the server runs.
+    private static string FileName(string name) =>
+        string.Concat(name.Where(character => !char.IsControl(character) && !UnsafeFileNameCharacters.Contains(character))).Trim();
+
+    private static string GapIcon(SheetGapKind kind) => kind switch
+    {
+        SheetGapKind.Break => Icons.Material.Rounded.LocalCafe,
+        SheetGapKind.Move => Icons.Material.Rounded.DirectionsCar,
+        _ => Icons.Material.Rounded.WarningAmber,
+    };
+
+    private static string GapText(SheetGap gap) => gap.Kind switch
+    {
+        SheetGapKind.Break => $"{Duration(gap.Length)} free",
+        SheetGapKind.Move => $"On to {gap.Hotel}, with {Duration(gap.Length)} to get there",
+        _ when gap.Length == TimeSpan.Zero => $"Straight on to {gap.Hotel}, with no time in between",
+        _ => $"On to {gap.Hotel}, with only {Duration(gap.Length)} to get there",
+    };
+
+    // "45 minutes", "1 hour", "2 hours 30 minutes".
+    private static string Duration(TimeSpan span)
+    {
+        var hours = (int)span.TotalHours;
+        var parts = new List<string>(2);
+        if (hours > 0)
+        {
+            parts.Add(Format.Plural(hours, "hour"));
+        }
+
+        if (span.Minutes > 0)
+        {
+            parts.Add(Format.Plural(span.Minutes, "minute"));
+        }
+
+        return string.Join(' ', parts);
+    }
+}

@@ -31,6 +31,7 @@ public static class DependencyInjection
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IInviteService, InviteService>();
         services.AddScoped<ISearchService, SearchService>();
+        services.AddScoped<IScheduleSheetService, ScheduleSheetService>();
         services.AddOptions<EventOptions>();
         services.AddSingleton<EventCalendar>();
 

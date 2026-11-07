@@ -4,6 +4,7 @@ using Ems.Application.Invites;
 using Ems.Application.Organizations;
 using Ems.Application.Participants;
 using Ems.Application.Reservations;
+using Ems.Application.Search;
 using Ems.Application.Sectors;
 using Ems.Domain.Participants;
 using FluentValidation;
@@ -29,6 +30,7 @@ public static class DependencyInjection
         services.AddScoped<IReservationService, ReservationService>();
         services.AddScoped<IDashboardService, DashboardService>();
         services.AddScoped<IInviteService, InviteService>();
+        services.AddScoped<ISearchService, SearchService>();
         services.AddOptions<EventOptions>();
         services.AddSingleton<EventCalendar>();
 

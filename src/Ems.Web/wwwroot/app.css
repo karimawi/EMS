@@ -243,6 +243,120 @@ body:has(.mud-layout) .app-splash { opacity: 0; display: none; }
 .mud-switch-button .mud-switch-thumb-medium,
 .mud-switch-button .mud-switch-thumb-large { border-radius: 0; }
 
+/* The Ctrl+K command palette: a search box over everything, centred near the top like a spotlight. */
+.ems-palette-trigger.mud-button-root {
+  gap: 4px;
+  margin-right: 10px;
+  padding: 4px 8px 4px 12px;
+  border-color: var(--ems-border);
+  color: var(--mud-palette-text-secondary);
+  text-transform: none;
+  font-weight: 500;
+}
+
+.ems-palette-trigger-label { margin-right: 18px; }
+
+.ems-palette kbd,
+.ems-palette-trigger kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--ems-border);
+  background: var(--ems-surface-sunken);
+  color: var(--mud-palette-text-secondary);
+  font: 600 0.7rem/1.5 "Inter", system-ui, sans-serif;
+}
+
+.ems-palette-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: rgba(9, 24, 18, 0.45);
+  backdrop-filter: blur(2px);
+}
+
+.ems-palette {
+  position: fixed;
+  top: 12vh;
+  left: 50%;
+  z-index: 2001;
+  display: flex;
+  flex-direction: column;
+  width: min(640px, calc(100vw - 24px));
+  max-height: 72vh;
+  transform: translateX(-50%);
+  border: 1px solid var(--ems-border);
+  background: var(--mud-palette-surface);
+  color: var(--mud-palette-text-primary);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
+  animation: ems-palette-in 0.12s ease-out;
+}
+
+.ems-palette-search {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--ems-border);
+  color: var(--mud-palette-primary);
+}
+
+.ems-palette-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--mud-palette-text-primary);
+  font: inherit;
+  font-size: 1.02rem;
+}
+
+.ems-palette-results { flex: 1; margin: 0; padding: 6px; overflow-y: auto; list-style: none; }
+
+.ems-palette-results li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  cursor: pointer;
+}
+
+.ems-palette-results li.is-active { background: var(--ems-highlight); color: var(--ems-highlight-text); }
+
+.ems-palette-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  background: rgba(var(--mud-palette-primary-rgb), 0.08);
+  color: var(--mud-palette-primary);
+}
+
+.ems-palette-text { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.ems-palette-title { overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.ems-palette-detail { overflow: hidden; color: var(--mud-palette-text-secondary); font-size: 0.78rem; white-space: nowrap; text-overflow: ellipsis; }
+.ems-palette-results li.is-active .ems-palette-detail { color: inherit; opacity: 0.8; }
+.ems-palette-action { flex: none; color: var(--mud-palette-text-secondary); font-size: 0.75rem; }
+.ems-palette-results li.is-active .ems-palette-action { color: inherit; font-weight: 600; }
+.ems-palette-empty { padding: 22px 16px; color: var(--mud-palette-text-secondary); text-align: center; }
+
+.ems-palette-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--ems-border);
+  color: var(--mud-palette-text-secondary);
+  font-size: 0.72rem;
+}
+
+.ems-palette-foot kbd { margin-right: 3px; }
+
+@keyframes ems-palette-in {
+  from { opacity: 0; transform: translate(-50%, -6px); }
+  to { opacity: 1; transform: translateX(-50%); }
+}
+
 /* 3. Page furniture -------------------------------------------------------- */
 
 .ems-page-header {
@@ -983,6 +1097,12 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
   .ems-grid.mud-xs-table .ems-actions-cell { justify-content: flex-end; }
   .ems-grid.mud-xs-table .ems-actions-cell::before { display: none; }
   .ems-grid-search, .ems-grid-filter { max-width: none; flex: 1 1 100%; }
+
+  /* Just the magnifier in the app bar, and the palette nearer the top. */
+  .ems-palette-trigger-label, .ems-palette-trigger-key { display: none; }
+  .ems-palette-trigger.mud-button-root { min-width: 0; margin-right: 4px; padding: 6px; border: 0; }
+  .ems-palette { top: 8px; max-height: calc(100dvh - 16px); }
+  .ems-palette-action { display: none; }
 
   /* The selected hotel's name and contact details get the whole width, with edit and delete on the line below. */
   .ems-hotel-header { flex-wrap: wrap; }

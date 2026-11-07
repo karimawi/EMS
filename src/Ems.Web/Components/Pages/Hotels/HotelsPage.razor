@@ -161,6 +161,11 @@ else
     private IReadOnlyList<HotelSummary>? _hotels;
     private HotelDetails? _selected;
     private string _search = string.Empty;
+    private int? _appliedHotelId;
+
+    /// <summary>A hotel to open, like <c>?hotel=3</c> from the command palette.</summary>
+    [SupplyParameterFromQuery(Name = "hotel")]
+    public int? HotelId { get; set; }
 
     private IEnumerable<HotelSummary> VisibleHotels =>
         string.IsNullOrWhiteSpace(_search)
@@ -169,10 +174,23 @@ else
 
     protected override Task OnInitializedAsync() => RefreshAsync();
 
+    protected override async Task OnParametersSetAsync()
+    {
+        if (HotelId != _appliedHotelId)
+        {
+            _appliedHotelId = HotelId;
+            if (HotelId is { } hotelId && _hotels is not null)
+            {
+                await SelectAsync(hotelId);
+            }
+        }
+    }
+
     private async Task RefreshAsync()
     {
         _hotels = await Hotels.ListAsync();
-        var selectedId = _hotels.Any(hotel => hotel.Id == _selected?.Id) ? _selected!.Id : _hotels.FirstOrDefault()?.Id;
+        var keep = _selected?.Id ?? HotelId;
+        var selectedId = _hotels.Any(hotel => hotel.Id == keep) ? keep : _hotels.FirstOrDefault()?.Id;
         _selected = selectedId is { } id ? await Hotels.GetAsync(id) : null;
     }
 

@@ -27,8 +27,9 @@ public sealed class IngestionServiceTests : IAsyncLifetime
 
         Assert.Equal(["new-hotels.csv", "new-hotels-2.csv"], [first.Value, second.Value]);
         Assert.Contains("Nile Corniche Grand", await File.ReadAllTextAsync(Path.Combine(_db.InboxFolder, "new-hotels-2.csv"), TestContext.Current.CancellationToken), StringComparison.Ordinal);
+        // Two files saved a moment apart can share a modification time, so the order of the list isn't the point here.
         var history = await Ingestion.GetHistoryAsync(IngestionKind.Hotels);
-        Assert.Equal(["new-hotels.csv", "new-hotels-2.csv"], history.Waiting.Select(file => file.Name));
+        Assert.Equal(["new-hotels-2.csv", "new-hotels.csv"], history.Waiting.Select(file => file.Name).Order(StringComparer.Ordinal));
         Assert.Empty((await Ingestion.GetHistoryAsync(IngestionKind.Participants)).Waiting);
     }
 

@@ -8,6 +8,7 @@
 @inject EventCalendar Calendar
 @inject TimeProvider Clock
 @inject Feedback Feedback
+@inject IDialogService Dialogs
 
 @*
     The SSIS side of an import: hotels, or investors and presenters. Files dropped here are checked, then saved to the
@@ -91,6 +92,10 @@
                                 <MudIcon Icon="@Icons.Material.Rounded.HourglassTop" Size="Size.Small" />
                                 <span class="ems-ingestion-name">@file.Name</span>
                                 <span class="ems-ingestion-meta">@($"{Kilobytes(file.Size)} · {Ago(file.ModifiedAtUtc)}")</span>
+                                <MudTooltip Text="Remove from the watch folder">
+                                    <MudIconButton Icon="@Icons.Material.Rounded.DeleteOutline" Size="Size.Small" Class="ems-ingestion-remove" Disabled="_busy"
+                                                   aria-label="@($"Remove {file.Name} from the watch folder")" OnClick="@(() => RemoveAsync(file))" />
+                                </MudTooltip>
                             </li>
                         }
                     </ul>
@@ -238,6 +243,18 @@
         {
             _busy = false;
         }
+    }
+
+    // A file dropped by mistake can go before SSIS loads it. Once loaded, it's in Archive and the log instead.
+    private async Task RemoveAsync(InboxFile file)
+    {
+        if (!await Dialogs.ConfirmAsync($"Remove {file.Name}?", "It's deleted from the SSIS watch folder, so the package won't load it. If SSIS is already reading it, it stays and gets loaded.", "Remove"))
+        {
+            return;
+        }
+
+        Feedback.Report(Ingestion.RemoveWaiting(Kind, file.Name), $"{file.Name} removed. SSIS won't load it.");
+        await LoadAsync();
     }
 
     private RenderFragment Count(IngestedFile file, EtlImportStatus status) => file.Count(status) == 0

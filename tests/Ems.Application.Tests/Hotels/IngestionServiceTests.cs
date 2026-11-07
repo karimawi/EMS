@@ -133,6 +133,73 @@ public sealed class IngestionServiceTests : IAsyncLifetime
             people.Rows);
     }
 
+    [Fact]
+    public async Task Removes_a_waiting_file_so_ssis_never_loads_it()
+    {
+        await Ingestion.DropAsync(IngestionKind.Hotels, Csv("mistake.csv", "Garden City Palace,Cairo,,,,4"));
+        await Ingestion.DropAsync(IngestionKind.Hotels, Csv("keep.csv", "Nile Corniche Grand,Cairo,,,,5"));
+
+        var removed = Ingestion.RemoveWaiting(IngestionKind.Hotels, "mistake.csv");
+
+        Assert.True(removed.IsSuccess);
+        Assert.False(File.Exists(Path.Combine(_db.InboxFolder, "mistake.csv")));
+        Assert.Equal(["keep.csv"], (await Ingestion.GetHistoryAsync(IngestionKind.Hotels)).Waiting.Select(file => file.Name));
+    }
+
+    [Fact]
+    public async Task A_file_ssis_has_picked_up_already_cannot_be_removed()
+    {
+        await Ingestion.DropAsync(IngestionKind.Hotels, Csv("hotels.csv", "Garden City Palace,Cairo,,,,4"));
+        Ingestion.RemoveWaiting(IngestionKind.Hotels, "hotels.csv");
+
+        var again = Ingestion.RemoveWaiting(IngestionKind.Hotels, "hotels.csv");
+
+        Assert.Equal(ErrorKind.Conflict, again.Error?.Kind);
+        Assert.Equal("hotels.csv isn't waiting any more. SSIS has picked it up, or someone else removed it.", again.Error!.Message);
+    }
+
+    [Fact]
+    public async Task Only_a_csv_waiting_in_the_folder_itself_can_be_removed()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var elsewhere = _db.InboxFolder + "-elsewhere";
+        var archive = Path.Combine(_db.InboxFolder, "Archive");
+        Directory.CreateDirectory(elsewhere);
+        Directory.CreateDirectory(archive);
+        try
+        {
+            string[] untouchable = [Path.Combine(elsewhere, "hotels.csv"), Path.Combine(archive, "hotels.csv"), Path.Combine(_db.InboxFolder, "notes.txt")];
+            foreach (var path in untouchable)
+            {
+                await File.WriteAllTextAsync(path, Header, cancellation);
+            }
+
+            string[] names = [$"../{Path.GetFileName(elsewhere)}/hotels.csv", Path.Combine(elsewhere, "hotels.csv"), "Archive/hotels.csv", @"Archive\hotels.csv", "notes.txt", "", "*.csv"];
+            var outcomes = names.Select(name => Ingestion.RemoveWaiting(IngestionKind.Hotels, name)).ToList();
+
+            Assert.All(outcomes, outcome => Assert.Equal(ErrorKind.Conflict, outcome.Error?.Kind));
+            Assert.All(untouchable, path => Assert.True(File.Exists(path), path));
+        }
+        finally
+        {
+            Directory.Delete(elsewhere, recursive: true);
+        }
+    }
+
+    [Fact]
+    public async Task Removing_a_participant_file_leaves_the_hotel_folder_alone()
+    {
+        await Ingestion.DropAsync(IngestionKind.Hotels, Csv("day-two.csv", "Garden City Palace,Cairo,,,,4"));
+        await Ingestion.DropAsync(IngestionKind.Participants, new ImportFile(
+            "day-two.csv",
+            new MemoryStream(Encoding.UTF8.GetBytes(ParticipantHeader + "Investor,Beltone,+20 100 555 0199,,,Finance,2026-11-08,13:00,16:00\n"))));
+
+        Assert.True(Ingestion.RemoveWaiting(IngestionKind.Participants, "day-two.csv").IsSuccess);
+
+        Assert.Empty((await Ingestion.GetHistoryAsync(IngestionKind.Participants)).Waiting);
+        Assert.Equal(["day-two.csv"], (await Ingestion.GetHistoryAsync(IngestionKind.Hotels)).Waiting.Select(file => file.Name));
+    }
+
     private const string ParticipantHeader = "Role,Name,Mobile,Email,Website,Sector,Day,From,To\n";
 
     private static ImportFile Csv(string name, params string[] lines) =>

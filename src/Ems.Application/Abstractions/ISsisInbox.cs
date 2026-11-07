@@ -27,4 +27,10 @@ public interface ISsisInbox
 
     /// <summary>Saves a file under its own name, or a numbered one if that's taken, and returns the name it got.</summary>
     Task<string> SaveAsync(IngestionKind kind, string fileName, ReadOnlyMemory<byte> content, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Deletes a CSV file that's still waiting, so the package never loads it. <see langword="false"/> when no file of
+    /// that name is waiting: SSIS has picked it up already, or it was never there.
+    /// </summary>
+    bool Remove(IngestionKind kind, string fileName);
 }

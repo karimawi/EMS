@@ -3,7 +3,7 @@
    1. Fonts & tokens   2. Shell   3. Page furniture   4. Cards & states
    5. Data marks       6. Hotels  7. People          8. Booking
    9. Schedule & board 10. Report 11. Import         12. Print & small screens
-   13. Lobby TV
+   13. Lobby TV        14. Schedule sheets
    ========================================================================= */
 
 /* 1. Fonts & tokens ------------------------------------------------------- */
@@ -1316,4 +1316,200 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 @media (prefers-reduced-motion: reduce) {
   .ems-lobby::before, .ems-lobby-pulse, .ems-lobby-colon { animation: none; }
   .ems-lobby-progress span { transition: none; }
+}
+
+/* 14. Schedule sheets -----------------------------------------------------------------------------------------------
+   One person's day on an A4 page. Everything inside is sized in em, so the page scales as one piece: to fit the
+   screen, to fill a sheet of paper (3.5 mm to the em) or to be drawn as a picture (13.23 px to the em, which is A4 at
+   96 pixels to the inch). On a phone it reflows into one column instead of shrinking to something unreadable. */
+
+.ems-sheet-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  min-height: 100dvh;
+  padding: 1.25rem 1rem 3rem;
+  background: radial-gradient(ellipse at 50% -20%, rgba(26, 92, 67, 0.45), transparent 60%), #06120d;
+}
+
+.ems-sheet-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; width: min(794px, 100%); }
+.ems-sheet-back { display: inline-flex; align-items: center; gap: 0.4rem; color: #cfe3da; font-weight: 600; text-decoration: none; }
+.ems-sheet-back:hover { color: #ffffff; }
+.ems-sheet-back .mud-icon-root { font-size: 1.15rem; }
+.ems-sheet-hint { margin-left: auto; color: #7d9a8d; font-size: 0.8rem; }
+.ems-sheet-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+
+.ems-sheet {
+  container: sheet / inline-size;
+  display: flex;
+  flex-direction: column;
+  width: 60em;
+  max-width: 100%;
+  min-height: 84.86em;
+  overflow: hidden;
+  background: #ffffff;
+  color: #17211d;
+  font-size: 13.23px;
+  line-height: 1.4;
+  text-align: left;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+.ems-sheet .mud-icon-root { flex: none; }
+.ems-sheet-placeholder { background: rgba(255, 255, 255, 0.04); box-shadow: none; }
+
+/* The band across the top: brand green with the splash's soft lights. */
+.ems-sheet-band {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2.1em;
+  padding: 2.6em 3.2em 2.4em;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 55% 85% at 88% -15%, rgba(138, 191, 167, 0.36), rgba(138, 191, 167, 0) 70%),
+    radial-gradient(ellipse 45% 70% at 4% 115%, rgba(220, 241, 231, 0.13), rgba(220, 241, 231, 0) 70%),
+    linear-gradient(155deg, #1a5c43 0%, #124734 46%, #0b2f22 100%);
+  color: #ffffff;
+}
+
+/* The spotlight drifts slowly on screen and holds still on paper. */
+.ems-sheet-band::before {
+  content: "";
+  position: absolute;
+  top: -60%;
+  left: 28%;
+  width: 72%;
+  height: 170%;
+  background: radial-gradient(closest-side, rgba(220, 241, 231, 0.16), rgba(220, 241, 231, 0) 72%);
+  pointer-events: none;
+  animation: ems-spotlight-drift 18s ease-in-out infinite alternate;
+}
+
+.ems-sheet-band > * { position: relative; }
+
+.ems-sheet-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5em; }
+.ems-sheet-brand { display: flex; align-items: center; gap: 0.75em; font-size: 1.5em; font-weight: 600; line-height: 1; letter-spacing: 0.01em; }
+.ems-sheet-brand img { display: block; width: auto; height: 1.05em; }
+.ems-sheet-rule { width: 1px; height: 1.1em; background: rgba(255, 255, 255, 0.4); }
+.ems-sheet-kind { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3em; text-align: right; }
+.ems-sheet-kind strong { color: #a0cdb8; font-size: 0.78em; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+.ems-sheet-kind span { color: #e2f0ea; font-size: 0.95em; }
+
+.ems-sheet-person { display: flex; align-items: center; gap: 1.5em; margin-top: 0.4em; }
+.ems-sheet-person .ems-avatar { width: 5.6em; height: 5.6em; border-color: rgba(255, 255, 255, 0.25); box-shadow: 0 0.6em 1.6em rgba(0, 0, 0, 0.25); }
+.ems-sheet-person img.ems-avatar { padding: 0.55em; }
+.ems-sheet-person .ems-avatar.is-initials { width: 3.3em; height: 3.3em; background: rgba(255, 255, 255, 0.1); color: #ffffff; font-size: 1.7em; }
+.ems-sheet-who { display: flex; flex-direction: column; gap: 0.55em; min-width: 0; }
+.ems-sheet-who h1 { margin: 0; font-size: 2.6em; font-weight: 700; letter-spacing: -0.015em; line-height: 1.05; overflow-wrap: anywhere; }
+.ems-sheet-contact { display: flex; flex-wrap: wrap; gap: 0.4em 1.4em; margin: 0; padding: 0; list-style: none; color: #e2f0ea; font-size: 0.98em; }
+.ems-sheet-contact li { display: inline-flex; align-items: center; gap: 0.45em; min-width: 0; overflow-wrap: anywhere; }
+.ems-sheet-contact .mud-icon-root { color: #a0cdb8; font-size: 1.15em; }
+
+.ems-sheet-sectors { display: flex; flex-wrap: wrap; gap: 0.6em; margin: 0; padding: 0; list-style: none; }
+.ems-sheet-sectors li { display: inline-flex; align-items: center; gap: 0.6em; padding: 0.5em 0.9em 0.5em 0.75em; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(255, 255, 255, 0.07); }
+.ems-sheet-sectors .mud-icon-root { color: #a0cdb8; font-size: 1.35em; }
+.ems-sheet-sectors span { display: flex; flex-direction: column; line-height: 1.25; }
+.ems-sheet-sectors strong { font-size: 0.95em; font-weight: 600; }
+.ems-sheet-sectors small { color: #cae6d8; font-size: 0.78em; font-variant-numeric: tabular-nums; }
+
+.ems-sheet-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0; border-bottom: 1px solid #e2e7e4; background: #f6f8f7; }
+.ems-sheet-stats > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 0.25em; padding: 1.1em 1.6em; border-left: 1px solid #e2e7e4; }
+.ems-sheet-stats > div:first-child { padding-left: 3.2em; border-left: 0; }
+.ems-sheet-stats dt { color: #56635d; font-size: 0.72em; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.ems-sheet-stats dd { margin: 0; color: #124734; font-size: 1.55em; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+
+.ems-sheet-day { display: flex; flex-direction: column; gap: 1.2em; padding: 2em 3.2em 1.6em; }
+.ems-sheet-day h2 { display: flex; align-items: center; gap: 0.8em; margin: 0; color: #24664d; font-size: 0.78em; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
+.ems-sheet-day h2::after { content: ""; flex: 1; height: 1px; background: #e2e7e4; }
+
+/* The day runs down a line, with a square on it for each meeting. The line sits in the gap between the times and
+   the meetings: 6.4em of time, then 2.4em of gap with the line in the middle of it. */
+.ems-sheet-list { position: relative; display: flex; flex-direction: column; gap: 0.8em; margin: 0; padding: 0; list-style: none; }
+.ems-sheet-list::before { content: ""; position: absolute; top: 0.6em; bottom: 0.6em; left: 7.6em; width: 2px; background: #cae6d8; }
+
+.ems-sheet-meeting { position: relative; display: grid; grid-template-columns: 6.4em minmax(0, 1fr); gap: 2.4em; align-items: start; break-inside: avoid; }
+.ems-sheet-meeting::before { content: ""; position: absolute; top: 0.4em; left: calc(7.6em + 1px - 0.45em); width: 0.9em; height: 0.9em; background: #124734; box-shadow: 0 0 0 0.25em #ffffff; }
+.ems-sheet-when { display: flex; flex-direction: column; align-items: flex-end; text-align: right; font-variant-numeric: tabular-nums; }
+.ems-sheet-when strong { font-size: 1.2em; font-weight: 700; line-height: 1.2; }
+.ems-sheet-when span { color: #56635d; font-size: 0.82em; }
+
+.ems-sheet-what { display: flex; flex-direction: column; gap: 0.7em; min-width: 0; padding: 0.9em 1.2em; border: 1px solid #e2e7e4; border-left: 3px solid #124734; background: #fbfcfb; }
+.ems-sheet-with { display: flex; align-items: center; gap: 0.85em; }
+.ems-sheet-with .ems-avatar { width: 2.9em; height: 2.9em; border-color: #e2e7e4; }
+.ems-sheet-with .ems-avatar.is-initials { width: 3.4em; height: 3.4em; background: #dcf1e7; color: #124734; font-size: 0.85em; }
+.ems-sheet-with > div { display: flex; flex-direction: column; min-width: 0; }
+.ems-sheet-with small { color: #56635d; font-size: 0.72em; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.ems-sheet-with strong { font-size: 1.18em; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.ems-sheet-where { display: flex; flex-wrap: wrap; gap: 0.35em 1.3em; margin: 0; padding: 0; list-style: none; color: #3b4842; font-size: 0.9em; }
+.ems-sheet-where li { display: inline-flex; align-items: center; gap: 0.4em; }
+.ems-sheet-where .mud-icon-root { color: #24664d; font-size: 1.15em; }
+.ems-sheet-notes { margin: 0; color: #56635d; font-size: 0.85em; font-style: italic; }
+
+/* What comes between two meetings, written next to the line. A rushed hotel change stands out in amber. */
+.ems-sheet-gap { display: flex; align-items: center; align-self: flex-start; gap: 0.45em; margin-left: 8.8em; color: #56635d; break-inside: avoid; }
+.ems-sheet-gap span { font-size: 0.85em; }
+.ems-sheet-gap .mud-icon-root { color: #62a286; font-size: 1.05em; }
+.ems-sheet-gap.is-rush { padding: 0.35em 0.75em; background: #fdf1de; color: #8a3a04; }
+.ems-sheet-gap.is-rush .mud-icon-root { color: #b45309; }
+
+.ems-sheet-empty { display: flex; align-items: flex-start; gap: 1em; padding: 1.4em 1.6em; border: 1px dashed #c5cfca; background: #f6f8f7; color: #56635d; }
+.ems-sheet-empty .mud-icon-root { color: #62a286; font-size: 2em; }
+.ems-sheet-empty div { display: flex; flex-direction: column; gap: 0.25em; }
+.ems-sheet-empty strong { color: #17211d; font-size: 1.1em; }
+
+/* 4.1em here is the page's 3.2em, since the text is smaller. */
+.ems-sheet-foot { display: flex; align-items: center; justify-content: space-between; gap: 1.5em; margin: auto 4.1em 0; padding: 1.3em 0 2em; border-top: 1px solid #e2e7e4; color: #7a8781; font-size: 0.78em; }
+.ems-sheet-sign { display: inline-flex; align-items: center; gap: 0.6em; color: #124734; font-weight: 700; letter-spacing: 0.02em; white-space: nowrap; }
+.ems-sheet-sign span { width: 0.7em; height: 0.7em; background: #124734; }
+
+/* The copy that becomes the picture: always the full A4 layout, standing still. */
+.ems-sheet.is-capture { width: 60em; max-width: none; min-height: 84.86em; font-size: 13.23px; box-shadow: none; }
+.ems-sheet.is-capture .ems-sheet-band::before { animation: none; }
+
+@container sheet (max-width: 640px) {
+  .ems-sheet-band { gap: 1.6em; padding: 1.6em 1.4em; }
+  .ems-sheet-top { flex-direction: column; gap: 1.1em; }
+  .ems-sheet-brand { font-size: 1.25em; }
+  .ems-sheet-kind { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0.2em 0.8em; text-align: left; }
+  .ems-sheet-person { gap: 1em; }
+  .ems-sheet-person .ems-avatar { width: 4.2em; height: 4.2em; }
+  .ems-sheet-person .ems-avatar.is-initials { width: 2.5em; height: 2.5em; }
+  .ems-sheet-who h1 { font-size: 1.9em; }
+  .ems-sheet-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ems-sheet-stats > div, .ems-sheet-stats > div:first-child { padding: 0.9em 1.4em; border-top: 1px solid #e2e7e4; border-left: 0; }
+  .ems-sheet-stats > div:nth-child(even) { border-left: 1px solid #e2e7e4; }
+  .ems-sheet-stats > div:nth-child(-n + 2) { border-top: 0; }
+  .ems-sheet-day { padding: 1.4em 1.4em 1.2em; }
+  .ems-sheet-list::before { left: 0.45em; }
+  .ems-sheet-meeting { grid-template-columns: minmax(0, 1fr); gap: 0.45em; padding-left: 2em; }
+  .ems-sheet-meeting::before { top: 0.3em; left: 1px; }
+  .ems-sheet-when { flex-direction: row; align-items: baseline; gap: 0.5em; text-align: left; }
+  .ems-sheet-gap { margin-left: 2em; }
+  .ems-sheet-foot { flex-direction: column; align-items: flex-start; gap: 0.4em; margin: auto 1.8em 0; }
+}
+
+@media (max-width: 700px) {
+  .ems-sheet { min-height: 0; font-size: 12.5px; }
+  .ems-sheet-hint { display: none; }
+}
+
+/* A4 with no margins, for this page only. The whole document takes the named page: were only the sheet to take it,
+   the change of page would put a blank one before it. */
+@page ems-sheet { size: A4; margin: 0; }
+
+@media print {
+  body:has(.ems-sheet) { page: ems-sheet; }
+  body:has(.ems-sheet), .ems-kiosk:has(.ems-sheet), .ems-sheet-stage { background: #ffffff !important; }
+  .ems-sheet-stage { display: block; min-height: 0; padding: 0; }
+  .ems-sheet-toolbar { display: none; }
+  .ems-sheet { width: 210mm; max-width: none; min-height: calc(297mm - 1px); font-size: 3.5mm; box-shadow: none; }
+  .ems-sheet-band::before { animation: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ems-sheet-band::before { animation: none; }
 }

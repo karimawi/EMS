@@ -1,8 +1,10 @@
 @inherits LayoutComponentBase
 @using Ems.Web.Theming
 
-@* For screens nobody clicks, like the lobby TV: no menu, no app bar, always dark. *@
+@* For pages that stand on their own, like the lobby TV and the printable schedules: no menu, no app bar, always dark. *@
 <MudThemeProvider Theme="EmsTheme.Instance" IsDarkMode="true" />
 <div class="ems ems-dark ems-kiosk">
+    <MudPopoverProvider />
+    <MudSnackbarProvider />
     @Body
 </div>

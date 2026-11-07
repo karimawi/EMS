@@ -1,8 +1,9 @@
+using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
 namespace Ems.Web.Services;
 
-/// <summary>Downloads and printing, the two things the server can't do without the browser's help.</summary>
+/// <summary>Downloads, pictures and printing: the things the server can't do without the browser's help.</summary>
 public sealed class BrowserFiles(IJSRuntime js) : IAsyncDisposable
 {
     private IJSObjectReference? _module;
@@ -16,6 +17,10 @@ public sealed class BrowserFiles(IJSRuntime js) : IAsyncDisposable
     }
 
     public async Task PrintAsync() => await (await ModuleAsync()).InvokeVoidAsync("print");
+
+    /// <summary>Saves an element as a PNG, drawn at <paramref name="width"/> pixels across whatever the screen size.</summary>
+    public async Task SaveImageAsync(ElementReference element, string fileName, int width) =>
+        await (await ModuleAsync()).InvokeVoidAsync("saveImage", element, fileName, width);
 
     public async ValueTask DisposeAsync()
     {

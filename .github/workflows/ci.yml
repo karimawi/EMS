@@ -47,6 +47,9 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Write .env the way the setup script does, without questions
+        run: ./deploy/setup.sh --defaults --no-start
+
       - name: Start SQL Server, the app and Caddy
         run: docker compose up --detach --build --wait --wait-timeout 600
 
@@ -57,6 +60,9 @@ jobs:
           # Without Blazor's own script the page would load but never start, so make sure it's served too.
           script="$(grep -o '_framework/blazor\.web[^"]*\.js' <<< "$page" | head -1)"
           curl --fail --silent --show-error --output /dev/null "http://localhost:8080/${script}"
+
+      - name: Check the demo data command inside the image
+        run: docker compose exec -T web ems-demo status
 
       - name: Show the logs
         if: failure()

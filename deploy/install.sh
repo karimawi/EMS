@@ -4,7 +4,9 @@
 #   sudo ./deploy/install.sh                      http://<the server's address>
 #   sudo ./deploy/install.sh events.example.com   https://events.example.com (point the domain at the server first)
 #
-# Run it again after a `git pull` to update. The data and the settings in .env stay as they are.
+# It installs Docker if it's missing, then asks deploy/setup.sh's questions (database password, demo data, address,
+# the event) with server answers suggested; without a terminal, it takes them all. Run it again after a `git pull` to
+# update: Enter keeps every setting, and the data stays as it is.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -12,11 +14,6 @@ domain="${1:-}"
 
 say() { printf '\n\033[1;32m%s\033[0m\n' "$*"; }
 fail() { printf '\n\033[1;31m%s\033[0m\n' "$*" >&2; exit 1; }
-
-# Sets KEY=value in .env, replacing the line if it's already there.
-set_setting() {
-  if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else printf '%s=%s\n' "$1" "$2" >> .env; fi
-}
 
 [ "$(id -u)" -eq 0 ] || fail "Run it with sudo, so it can install Docker and open ports 80 and 443."
 
@@ -30,22 +27,20 @@ if ! command -v docker >/dev/null 2>&1; then
   curl -fsSL https://get.docker.com | sh
 fi
 
-if [ ! -f .env ]; then
-  say "Creating .env with a new database password…"
-  # Letters and digits only, so it's safe in a connection string, plus one of each kind SQL Server insists on.
-  password="$(head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | cut -c1-28)Aa1"
-  cp .env.example .env
-  set_setting EMS_DB_PASSWORD "$password"
-  chmod 600 .env
-fi
+setup_options=(--server --no-start)
+[ -n "$domain" ] && setup_options+=(--domain "$domain")
+[ -t 0 ] || setup_options+=(--defaults)
+./deploy/setup.sh "${setup_options[@]}"
 
-set_setting EMS_HTTP_PORT 80
-set_setting EMS_HTTPS_PORT 443
-set_setting EMS_SITE_ADDRESS "${domain:-:80}"
+setting() { sed -n "s/^$1=//p" .env | tail -n 1 | tr -d "'\""; }
+http_port="$(setting EMS_HTTP_PORT)"
+https_port="$(setting EMS_HTTPS_PORT)"
+site="$(setting EMS_SITE_ADDRESS)"
+[ "$site" = ":80" ] && domain="" || domain="$site"
 
 if command -v ufw >/dev/null 2>&1 && ufw status | grep -q "Status: active"; then
-  ufw allow 80/tcp >/dev/null
-  ufw allow 443/tcp >/dev/null
+  ufw allow "${http_port:-80}/tcp" >/dev/null
+  ufw allow "${https_port:-443}/tcp" >/dev/null
 fi
 
 say "Starting EFG Events. The first run downloads SQL Server and builds the app, which takes a few minutes…"
@@ -59,6 +54,7 @@ if [ -n "$domain" ]; then
     echo "Note: ${domain} points at '${resolved:-nothing}', not this server (${address}). HTTPS starts working once it does."
   fi
 else
-  say "EFG Events is running at http://${address}"
+  say "EFG Events is running at http://${address}$( [ "${http_port:-80}" = 80 ] || printf ':%s' "$http_port")"
 fi
-echo "If the page doesn't open, allow ports 80 and 443 in your provider's firewall."
+echo "If the page doesn't open, allow ports ${http_port:-80} and ${https_port:-443} in your provider's firewall."
+echo "Demo data: sudo docker compose exec web ems-demo status | clear | load | save"

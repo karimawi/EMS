@@ -22,11 +22,12 @@ on a phone as well as on a desktop.
 | 5. Report (SSRS) | **Meeting report** (`/report`) + [`bi/Ems.Reports`](bi/README.md) | Every reserved slot with investor, presenter, hotel, conference room and outcome, grouped by day, hotel and room. The SSRS version (`MeetingSchedule.rdl`) opens with a KPI ribbon (room utilization, check-ins, deals, follow-ups, the interest rate) and the high-interest sectors, and embeds on the same page once deployed. In the app the report can be printed or exported to CSV. |
 | 6. SSIS package | [`bi/Ems.HotelImport`](bi/README.md) + **Hotels & rooms** | `HotelImport.dtsx` loads every hotel CSV in a watch folder into `dbo.Hotels`, one hotel per line, and can be rerun safely. It logs every row to `dbo.ETL_ImportLogs` (inserted, skipped or rejected) and archives each file. The Hotels page drops CSV files into that folder and shows the ingestion history live. A second package, `ParticipantImport.dtsx`, does the same for investors and presenters. |
 
-The brief's own example is the seed data: Hilton's two conference rooms (1–2, 2–3, 3–4 PM and 1–2, 3–4 PM), CIB
-(Finance, IT, Restaurants and Real Estate from 1 PM to 4 PM) and Oltob (Restaurants, 8 AM to 4 PM), who meet at 1 PM.
-The sample event runs over two days, starting on `Event:Date` (or the day the database is created).
+The sample event is a three-day Egyptian investment conference, 8 to 10 November 2026: eight Cairo and Alexandria
+hotels, eight investors and ten presenting companies with their real websites and switchboard numbers, and nine
+meetings already booked, leaving plenty of room for matching and the auto-scheduler. The brief's own example
+(Hilton's rooms, CIB and Oltob meeting at 1 PM) is what the automated tests and the manual test cases build on.
 
-**Manual test cases.** [`docs/EMS-Manual-Test-Cases.pdf`](docs/EMS-Manual-Test-Cases.pdf) holds 114 step-by-step
+**Manual test cases.** [`docs/EMS-Manual-Test-Cases.pdf`](docs/EMS-Manual-Test-Cases.pdf) holds 115 step-by-step
 cases traced to every requirement of the brief and every feature around it, with the result each must produce:
 boundaries, wrong input, and two people booking at once. Its source is
 [`docs/manual-tests/manual-test-cases.html`](docs/manual-tests/manual-test-cases.html).
@@ -149,23 +150,30 @@ boundaries, wrong input, and two people booking at once. Its source is
   favicon services. Those last two matter for sites that turn robots away: cibeg.com has no certificate for its bare
   domain and puts a bot check in front of www, so its own icons can't be read, but Google's service has them. Uploads
   are squared the same way, from PNG, JPEG, GIF, WebP, BMP or ICO files up to 2 MB (an ICO gives its largest
-  picture); SVGs stay vectors. Icons show in the directory, on the hotels page, the booking page, the lobby TV and
-  the printable schedules, with initials when there isn't one. They're stored in the database, and icons nothing
+  picture); SVGs stay vectors. Icons show in the directory, on the hotels page, the schedule, the booking page, the
+  lobby TV and the printable schedules, with initials when there isn't one. Hotels and companies that arrive without
+  a form (the sample event, `ems-demo load`, imports) get theirs in the background: a few seconds after the app
+  starts, then every quarter of an hour, a website without an icon is asked again only after a few hours. They're stored in the database, and icons nothing
   uses any more are deleted. Because the address comes from a form, fetching is locked down: public addresses only,
   every redirect and every connection checked (so internal or cloud-metadata addresses can't be reached), capped
   downloads, a size limit on decoded pictures, a time limit, and the image type taken from the bytes rather than the
   name.
 * **Phone numbers checked country by country.** The mobile and phone fields pair a country, searchable by name or
   calling code and starting on the event's own, with the number as people there write it. Google's libphonenumber
-  data (what Android uses) checks that the number can really be dialled, and a mobile can't be a landline. Each
-  mistake says what's wrong and shows an example from that country. Typing a number that starts with + picks its
-  country by itself. Numbers are kept with their country code (+201001234567) and shown the international way
-  (+20 10 01234567) everywhere: the directory, the schedule, the report, invites and the printable schedules.
-  Searching for "0100 555" or "100555" finds +201005550101.
+  data (what Android uses) checks that the number can really be dialled. Mobiles and landlines are both fine (a
+  company's switchboard is often what an organizer has), and a small icon next to every number says which it is:
+  a phone for a mobile, a handset for a landline, nothing where the numbering plan can't tell (US numbers, say).
+  WhatsApp confirmations are greyed out for a landline, with the reason. Each mistake says what's wrong and shows an
+  example from that country. Typing a number that starts with + picks its country by itself. Numbers are kept with
+  their country code (+201001234567) and shown the international way (+20 10 01234567) everywhere: the directory,
+  the schedule, the report, invites and the printable schedules. Searching for "0100 555" or "100555" finds
+  +201005550101.
 * **Live updates.** A booking in one browser immediately updates every other open screen; the booking page keeps
   every choice that is still possible.
-* **Schedule and room board** (`/reservations`). All meetings, with search, outcomes, cancellation with a reason,
-  and a per-room timeline of the day.
+* **Schedule and room board** (`/reservations`). All meetings, with both companies' icons, search, outcomes,
+  cancellation with a reason, and a per-room timeline of the day. A tile for each day of the event (with how many
+  meetings it has) shows one day at a time; the Investors and Presenters pages have the same tiles, keeping the
+  people free that day and only their hours on it.
 * **Agendas.** Each participant's day: their windows, meetings, counterparts and venues.
 * **CSV import in the app.** The SSIS file format, with a line-by-line preview (ready, already exists, invalid) before
   anything is written.
@@ -239,7 +247,7 @@ dotnet run --project src/Ems.Web --launch-profile http --ConnectionStrings:Ems="
 | `Database:MigrateOnStartup` | `true` | Apply pending migrations when the app starts |
 | `Database:SeedSampleData` | `true` in Development | Fill an empty database with the sample event |
 | `Reporting:ReportServerUrl` | empty | e.g. `http://localhost/ReportServer`; embeds the deployed SSRS report on the Meeting report page |
-| `Event:Date` | today | The event's first day, e.g. `2026-11-19`. New slots and hours start out on it, and the sample event is laid out from it |
+| `Event:Date` | today | The event's first day, e.g. `2026-11-19`. New slots and hours start out on it (the sample event always runs 8–10 Nov 2026) |
 | `Event:TimeZone` | `Africa/Cairo` | The time zone the meeting times are in |
 | `Event:CountryCode` | `20` | The calling code of the country numbers written without a + belong to: the phone fields start on it, and WhatsApp links add it to local numbers |
 | `Event:Name` | EFG Holding investor meetings | What calendar invites call the event |
@@ -256,15 +264,41 @@ with SSMS or `sqlcmd -I`. It is idempotent.
 
 ### With Docker
 
-Everything in one go, SQL Server included:
+Everything in one go, SQL Server included. The setup script asks for the database password (or makes up a strong
+one), whether to start with the demo event, the port, the event's name, first day, time zone and calling code, and
+optionally the SSIS folders, a logo.dev key and the SSRS address. It writes them to `.env`, then builds and starts
+everything. Run it again any time: Enter keeps each setting.
+
+On macOS or Linux:
 
 ```bash
-docker compose up -d
+./deploy/setup.sh
 ```
 
-Then open <http://localhost:8080>. Compose starts SQL Server 2022 Express, the app, and Caddy in front of it. The
-database starts with the sample event, and the data stays in Docker volumes until `docker compose down -v`. The
-settings are in [`.env.example`](.env.example). Files dropped for SSIS go to two volumes, one for hotels and one for
+On Windows, in PowerShell, with Docker Desktop running:
+
+```powershell
+.\deploy\setup.ps1
+```
+
+`--defaults` (`-Defaults` on Windows) skips the questions; `docker compose up -d` alone works too, with the defaults
+in [`.env.example`](.env.example). Then open <http://localhost:8080>. Compose starts SQL Server 2022 Express, the app,
+and Caddy in front of it, and the data stays in Docker volumes until `docker compose down -v`.
+
+The demo data can be swapped in and out from the host while it runs:
+
+```bash
+docker compose exec web ems-demo status
+```
+
+| Command | What it does |
+|---|---|
+| `ems-demo status` | What's in the database, whether a demo is saved, and the archives |
+| `ems-demo clear` | Moves everything into an `archive_<date>_<time>` schema in the same database and leaves it empty for the real event, with the starter sectors. Starting the app no longer fills it with the sample event |
+| `ems-demo load` | Fills an empty database with the saved demo (or the built-in sample event if none was saved), ids and icons included, then fetches any icons still missing. It refuses a database with data in it |
+| `ems-demo save` | Makes what's in the database now the demo, for `load` to bring back (kept in a `demo` schema) |
+
+The saved demo and the archives live inside the database, so they're in its volume and in every backup. Files dropped for SSIS go to two volumes, one for hotels and one for
 investors and presenters; set `EMS_SSIS_INBOX` and `EMS_SSIS_PARTICIPANT_INBOX` to folders on the server that the
 SSIS machine can reach (see [`bi/README.md`](bi/README.md)). Either folder must be writable by the app's user,
 `app` (UID 1654) in the image.
@@ -282,9 +316,9 @@ git clone https://github.com/karimawi/EMS.git && cd EMS
 sudo ./deploy/install.sh events.example.com
 ```
 
-Leave the domain out to serve plain HTTP on the server's address. The script installs Docker if it's missing, writes
-`.env` with a random database password, opens ports 80 and 443, builds and starts everything, and prints the
-address. With a domain pointed at the server, Caddy gets a Let's Encrypt certificate and renews it by itself. To
+Leave the domain out to serve plain HTTP on the server's address. The script installs Docker if it's missing, asks
+the setup questions above with server answers suggested (ports 80 and 443; without a terminal it takes them all,
+with a random database password), opens the ports, builds and starts everything, and prints the address. With a domain pointed at the server, Caddy gets a Let's Encrypt certificate and renews it by itself. To
 update, `git pull` and run the script again: the data and the settings stay. CI builds the image and starts the whole
 stack on every push.
 
@@ -316,19 +350,20 @@ dotnet test
   why presenters miss out (every presenter is either offered or explained), the auto-scheduler (including an
   augmenting-path case, room capacity and fairness), the travel check between hotels, ranges on different days, plus website addresses, image
   type detection, the icon rules and sector icons.
-* **`Ems.Application.Tests`** (180 tests) run the real services against a database: the brief's Hilton/CIB/Oltob
+* **`Ems.Application.Tests`** (193 tests) run the real services against a database: the brief's Hilton/CIB/Oltob
   flow, double-booking attempts, a racing booking that loses on the concurrency stamp, the filtered unique index
   refusing a second booking, stale-form conflicts, case-insensitive unique names, deletes, CSV import, the
-  dashboard, the whole icon life cycle (detect, upload, reset, replace, clean up), sector icon suggestions, the
+  dashboard, the whole icon life cycle (detect, upload, reset, replace, clean up, and fetching the ones that never
+  went through a form), sector icon suggestions, the
   sentences explaining missed matches, calendar invites and WhatsApp links (UTC times, escaping, line folding,
-  local and international numbers), hotel recommendations and travel warnings, the command palette's search, the
+  local and international numbers, none for a landline), hotel recommendations and travel warnings, the command palette's search, the
   lobby board, schedule sheets, meeting outcomes and the KPIs (on SQL Server, the SSRS procedures are checked against
   the dashboard), the SSIS dropzones (including taking a waiting file back out, and only ever from the folder itself) and ingestion histories, several event days (matching, booking, the
   auto-scheduler, travel warnings, invites dated by the meeting's day), moving meetings, email confirmations, phone
-  numbers (valid and invalid numbers in several countries, landlines refused as mobiles, international storage and
-  display, searching by any part of a number), and on
-  SQL Server the participant import procedure (merges, skips, every rejection reason, reruns) and the day filters of
-  the report procedures.
+  numbers (valid and invalid numbers in several countries, mobiles told from landlines, international storage and
+  display, searching by any part of a number), and on SQL Server the participant import procedure (merges, skips,
+  every rejection reason, reruns), the day filters of the report procedures, and `ems-demo` (save, clear, then load
+  bringing everything back with its ids; refusing to load over data; the sample event when no demo was saved).
 * **`Ems.Infrastructure.Tests`** (54 tests) cover how icon links are found and ranked, which addresses count as
   public, the icon finder itself against a fake web (redirects, a redirect into a private network, oversized or fake
   images, manifests, inline icons, the www retry and caching), and that the starter sectors' icons match what their
@@ -367,7 +402,7 @@ docs/
 database/EMS.schema.sql  idempotent deployment script generated from the migrations
 Dockerfile               the app's image
 docker-compose.yml       SQL Server, the app and Caddy together
-deploy/                  the server install and backup scripts, and the Caddy configuration
+deploy/                  setup (bash and PowerShell), server install and backup scripts, and the Caddy configuration
 ```
 
 ## Assumptions

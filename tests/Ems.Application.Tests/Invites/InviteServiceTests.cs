@@ -156,6 +156,17 @@ public sealed class InviteServiceTests : IAsyncLifetime
         Assert.Equal($"https://wa.me/{expected}", Invites.WhatsAppLink(meeting, toInvestor: true)!.GetLeftPart(UriPartial.Path));
     }
 
+    [Fact]
+    public void WhatsApp_is_not_offered_for_a_landline()
+    {
+        var meeting = new MeetingSummary(
+            1, new TimeRange(At(13), At(14)), 1, "Hilton", 1, "Conference Room 1", 1, "Restaurants",
+            1, "CIB", "+20235679700", 2, "Oltob", "+201005550000", ReservationStatus.Confirmed, null, DateTime.UtcNow, null, null);
+
+        Assert.Null(Invites.WhatsAppLink(meeting, toInvestor: true));
+        Assert.NotNull(Invites.WhatsAppLink(meeting, toInvestor: false));
+    }
+
     // Beltone (with an email address) meets Fawry (without one) at 10 AM on the event's second day.
     private async Task<int> BookOnNextDayAsync()
     {

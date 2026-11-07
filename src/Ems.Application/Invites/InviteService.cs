@@ -1,3 +1,4 @@
+using Ems.Application.Common;
 using Ems.Application.Reservations;
 using Ems.Domain.Scheduling;
 
@@ -23,7 +24,7 @@ public interface IInviteService
 
     /// <summary>
     /// A WhatsApp chat with the investor or the presenter, with the confirmation already typed in. It's
-    /// <see langword="null"/> when the mobile number can't be turned into an international one.
+    /// <see langword="null"/> when the number is a landline, or can't be turned into an international one.
     /// </summary>
     Uri? WhatsAppLink(MeetingSummary meeting, bool toInvestor);
 
@@ -66,7 +67,8 @@ internal sealed class InviteService(IReservationService reservations, EventCalen
         var (name, mobile, counterpart) = toInvestor
             ? (meeting.InvestorName, meeting.InvestorMobile, meeting.PresenterName)
             : (meeting.PresenterName, meeting.PresenterMobile, meeting.InvestorName);
-        if (InternationalNumber(mobile) is not { } number)
+        // WhatsApp lives on mobiles: a landline has nobody to read the message.
+        if (calendar.PhoneKindOf(mobile) == PhoneKind.Landline || InternationalNumber(mobile) is not { } number)
         {
             return null;
         }

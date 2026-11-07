@@ -20,7 +20,9 @@
     </MudAutocomplete>
     <MudTextField T="string" Value="_number" ValueChanged="NumberChangedAsync" For="For" OnlyValidateIfDirty="true" Immediate="true"
                   Label="@Label" Placeholder="@PhoneRules.Example(_country?.Region ?? DefaultRegion, Mobile)" Variant="Variant.Outlined"
-                  Margin="Margin" InputType="InputType.Telephone" OnBlur="TidyAsync" Class="ems-phone-number" />
+                  Margin="Margin" InputType="InputType.Telephone" OnBlur="TidyAsync" Class="ems-phone-number"
+                  Adornment="@(KindIcon is null ? Adornment.None : Adornment.End)" AdornmentIcon="@KindIcon" AdornmentAriaLabel="@KindLabel"
+                  AdornmentColor="Color.Default" />
 </div>
 
 @code {
@@ -50,6 +52,18 @@
     public Margin Margin { get; set; } = Margin.Normal;
 
     private string DefaultRegion => Calendar.PhoneRegion;
+
+    // Once the number is a real one, a small icon says whether it's a mobile or a landline.
+    private PhoneKind Kind => PhoneRules.KindOf(_shown, _country?.Region ?? DefaultRegion);
+
+    private string? KindIcon => PhoneNumber.IconFor(Kind);
+
+    private string? KindLabel => Kind switch
+    {
+        PhoneKind.Mobile => "A mobile number",
+        PhoneKind.Landline => "A landline number",
+        _ => null,
+    };
 
     protected override void OnParametersSet()
     {

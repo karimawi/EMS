@@ -61,9 +61,9 @@
                         }
                     </dd>
                     <dt>Investor</dt>
-                    <dd>@Calendar.Phone(meeting.InvestorMobile)<span>@(meeting.InvestorEmail ?? "No email on file")</span></dd>
+                    <dd><PhoneNumber Value="@meeting.InvestorMobile" /><span>@(meeting.InvestorEmail ?? "No email on file")</span></dd>
                     <dt>Presenter</dt>
-                    <dd>@Calendar.Phone(meeting.PresenterMobile)<span>@(meeting.PresenterEmail ?? "No email on file")</span></dd>
+                    <dd><PhoneNumber Value="@meeting.PresenterMobile" /><span>@(meeting.PresenterEmail ?? "No email on file")</span></dd>
                     @if (meeting.Notes is { Length: > 0 } notes)
                     {
                         <dt>Notes</dt>
@@ -339,10 +339,11 @@
     {
         var name = toInvestor ? meeting.InvestorName : meeting.PresenterName;
         var whatsApp = Invites.WhatsAppLink(meeting, toInvestor);
+        var landline = Calendar.PhoneKindOf(toInvestor ? meeting.InvestorMobile : meeting.PresenterMobile) == PhoneKind.Landline;
         var email = Invites.EmailLink(meeting, toInvestor, Navigation.ToAbsoluteUri(CalendarPath));
         return @<text>
             <MudMenuItem Icon="@Icons.Custom.Brands.WhatsApp" Href="@whatsApp?.AbsoluteUri" Target="_blank" Disabled="@(whatsApp is null)">
-                @($"WhatsApp {name}")
+                @(landline ? $"WhatsApp {name} (landline, no WhatsApp)" : $"WhatsApp {name}")
             </MudMenuItem>
             <MudMenuItem Icon="@Icons.Material.Rounded.MailOutline" Href="@email?.AbsoluteUri" Disabled="@(email is null)">
                 @(email is null ? $"Email {name} (no email on file)" : $"Email {name}")

@@ -32,6 +32,9 @@ public sealed class EventCalendar(IOptions<EventOptions> options, TimeProvider c
     /// <summary>A stored phone number the way people read it, like +20 100 123 4567.</summary>
     public string Phone(string? value) => PhoneRules.Display(value, PhoneRegion);
 
+    /// <summary>Whether a stored number is a mobile or a landline.</summary>
+    public PhoneKind PhoneKindOf(string? value) => PhoneRules.KindOf(value, PhoneRegion);
+
     private DateTime LocalNow => TimeZoneInfo.ConvertTime(clock.GetUtcNow(), Zone).DateTime;
 
     // Windows without ICU only knows zones by their Windows names, so try that before settling for UTC.

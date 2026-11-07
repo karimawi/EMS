@@ -115,7 +115,7 @@
                                 <CompanyAvatar Name="@presenter.Name" IconId="@presenter.IconId" />
                                 <span class="ems-option-title">@presenter.Name</span>
                             </span>
-                            <span class="ems-option-meta">@Calendar.Phone(presenter.Mobile)</span>
+                            <span class="ems-option-meta"><PhoneNumber Value="@presenter.Mobile" /></span>
                             <span class="@($"ems-option-badge{(presenter.MeetingCount == 0 ? " is-highlight" : string.Empty)}")">
                                 @(presenter.MeetingCount == 0 ? "No meetings yet" : Format.Plural(presenter.MeetingCount, "meeting"))
                             </span>

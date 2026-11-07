@@ -26,7 +26,7 @@ The brief's own example is the seed data: Hilton's two conference rooms (1–2, 
 (Finance, IT, Restaurants and Real Estate from 1 PM to 4 PM) and Oltob (Restaurants, 8 AM to 4 PM), who meet at 1 PM.
 The sample event runs over two days, starting on `Event:Date` (or the day the database is created).
 
-**Manual test cases.** [`docs/EMS-Manual-Test-Cases.pdf`](docs/EMS-Manual-Test-Cases.pdf) holds 113 step-by-step
+**Manual test cases.** [`docs/EMS-Manual-Test-Cases.pdf`](docs/EMS-Manual-Test-Cases.pdf) holds 114 step-by-step
 cases traced to every requirement of the brief and every feature around it, with the result each must produce:
 boundaries, wrong input, and two people booking at once. Its source is
 [`docs/manual-tests/manual-test-cases.html`](docs/manual-tests/manual-test-cases.html).
@@ -121,9 +121,9 @@ boundaries, wrong input, and two people booking at once. Its source is
   utilization (booked room-hours out of the total), the outcomes, the interest rate and the sectors drawing the most
   interest. A meeting that took place can't be cancelled, and the database won't let a cancelled one have an outcome.
 * **SSIS dropzone and audit trail.** Hotel CSV files dropped on the Hotels page are read the way the package will read
-  them, refused on the spot if they wouldn't load, and saved into its watch folder. The panel lists what's waiting
-  and, from `dbo.ETL_ImportLogs`, what SSIS did with every row of every file, checking every few seconds since SSIS
-  writes to the table directly.
+  them, refused on the spot if they wouldn't load, and saved into its watch folder. The panel lists what's waiting,
+  with a button to take a file dropped by mistake back out before SSIS loads it, and, from `dbo.ETL_ImportLogs`, what
+  SSIS did with every row of every file, checking every few seconds since SSIS writes to the table directly.
 * **Dashboard.** Shows room utilization, how the meetings went and the sectors drawing the most interest, sector
   demand against supply (where to recruit more presenters), who would leave without a single meeting, and how many
   more meetings still fit.
@@ -316,14 +316,14 @@ dotnet test
   why presenters miss out (every presenter is either offered or explained), the auto-scheduler (including an
   augmenting-path case, room capacity and fairness), the travel check between hotels, ranges on different days, plus website addresses, image
   type detection, the icon rules and sector icons.
-* **`Ems.Application.Tests`** (176 tests) run the real services against a database: the brief's Hilton/CIB/Oltob
+* **`Ems.Application.Tests`** (180 tests) run the real services against a database: the brief's Hilton/CIB/Oltob
   flow, double-booking attempts, a racing booking that loses on the concurrency stamp, the filtered unique index
   refusing a second booking, stale-form conflicts, case-insensitive unique names, deletes, CSV import, the
   dashboard, the whole icon life cycle (detect, upload, reset, replace, clean up), sector icon suggestions, the
   sentences explaining missed matches, calendar invites and WhatsApp links (UTC times, escaping, line folding,
   local and international numbers), hotel recommendations and travel warnings, the command palette's search, the
   lobby board, schedule sheets, meeting outcomes and the KPIs (on SQL Server, the SSRS procedures are checked against
-  the dashboard), the SSIS dropzones and ingestion histories, several event days (matching, booking, the
+  the dashboard), the SSIS dropzones (including taking a waiting file back out, and only ever from the folder itself) and ingestion histories, several event days (matching, booking, the
   auto-scheduler, travel warnings, invites dated by the meeting's day), moving meetings, email confirmations, phone
   numbers (valid and invalid numbers in several countries, landlines refused as mobiles, international storage and
   display, searching by any part of a number), and on

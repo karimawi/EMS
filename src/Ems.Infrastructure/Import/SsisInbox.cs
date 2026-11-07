@@ -57,6 +57,26 @@ internal sealed class SsisInbox(IOptions<SsisOptions> options, TimeProvider cloc
         }
     }
 
+    public bool Remove(IngestionKind kind, string fileName)
+    {
+        if (LocationOf(kind) is not { } location || !Directory.Exists(location))
+        {
+            return false;
+        }
+
+        // Only a file the folder lists itself, by its exact name: no name can reach outside the folder or into Archive.
+        var file = new DirectoryInfo(location)
+            .EnumerateFiles("*.csv", SearchOption.TopDirectoryOnly)
+            .FirstOrDefault(candidate => string.Equals(candidate.Name, fileName, StringComparison.Ordinal));
+        if (file is null)
+        {
+            return false;
+        }
+
+        file.Delete();
+        return true;
+    }
+
     private static string? Resolve(string? configured, string packageDefault) =>
         !string.IsNullOrWhiteSpace(configured) ? Path.GetFullPath(configured)
         : OperatingSystem.IsWindows() ? packageDefault

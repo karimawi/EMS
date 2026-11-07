@@ -77,7 +77,10 @@ Make the archive folder (SourceFolder\Archive)
 The **Hotels** page has an **SSIS CSV ingestion** panel. Files dropped on it are read the way the package will read
 them (a missing column or an empty file is refused on the spot) and saved into the watch folder, never overwriting a
 file that's still waiting. It lists what's waiting, and shows each file SSIS has processed with what happened to every
-row. SSIS writes the log table directly, so the panel checks it every five seconds.
+row. SSIS writes the log table directly, so the panel checks it every five seconds. A waiting file can be removed
+from the folder before the package loads it; the app only deletes a `.csv` file it finds in the folder itself, never
+one in Archive or anywhere else. On Windows, a file SSIS is reading at that moment can't be deleted, so it stays and
+gets loaded.
 
 Point `Ssis:WatchFolder` (in `appsettings.json`, or the `Ssis__WatchFolder` environment variable) at the package's
 SourceFolder as the web server reaches it: the same folder when both run on one machine, or a share. On Windows it

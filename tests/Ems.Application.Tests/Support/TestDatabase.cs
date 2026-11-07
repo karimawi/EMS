@@ -40,6 +40,7 @@ public sealed class TestDatabase : IAsyncDisposable
             .AddSingleton<IChangeNotifier, InProcessChangeNotifier>()
             .AddSingleton<IHotelCsvReader, CsvHotelReader>()
             .AddSingleton<IWebsiteIconFinder>(Icons)
+            .AddSingleton<ISsisInbox>(new SsisInbox(Options.Create(new SsisOptions { WatchFolder = InboxFolder }), TimeProvider.System))
             .AddSingleton(Options.Create(new EventOptions { Date = EventDay, TimeZone = "Africa/Cairo" }))
             .BuildServiceProvider(validateScopes: true);
         _scope = _services.CreateAsyncScope();
@@ -50,6 +51,9 @@ public sealed class TestDatabase : IAsyncDisposable
 
     /// <summary>What each website "has" as its icon in this test.</summary>
     internal FakeIconFinder Icons { get; } = new();
+
+    /// <summary>This test's own SSIS watch folder. Nothing creates it until a file is dropped.</summary>
+    public string InboxFolder { get; } = Path.Combine(Path.GetTempPath(), "ems-tests", Guid.NewGuid().ToString("N"));
 
     public static bool IsSqlServer => Environment.GetEnvironmentVariable(SqlServerVariable) is { Length: > 0 };
 
@@ -107,6 +111,10 @@ public sealed class TestDatabase : IAsyncDisposable
 
         await _scope.DisposeAsync();
         await _services.DisposeAsync();
+        if (Directory.Exists(InboxFolder))
+        {
+            Directory.Delete(InboxFolder, recursive: true);
+        }
     }
 
     private sealed class Factory(DbContextOptions<EmsDbContext> options) : IEmsDbContextFactory

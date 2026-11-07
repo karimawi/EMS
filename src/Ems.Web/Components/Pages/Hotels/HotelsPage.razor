@@ -160,6 +160,11 @@ else
     </MudGrid>
 }
 
+@if (_hotels is not null)
+{
+    <SsisIngestionPanel />
+}
+
 @code {
     private IReadOnlyList<HotelSummary>? _hotels;
     private HotelDetails? _selected;

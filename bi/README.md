@@ -7,7 +7,7 @@ also create the `rpt` reporting schema used here).
 | Project | What it delivers |
 |---|---|
 | `Ems.Reports` (SSRS) | `MeetingSchedule.rdl`: a KPI ribbon (room utilization and meeting outcomes), the high-interest sectors, then every reserved time slot with its investor, presenter, hotel, conference room and outcome |
-| `Ems.HotelImport` (SSIS) | `HotelImport.dtsx`: loads hotel CSV files from a folder into `dbo.Hotels` |
+| `Ems.HotelImport` (SSIS) | `HotelImport.dtsx`: loads hotel CSV files from a watch folder into `dbo.Hotels`, logs every row to `dbo.ETL_ImportLogs` and archives each file |
 | `sample-data/hotels` | Four hotel files, one hotel per file, ready for the package (and for the web app's **Import CSV**) |
 
 ## SSRS: meeting schedule report
@@ -37,10 +37,14 @@ also create the `rpt` reporting schema used here).
 ## SSIS: hotel import
 
 ```
-Each hotel file (Foreach loop over SourceFolder\FileSpec)
-└── Load hotel file (data flow)
-    Read hotel CSV ─► Normalize values ─► Drop incomplete rows ─► Skip existing hotels ─► Insert new hotels
-                                                   └─ Incomplete           (lookup)    (no match only, fast load)
+Make the archive folder (SourceFolder\Archive)
+└── Each hotel file (Foreach loop over SourceFolder\FileSpec)
+    ├── Load hotel file (data flow)
+    │   Read hotel CSV ─► Normalize values ─► Drop incomplete rows ─► Skip existing hotels ─► Copy ─► Insert new hotels
+    │                                            │                       │ (lookup)            │      (fast load)
+    │                                            │ Incomplete            │ Match               └─► Log inserted rows ─► dbo.ETL_ImportLogs
+    │                                            └─► Log rejected rows   └─► Log skipped rows ───────────────────────► dbo.ETL_ImportLogs
+    └── Archive hotel file (on success: move it into SourceFolder\Archive)
 ```
 
 * **File format.** UTF-8, RFC 4180 quoting, header `Name,City,Address,Phone,Email,StarRating`. Name and City are
@@ -55,17 +59,38 @@ Each hotel file (Foreach loop over SourceFolder\FileSpec)
   safe and never creates duplicates.
 * **Insert new hotels.** OLE DB fast load into `dbo.Hotels` with `CHECK_CONSTRAINTS`, so the table's rules (such as
   the 1–5 star rating) still hold during bulk insert.
+* **Audit trail.** Every row ends up in `dbo.ETL_ImportLogs` as `Inserted`, `Skipped` (already there) or `Rejected`
+  (no name or city), with the `FileName`, the `HotelNameInserted` and `ProcessedAt`. ProcessedAt is when that file's
+  load started, in UTC, so all rows of one file in one run share it. A multicast sends each new hotel to both
+  `dbo.Hotels` and the log. The table comes with the web app's migrations, with a check constraint on `Status`.
+* **Archive.** Once a file has loaded, a File System Task moves it into `SourceFolder\Archive`, so the next run
+  doesn't load it again. The loop doesn't look in subfolders. A file that fails to load stays where it is.
+
+### The web side: dropzone and ingestion history
+
+The **Hotels** page has an **SSIS CSV ingestion** panel. Files dropped on it are read the way the package will read
+them (a missing column or an empty file is refused on the spot) and saved into the watch folder, never overwriting a
+file that's still waiting. It lists what's waiting, and shows each file SSIS has processed with what happened to every
+row. SSIS writes the log table directly, so the panel checks it every five seconds.
+
+Point `Ssis:WatchFolder` (in `appsettings.json`, or the `Ssis__WatchFolder` environment variable) at the package's
+SourceFolder as the web server reaches it: the same folder when both run on one machine, or a share. On Windows it
+defaults to the package's own default, `C:\EMS\Import\Hotels`, so the two meet with no setup. In Docker the app
+saves to a volume; set `EMS_SSIS_INBOX` in `.env` to a folder on the server that the SSIS machine can reach.
 
 ### Running it
 
-1. Copy `sample-data\hotels\*.csv` to `C:\EMS\Import\Hotels`, or set the **SourceFolder** parameter to that folder.
+1. Copy `sample-data\hotels\*.csv` to `C:\EMS\Import\Hotels` (or drop them on the Hotels page), or set the
+   **SourceFolder** parameter to another folder.
 2. If your database is not `(localdb)\MSSQLLocalDB` / `EMS`, change the **EmsConnectionString** parameter
    (it needs the [Microsoft OLE DB Driver for SQL Server](https://learn.microsoft.com/sql/connect/oledb/download-oledb-driver-for-sql-server)).
+   Run the web app against that database once first, so its migrations create `dbo.ETL_ImportLogs`.
 3. Right-click `HotelImport.dtsx` and choose **Execute Package**, or deploy the project to SSISDB and run it from
-   SQL Server Management Studio or a SQL Agent job.
+   SQL Server Management Studio or a SQL Agent job. A job step every few minutes turns the folder into a true
+   drop-and-forget inbox.
 
-Three of the sample hotels are new. `hilton-cairo.csv` already exists in the seeded database and is skipped, which
-shows the rerun-safety in practice.
+Three of the sample hotels are new. `hilton-cairo.csv` already exists in the seeded database and is logged as
+skipped, which shows the rerun-safety in practice.
 
 ## How these files were verified
 
@@ -78,6 +103,8 @@ directly in their SSDT file formats and verified as follows:
   text-shaping library, which every report server has.)
 * **Package.** Well-formed `PackageFormatVersion 8` XML (SQL Server 2016 and later), plus an automated check that every
   lineage reference, expression reference, path, connection manager, variable and parameter resolves and that column
-  types agree across each mapping. The package has not been opened in the SSIS designer here; if the designer offers to
+  types agree across each mapping, including the three log destinations and the multicast. The log table, its
+  constraint and the panel that reads it were tested against SQL Server 2022, with rows shaped exactly like the
+  package's. The package has not been opened in the SSIS designer here; if the designer offers to
   refresh metadata on first open, accept it. The designer also lays the tasks out automatically, because no layout
   information is stored.

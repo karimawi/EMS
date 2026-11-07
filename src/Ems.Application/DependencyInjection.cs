@@ -22,6 +22,7 @@ public static class DependencyInjection
 
         services.AddScoped<IHotelService, HotelService>();
         services.AddScoped<IHotelImportService, HotelImportService>();
+        services.AddScoped<IIngestionService, IngestionService>();
         services.AddScoped<ISectorService, SectorService>();
         services.AddScoped<IParticipantService<Investor>, ParticipantService<Investor>>();
         services.AddScoped<IParticipantService<Presenter>, ParticipantService<Presenter>>();

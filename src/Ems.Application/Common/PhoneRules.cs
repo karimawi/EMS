@@ -6,6 +6,17 @@ namespace Ems.Application.Common;
 /// <summary>A country a phone number can belong to: its region code, its dialling code and its name.</summary>
 public sealed record PhoneCountry(string Region, int DialCode, string Name);
 
+/// <summary>What a number rings, as far as its country's numbering plan says.</summary>
+public enum PhoneKind
+{
+    /// <summary>Not a valid number, or one the plan doesn't pin down, like a US number (mobiles and landlines share ranges).</summary>
+    Unknown,
+
+    Mobile,
+
+    Landline,
+}
+
 /// <summary>What checking a phone number found: the number in E.164 form if it's valid, otherwise why not.</summary>
 public sealed record PhoneCheck(string? Number, string? Problem)
 {
@@ -42,7 +53,7 @@ public static class PhoneRules
 
     /// <summary>
     /// Checks <paramref name="value"/> as a number in <paramref name="region"/>, unless it starts with + and says where
-    /// it's from. A <paramref name="mobile"/> number can't be a landline.
+    /// it's from. Mobiles and landlines are both fine; <paramref name="mobile"/> only picks the example a mistake shows.
     /// </summary>
     public static PhoneCheck Check(string? value, string region, bool mobile)
     {
@@ -62,11 +73,6 @@ public static class PhoneRules
         {
             var where = country is null ? $"for +{number.CountryCode}" : $"in {country.Name}";
             return new PhoneCheck(null, $"That isn't a valid number {where}. Write it like {Example(countryRegion, mobile)}.");
-        }
-
-        if (mobile && Util.GetNumberType(number) is not (PhoneNumberType.MOBILE or PhoneNumberType.FIXED_LINE_OR_MOBILE or PhoneNumberType.PERSONAL_NUMBER))
-        {
-            return new PhoneCheck(null, $"That's a landline. Enter a mobile number, like {Example(countryRegion, mobile: true)}.");
         }
 
         return new PhoneCheck(Util.Format(number, PhoneNumberFormat.E164), null);
@@ -92,6 +98,17 @@ public static class PhoneRules
         value is not null && TryParse(value, region, out var number) && Util.IsValidNumber(number)
             ? Util.Format(number, PhoneNumberFormat.INTERNATIONAL)
             : value ?? string.Empty;
+
+    /// <summary>Whether a stored number is a mobile or a landline. A number without a + is read as one in <paramref name="region"/>.</summary>
+    public static PhoneKind KindOf(string? value, string region = DefaultRegion) =>
+        value is not null && TryParse(value, region, out var number) && Util.IsValidNumber(number)
+            ? Util.GetNumberType(number) switch
+            {
+                PhoneNumberType.MOBILE => PhoneKind.Mobile,
+                PhoneNumberType.FIXED_LINE => PhoneKind.Landline,
+                _ => PhoneKind.Unknown,
+            }
+            : PhoneKind.Unknown;
 
     /// <summary>
     /// Whether a search matches a number however either is written: "0100 555", "100555" and "+20 100 555" all find

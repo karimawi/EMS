@@ -57,7 +57,7 @@
                     <div class="ems-sheet-who">
                         <h1>@person.Name</h1>
                         <ul class="ems-sheet-contact">
-                            <li><MudIcon Icon="@Icons.Material.Rounded.PhoneIphone" />@Calendar.Phone(person.Mobile)</li>
+                            <li><PhoneNumber Value="@person.Mobile" FallbackIcon="@Icons.Material.Rounded.Call" /></li>
                             @if (person.Email is { } email)
                             {
                                 <li><MudIcon Icon="@Icons.Material.Rounded.MailOutline" />@email</li>

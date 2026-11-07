@@ -3,7 +3,9 @@
 @using Ems.Application.Invites
 @using Ems.Application.Reservations
 @using Ems.Domain.Reservations
+@using Ems.Application.Scheduling
 @inject IReservationService Reservations
+@inject IEventDayService EventDays
 @inject IHotelService Hotels
 @inject IInviteService Invites
 @inject EventCalendar Calendar
@@ -32,17 +34,11 @@
             <MudPaper Elevation="0" Class="ems-card pa-0 ems-grid-card">
                 <MudDataGrid T="MeetingSummary" Items="VisibleMeetings" Hover="true" Elevation="0" SortMode="SortMode.Single" RowsPerPage="25" Class="ems-grid">
                     <ToolBarContent>
+                        <DayPicker Days="Days" Selected="@(_day is { } day ? [day] : [])" SelectedChanged="@(days => _day = days.Count == 0 ? null : days.First())"
+                                   AllowAll="true" Label="Show the meetings of one day" Note="MeetingsOn" />
                         <div class="ems-grid-toolbar">
                             <MudTextField @bind-Value="_search" Placeholder="Search people, sectors or venues" Variant="Variant.Outlined" Margin="Margin.Dense"
                                           Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Search" Immediate="true" Clearable="true" Class="ems-grid-search" />
-                            <MudSelect T="DateOnly?" @bind-Value="_day" Label="Day" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ems-grid-filter"
-                                       ToStringFunc="@(day => day?.ToDisplayString() ?? "All days")">
-                                <MudSelectItem T="DateOnly?" Value="@((DateOnly?)null)">All days</MudSelectItem>
-                                @foreach (var day in MeetingDays)
-                                {
-                                    <MudSelectItem T="DateOnly?" Value="@day">@day.ToLongDisplayString()</MudSelectItem>
-                                }
-                            </MudSelect>
                             <MudSelect T="ReservationStatus?" @bind-Value="_status" Label="Status" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ems-grid-filter">
                                 <MudSelectItem T="ReservationStatus?" Value="@ReservationStatus.Confirmed">Confirmed</MudSelectItem>
                                 <MudSelectItem T="ReservationStatus?" Value="@ReservationStatus.Cancelled">Cancelled</MudSelectItem>
@@ -70,10 +66,20 @@
                             </CellTemplate>
                         </PropertyColumn>
                         <PropertyColumn Property="meeting => meeting.InvestorName" Title="Investor">
-                            <CellTemplate><div class="ems-person-name">@context.Item.InvestorName</div><div class="ems-person-meta">@Calendar.Phone(context.Item.InvestorMobile)</div></CellTemplate>
+                            <CellTemplate>
+                                <div class="ems-person">
+                                    <CompanyAvatar Name="@context.Item.InvestorName" IconId="@context.Item.InvestorIconId" />
+                                    <div><div class="ems-person-name">@context.Item.InvestorName</div><div class="ems-person-meta"><PhoneNumber Value="@context.Item.InvestorMobile" /></div></div>
+                                </div>
+                            </CellTemplate>
                         </PropertyColumn>
                         <PropertyColumn Property="meeting => meeting.PresenterName" Title="Presenter">
-                            <CellTemplate><div class="ems-person-name">@context.Item.PresenterName</div><div class="ems-person-meta">@Calendar.Phone(context.Item.PresenterMobile)</div></CellTemplate>
+                            <CellTemplate>
+                                <div class="ems-person">
+                                    <CompanyAvatar Name="@context.Item.PresenterName" IconId="@context.Item.PresenterIconId" />
+                                    <div><div class="ems-person-name">@context.Item.PresenterName</div><div class="ems-person-meta"><PhoneNumber Value="@context.Item.PresenterMobile" /></div></div>
+                                </div>
+                            </CellTemplate>
                         </PropertyColumn>
                         <PropertyColumn Property="meeting => meeting.SectorName" Title="Sector" />
                         <PropertyColumn Property="meeting => meeting.HotelName" Title="Venue">
@@ -137,9 +143,9 @@
                                     <MudMenu Icon="@Icons.Custom.Brands.WhatsApp" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
                                              AriaLabel="@($"Confirm on WhatsApp with {context.Item.InvestorName} or {context.Item.PresenterName}")">
                                         <MudMenuItem Href="@Invites.WhatsAppLink(context.Item, toInvestor: true)?.AbsoluteUri" Target="_blank"
-                                                     Disabled="@(Invites.WhatsAppLink(context.Item, toInvestor: true) is null)">@($"Message {context.Item.InvestorName}")</MudMenuItem>
+                                                     Disabled="@(Invites.WhatsAppLink(context.Item, toInvestor: true) is null)">@MessageLabel(context.Item.InvestorName, context.Item.InvestorMobile)</MudMenuItem>
                                         <MudMenuItem Href="@Invites.WhatsAppLink(context.Item, toInvestor: false)?.AbsoluteUri" Target="_blank"
-                                                     Disabled="@(Invites.WhatsAppLink(context.Item, toInvestor: false) is null)">@($"Message {context.Item.PresenterName}")</MudMenuItem>
+                                                     Disabled="@(Invites.WhatsAppLink(context.Item, toInvestor: false) is null)">@MessageLabel(context.Item.PresenterName, context.Item.PresenterMobile)</MudMenuItem>
                                     </MudMenu>
                                     <MudMenu Icon="@Icons.Material.Rounded.MailOutline" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
                                              AriaLabel="@($"Confirm by email with {context.Item.InvestorName} or {context.Item.PresenterName}")">
@@ -207,7 +213,17 @@
                 new[] { meeting.InvestorName, meeting.PresenterName, meeting.SectorName, meeting.HotelName, meeting.RoomName, meeting.Time.Day.ToLongDisplayString() }
                     .Any(text => text.Contains(word, StringComparison.OrdinalIgnoreCase))));
 
-    private IEnumerable<DateOnly> MeetingDays => (_meetings ?? []).Select(meeting => meeting.Time.Day).Distinct().Order();
+    private IReadOnlyList<DateOnly> _eventDays = [];
+
+    // The event's days, and any day a meeting is on even if its slots have gone since.
+    private IReadOnlyList<DateOnly> Days => [.. _eventDays.Concat((_meetings ?? []).Select(meeting => meeting.Time.Day)).Distinct().Order()];
+
+    // How many meetings each tile would show, with the other filters as they are.
+    private string MeetingsOn(DateOnly? day)
+    {
+        var count = (_meetings ?? []).Count(meeting => (day is null || meeting.Time.Day == day) && (_status is null || meeting.Status == _status));
+        return Format.Plural(count, "meeting");
+    }
 
     protected override void OnParametersSet()
     {
@@ -222,6 +238,7 @@
 
     private async Task RefreshAsync()
     {
+        _eventDays = await EventDays.ListAsync();
         _meetings = await Reservations.ListAsync(new MeetingQuery { Status = null });
         _board = await Hotels.GetBoardAsync();
     }
@@ -269,6 +286,10 @@
             await RefreshAsync();
         }
     }
+
+    // WhatsApp can't reach a landline, so its item says why it's greyed out.
+    private string MessageLabel(string name, string number) =>
+        Calendar.PhoneKindOf(number) == PhoneKind.Landline ? $"Message {name} (landline, no WhatsApp)" : $"Message {name}";
 
     private async Task ExportAsync()
     {

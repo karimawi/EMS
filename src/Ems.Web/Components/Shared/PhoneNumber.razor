@@ -1,0 +1,43 @@
+@using Ems.Application.Invites
+@inject EventCalendar Calendar
+
+@*
+    A stored phone number the way people read it (+20 2 35679700), with a small icon saying whether it's a mobile or a
+    landline when the country's numbering plan can tell.
+*@
+<span class="ems-phone-text" title="@KindName">
+    @if (Icon is { } icon)
+    {
+        <MudIcon Icon="@icon" Size="Size.Small" aria-hidden="true" Class="@($"ems-phone-kind is-{Kind.ToString().ToLowerInvariant()}")" />
+        <span class="ems-visually-hidden">@($"{KindName}: ")</span>
+    }
+    <span>@Calendar.Phone(Value)</span>
+</span>
+
+@code {
+    [Parameter, EditorRequired]
+    public string? Value { get; set; }
+
+    /// <summary>An icon for numbers the plan can't place, for lists where every line has an icon.</summary>
+    [Parameter]
+    public string? FallbackIcon { get; set; }
+
+    private PhoneKind Kind => Calendar.PhoneKindOf(Value);
+
+    private string? KindName => Kind switch
+    {
+        PhoneKind.Mobile => "Mobile",
+        PhoneKind.Landline => "Landline",
+        _ => null,
+    };
+
+    /// <summary>The icon for a kind of number, or <see langword="null"/> when the numbering plan doesn't say.</summary>
+    public static string? IconFor(PhoneKind kind) => kind switch
+    {
+        PhoneKind.Mobile => Icons.Material.Rounded.Smartphone,
+        PhoneKind.Landline => Icons.Material.Rounded.LocalPhone,
+        _ => null,
+    };
+
+    private string? Icon => IconFor(Kind) ?? FallbackIcon;
+}

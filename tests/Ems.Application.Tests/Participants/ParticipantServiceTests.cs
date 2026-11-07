@@ -87,15 +87,15 @@ public sealed class ParticipantServiceTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_landline_is_not_a_mobile()
+    public async Task A_company_landline_is_accepted_too()
     {
-        var input = Person("Beltone", Window(_brief.Finance, 13, 14));
-        input.Mobile = "02 2555 0101";
+        var input = Person("Commercial International Bank", Window(_brief.Finance, 13, 14));
+        input.Mobile = "02 3567 9700";
 
         var outcome = await Investors.CreateAsync(input);
 
-        Assert.Equal(ErrorKind.Validation, outcome.Error?.Kind);
-        Assert.Contains("That's a landline.", outcome.Error!.Message, StringComparison.Ordinal);
+        Assert.True(outcome.IsSuccess, outcome.Error?.Message);
+        Assert.Equal("+20235679700", (await Investors.ListAsync()).Single(investor => investor.Id == outcome.Value).Mobile);
     }
 
     [Fact]

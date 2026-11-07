@@ -97,9 +97,9 @@
                                             <tr>
                                                 <td class="ems-nowrap" data-label="Time">@meeting.Time.ToString()</td>
                                                 <td data-label="Investor">@meeting.InvestorName</td>
-                                                <td class="ems-nowrap" data-label="Investor mobile">@Calendar.Phone(meeting.InvestorMobile)</td>
+                                                <td class="ems-nowrap" data-label="Investor mobile"><PhoneNumber Value="@meeting.InvestorMobile" /></td>
                                                 <td data-label="Presenter">@meeting.PresenterName</td>
-                                                <td class="ems-nowrap" data-label="Presenter mobile">@Calendar.Phone(meeting.PresenterMobile)</td>
+                                                <td class="ems-nowrap" data-label="Presenter mobile"><PhoneNumber Value="@meeting.PresenterMobile" /></td>
                                                 <td data-label="Sector">@meeting.SectorName</td>
                                                 <td data-label="Outcome" class="@(meeting.Outcome.IsInterest() ? "ems-report-interest" : meeting.Outcome.IsHeld() ? null : "ems-report-muted")">@OutcomeDisplay.Label(meeting.Outcome)</td>
                                             </tr>

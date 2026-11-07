@@ -80,7 +80,7 @@ else
                                     <span><MudIcon Icon="@Icons.Material.Rounded.Place" Size="Size.Small" />@string.Join(", ", new[] { _selected.Address, _selected.City }.Where(part => part is not null))</span>
                                     @if (_selected.Phone is not null)
                                     {
-                                        <span><MudIcon Icon="@Icons.Material.Rounded.Call" Size="Size.Small" />@Calendar.Phone(_selected.Phone)</span>
+                                        <PhoneNumber Value="@_selected.Phone" FallbackIcon="@Icons.Material.Rounded.Call" />
                                     }
                                     @if (_selected.Email is not null)
                                     {

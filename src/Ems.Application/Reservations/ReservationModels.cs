@@ -24,7 +24,8 @@ public sealed record MeetingSummary(
     string? Notes,
     DateTime CreatedAtUtc,
     DateTime? CancelledAtUtc,
-    string? CancellationReason);
+    string? CancellationReason,
+    MeetingOutcome Outcome = MeetingOutcome.Scheduled);
 
 /// <summary>Filters for listing meetings. Anything left unset matches everything.</summary>
 public sealed record MeetingQuery

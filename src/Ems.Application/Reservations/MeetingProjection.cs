@@ -26,7 +26,8 @@ internal static class MeetingProjection
         reservation.Notes,
         reservation.CreatedAtUtc,
         reservation.CancelledAtUtc,
-        reservation.CancellationReason);
+        reservation.CancellationReason,
+        reservation.Outcome);
 
     /// <summary>By time, then by venue, which is how people read a schedule.</summary>
     public static IOrderedQueryable<Reservation> InScheduleOrder(this IQueryable<Reservation> reservations) =>

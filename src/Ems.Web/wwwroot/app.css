@@ -39,6 +39,11 @@
   --ems-highlight-text: #124734;
   --ems-caution: #fdf1de;
   --ems-caution-text: #8a3a04;
+  /* Meeting outcomes, as a ramp from most interest to least: 700, 400 and 300 of the green above. */
+  --ems-outcome-deal: #114834;
+  --ems-outcome-follow-up: #62a286;
+  --ems-outcome-no-match: #8abfa7;
+  --ems-outcome-pending: #c5cfca;
 }
 
 .ems-dark {
@@ -56,6 +61,11 @@
   --ems-highlight-text: #a0cdb8;
   --ems-caution: #3a2a0c;
   --ems-caution-text: #fbbf24;
+  /* The same ramp turned around for a dark surface: 250, 400 and 600. */
+  --ems-outcome-deal: #a0cdb8;
+  --ems-outcome-follow-up: #62a286;
+  --ems-outcome-no-match: #24664d;
+  --ems-outcome-pending: #3a4842;
 }
 
 html, body {
@@ -469,6 +479,41 @@ body:has(.mud-layout, .ems-kiosk) .app-splash { opacity: 0; display: none; }
 
 .ems-count { font-weight: 650; font-variant-numeric: tabular-nums; }
 
+/* A meeting's outcome on the schedule: a chip that opens the list of outcomes. The icon and the words carry the
+   meaning, and the colours only echo it. */
+.ems-outcome-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 4px 3px 8px;
+  border: 1px solid var(--ems-border);
+  background: transparent;
+  color: var(--mud-palette-text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.ems-outcome-chip:hover { border-color: var(--mud-palette-lines-inputs); }
+.ems-outcome-chip:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+.ems-outcome-chip .mud-icon-root { font-size: 1.05rem; }
+.ems-outcome-chip .ems-outcome-caret { margin-left: -2px; opacity: 0.7; }
+
+.ems-light .ems-outcome-chip.is-checked-in { border-color: #b9dcf2; background: #e8f4fc; color: #0b5a8a; }
+.ems-light .ems-outcome-chip.is-deal { border-color: #124734; background: #124734; color: #ffffff; }
+.ems-light .ems-outcome-chip.is-follow-up { border-color: #a0cdb8; background: #dcf1e7; color: #124734; }
+.ems-light .ems-outcome-chip.is-no-match { border-color: #e2e7e4; background: #f1f3f2; color: #56635d; }
+.ems-dark .ems-outcome-chip.is-checked-in { border-color: #1d4a66; background: #0c2a3d; color: #8ccdf5; }
+.ems-dark .ems-outcome-chip.is-deal { border-color: #7cc4a3; background: #7cc4a3; color: #0a1f17; }
+.ems-dark .ems-outcome-chip.is-follow-up { border-color: #1b5741; background: #0e3426; color: #a0cdb8; }
+.ems-dark .ems-outcome-chip.is-no-match { border-color: #2a3430; background: #1a211e; color: #8a9690; }
+
+.ems-outcome-option { display: inline-flex; align-items: center; gap: 8px; }
+.ems-outcome-option .mud-icon-root { color: var(--mud-palette-primary); }
+
 /* 5. Data marks: stat tiles, meters, bars, timelines ------------------------ */
 
 .ems-stat { display: flex; flex-direction: column; gap: 6px; height: 100%; }
@@ -537,6 +582,35 @@ body:has(.mud-layout, .ems-kiosk) .app-splash { opacity: 0; display: none; }
 .ems-bar-value { color: var(--mud-palette-text-secondary); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
 
 .ems-numeric-table td:not(:first-child), .ems-numeric-table th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* The outcomes ribbon: one row of figures, ruled apart, that wraps on narrow screens. The rules are the border colour
+   showing through a 1px gap, and the figures in a short last row stretch to fill it. */
+.ems-kpis { display: flex; flex-wrap: wrap; gap: 1px; margin: 0; border: 1px solid var(--ems-border); background: var(--ems-border); }
+.ems-kpi { display: flex; flex: 1 1 150px; flex-direction: column; gap: 2px; min-width: 0; padding: 14px 16px; background: var(--mud-palette-surface); }
+.ems-kpi dt { display: flex; align-items: center; gap: 6px; color: var(--mud-palette-text-secondary); font-size: 0.8rem; font-weight: 600; }
+.ems-kpi dt .mud-icon-root { color: var(--mud-palette-primary); }
+.ems-kpi dd { margin: 0; font-size: 1.7rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ems-kpi dd.ems-kpi-caption { color: var(--mud-palette-text-secondary); font-size: 0.78rem; font-weight: 400; letter-spacing: 0; line-height: 1.35; }
+.ems-kpi-section { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+
+/* High-interest sectors: one bar per sector, cut into outcomes with 2px of surface between the pieces. */
+.ems-swatch.is-deal, .ems-interest-segment.is-deal { background: var(--ems-outcome-deal); }
+.ems-swatch.is-follow-up, .ems-interest-segment.is-follow-up { background: var(--ems-outcome-follow-up); }
+.ems-swatch.is-no-match, .ems-interest-segment.is-no-match { background: var(--ems-outcome-no-match); }
+.ems-swatch.is-pending, .ems-interest-segment.is-pending { border: 1px dashed var(--ems-outcome-pending); background: transparent; }
+
+.ems-interest { display: flex; flex-direction: column; gap: 10px; }
+.ems-interest-row { display: grid; grid-template-columns: minmax(110px, 170px) 1fr; align-items: center; gap: 12px; }
+.ems-interest-label { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 0.85rem; font-weight: 550; }
+.ems-interest-label span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ems-interest-label .mud-icon-root { color: var(--mud-palette-primary); }
+/* The bars share the lane, so the longest is the lane's full width and the words after it always fit. */
+.ems-interest-track { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; min-width: 0; }
+.ems-interest-lane { min-width: 0; }
+.ems-interest-bar { display: flex; gap: 2px; height: 14px; transition: width 0.4s ease; }
+.ems-interest-hit { display: flex !important; flex-basis: 0; min-width: 4px; height: 100%; }
+.ems-interest-segment { display: block; width: 100%; height: 100%; }
+.ems-interest-value { flex: none; color: var(--mud-palette-text-secondary); font-size: 0.78rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .ems-occupancy { display: flex; flex-direction: column; gap: 16px; }
 .ems-occupancy-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 6px; font-size: 0.86rem; }
@@ -1031,6 +1105,9 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 .ems-ssrs-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
 .ems-ssrs-frame { width: 100%; height: 78vh; border: 1px solid var(--ems-border); background: #ffffff; }
 
+.ems-report-table td.ems-report-interest { color: var(--mud-palette-primary); font-weight: 600; }
+.ems-report-table td.ems-report-muted { color: var(--mud-palette-text-secondary); }
+
 /* 11. Import ------------------------------------------------------------------ */
 
 .ems-dropzone {
@@ -1068,6 +1145,9 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 
 @media (max-width: 600px) {
   .ems-page { padding-top: 16px; }
+  .ems-interest-row { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .ems-kpi { padding: 12px; }
+  .ems-kpi dd { font-size: 1.45rem; }
   .ems-card { padding: 16px; }
   .ems-availability-row { grid-template-columns: 1fr 1fr auto; gap: 8px; }
   .ems-availability-row .mud-input-adornment-end { display: none; } /* Tapping the field opens the clock anyway. */

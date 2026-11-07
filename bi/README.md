@@ -6,20 +6,27 @@ also create the `rpt` reporting schema used here).
 
 | Project | What it delivers |
 |---|---|
-| `Ems.Reports` (SSRS) | `MeetingSchedule.rdl`: every reserved time slot with its investor, presenter, hotel and conference room |
+| `Ems.Reports` (SSRS) | `MeetingSchedule.rdl`: a KPI ribbon (room utilization and meeting outcomes), the high-interest sectors, then every reserved time slot with its investor, presenter, hotel, conference room and outcome |
 | `Ems.HotelImport` (SSIS) | `HotelImport.dtsx`: loads hotel CSV files from a folder into `dbo.Hotels` |
 | `sample-data/hotels` | Four hotel files, one hotel per file, ready for the package (and for the web app's **Import CSV**) |
 
 ## SSRS: meeting schedule report
 
-* **Layout.** Landscape letter. Meetings are grouped by hotel, then by conference room, and listed by time with the
-  investor's and presenter's names and mobiles and the sector. Hotel and room headings repeat on continuation pages;
-  every page carries the filter summary and "Page X of Y".
+* **Layout.** Landscape letter. The first page opens with a KPI ribbon: **room utilization** (booked room-hours ÷
+  total room-hours, with the hours behind it), then how many meetings were checked in and how many ended in deal
+  interest, a follow-up or no match, and the interest rate (deals and follow-ups out of the meetings with a result).
+  Under it, **high-interest sectors** lists each sector's meetings and outcomes, the most deals and follow-ups first.
+  Then the schedule: meetings grouped by hotel, then by conference room, listed by time with the investor's and
+  presenter's names and mobiles, the sector and the outcome, with deal interest and follow-ups in bold green. Hotel
+  and room headings repeat on continuation pages; every page carries the filter summary and "Page X of Y".
 * **Parameters.** *Hotel* and *Sector*, each defaulting to "All". Their lists come from `rpt.usp_HotelOptions` and
   `rpt.usp_SectorOptions`, so new hotels and sectors appear without editing the report.
 * **Data.** `rpt.usp_MeetingSchedule @HotelId, @SectorId` over the `rpt.vw_MeetingSchedule` view (confirmed
-  reservations only). The report depends on that contract rather than on the tables, so the schema can evolve
-  without breaking deployed reports. The web app's **Meeting report** page shows the same grouping.
+  reservations only, each with its `Outcome` and a readable `OutcomeLabel`). The ribbon comes from
+  `rpt.usp_EventKpis @HotelId` (one row) and the sector table from `rpt.usp_SectorInterest @HotelId`. Both follow the
+  Hotel parameter only: room-hours don't belong to a sector, so the ribbon always covers every sector. The report
+  depends on that contract rather than on the tables, so the schema can evolve without breaking deployed reports. The
+  web app's **Meeting report** page shows the same grouping, and its dashboard the same KPIs.
 * **Data source.** `EMS.rds` points at `(localdb)\MSSQLLocalDB` with Windows authentication, which suits preview in
   Visual Studio. A report server cannot reach a per-user LocalDB, so before deploying point it at the SQL Server
   instance that hosts the EMS database.

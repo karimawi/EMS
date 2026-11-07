@@ -52,6 +52,12 @@ public sealed class Reservation : Entity
 
     public string? CancellationReason { get; private set; }
 
+    /// <summary>How the meeting went. Every meeting starts out <see cref="MeetingOutcome.Scheduled"/>.</summary>
+    public MeetingOutcome Outcome { get; private set; }
+
+    /// <summary>When the outcome was last set, or <see langword="null"/> while the meeting is still just scheduled.</summary>
+    public DateTime? OutcomeRecordedAtUtc { get; private set; }
+
     /// <summary>Books the meeting.</summary>
     /// <remarks>
     /// The scheduling rules involve several aggregates, so the booking code checks them with
@@ -77,8 +83,34 @@ public sealed class Reservation : Entity
             throw new DomainException("This reservation is already cancelled.");
         }
 
+        if (Outcome.IsHeld())
+        {
+            throw new DomainException(
+                "This meeting has already taken place, so it can't be cancelled. If it was checked in by mistake, set it back to Scheduled first.");
+        }
+
         Status = ReservationStatus.Cancelled;
         CancelledAtUtc = cancelledAtUtc;
         CancellationReason = Text.Optional(reason, "Cancellation reason", CancellationReasonMaxLength);
+    }
+
+    /// <summary>
+    /// Records how the meeting went: checked in, then a deal, a follow-up or no match. Organizers can correct it in any
+    /// direction, including back to <see cref="MeetingOutcome.Scheduled"/>, since mistakes happen on a busy day.
+    /// </summary>
+    public void RecordOutcome(MeetingOutcome outcome, DateTime recordedAtUtc)
+    {
+        if (!Enum.IsDefined(outcome))
+        {
+            throw new DomainException("That isn't a meeting outcome.");
+        }
+
+        if (Status == ReservationStatus.Cancelled)
+        {
+            throw new DomainException("This meeting was cancelled, so there's no outcome to record.");
+        }
+
+        Outcome = outcome;
+        OutcomeRecordedAtUtc = outcome.IsHeld() ? recordedAtUtc : null;
     }
 }

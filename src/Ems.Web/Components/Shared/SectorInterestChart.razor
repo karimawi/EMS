@@ -1,0 +1,109 @@
+@using System.Globalization
+@using Ems.Application.Dashboard
+
+@*
+    How the meetings in each sector went, as one bar per sector: deals, follow-ups and no-matches in steps of green
+    from most interest to least, and the meetings still waiting for a result as an empty dashed stretch. Bars share one
+    scale, so a sector with more meetings has a longer bar. A table view has the same numbers.
+*@
+<div class="ems-viz">
+    <div class="ems-viz-toolbar">
+        <div class="ems-viz-legend">
+            <span><i class="ems-swatch is-deal"></i>Deal interest</span>
+            <span><i class="ems-swatch is-follow-up"></i>Follow-up</span>
+            <span><i class="ems-swatch is-no-match"></i>No match</span>
+            <span><i class="ems-swatch is-pending"></i>No result yet</span>
+        </div>
+        <MudToggleGroup T="bool" @bind-Value="_showTable" Size="Size.Small" Outlined="true" Delimiters="true" Color="Color.Primary">
+            <MudToggleItem Value="false" Text="Chart" />
+            <MudToggleItem Value="true" Text="Table" />
+        </MudToggleGroup>
+    </div>
+
+    @if (_showTable)
+    {
+        <MudSimpleTable Dense="true" Hover="true" Elevation="0" Class="ems-numeric-table">
+            <thead>
+                <tr><th>Sector</th><th>Meetings</th><th>Deal interest</th><th>Follow-ups</th><th>No match</th><th>Interest rate</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var sector in Sectors)
+                {
+                    <tr>
+                        <td>@sector.Name</td><td>@sector.Tally.Meetings</td><td>@sector.Tally.DealInterest</td><td>@sector.Tally.FollowUps</td>
+                        <td>@sector.Tally.NoMatch</td><td>@(sector.Tally.InterestRate is { } rate ? Format.Percent(rate) : "–")</td>
+                    </tr>
+                }
+            </tbody>
+        </MudSimpleTable>
+    }
+    else
+    {
+        <div class="ems-interest" role="list">
+            @foreach (var sector in Sectors)
+            {
+                var tally = sector.Tally;
+                <div class="ems-interest-row" role="listitem">
+                    <div class="ems-interest-label" title="@sector.Name">
+                        <MudIcon Icon="@SectorIcons.Svg(sector.Icon)" Size="Size.Small" /><span>@sector.Name</span>
+                    </div>
+                    <div class="ems-interest-track">
+                        <div class="ems-interest-lane">
+                            <div class="ems-interest-bar" style="@Width(tally.Meetings)">
+                                @Segment(tally.DealInterest, "is-deal", $"{sector.Name}: {Format.Plural(tally.DealInterest, "meeting")} with deal interest")
+                                @Segment(tally.FollowUps, "is-follow-up", $"{sector.Name}: {Format.Plural(tally.FollowUps, "follow-up")} requested")
+                                @Segment(tally.NoMatch, "is-no-match", $"{sector.Name}: {Format.Plural(tally.NoMatch, "meeting")} with no match")
+                                @Segment(tally.Meetings - tally.WithResult, "is-pending", $"{sector.Name}: {Format.Plural(tally.Meetings - tally.WithResult, "meeting")} without a result yet")
+                            </div>
+                        </div>
+                        <span class="ems-interest-value">@Summary(tally)</span>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    private int _max = 1;
+    private bool _showTable;
+
+    /// <summary>The sectors, already in the order to show them: the most interest first.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<SectorInterest> Sectors { get; set; } = [];
+
+    protected override void OnParametersSet() =>
+        _max = Math.Max(1, Sectors.Count == 0 ? 1 : Sectors.Max(sector => sector.Tally.Meetings));
+
+    // Each segment's width is its share of the bar, and the bar's width is the sector's share of the busiest sector.
+    private RenderFragment Segment(int count, string kind, string tooltip) => count == 0
+        ? @<text></text>
+        : @<MudTooltip Text="@tooltip" Placement="Placement.Top" Arrow="true" RootClass="@($"ems-interest-hit {kind}")" RootStyle="@($"flex-grow: {count}")">
+            <span class="@($"ems-interest-segment {kind}")"></span>
+        </MudTooltip>;
+
+    private string Width(int meetings) =>
+        string.Create(CultureInfo.InvariantCulture, $"width: {Math.Max(4, meetings * 100.0 / _max):0.##}%");
+
+    // "2 deals · 1 follow-up", or "3 meetings, no results yet".
+    private static string Summary(OutcomeTally tally)
+    {
+        if (tally.WithResult == 0)
+        {
+            return $"{Format.Plural(tally.Meetings, "meeting")}, no results yet";
+        }
+
+        var parts = new List<string>(2);
+        if (tally.DealInterest > 0)
+        {
+            parts.Add(Format.Plural(tally.DealInterest, "deal"));
+        }
+
+        if (tally.FollowUps > 0)
+        {
+            parts.Add(Format.Plural(tally.FollowUps, "follow-up"));
+        }
+
+        return parts.Count == 0 ? $"{Format.Plural(tally.NoMatch, "no-match")}" : string.Join(" · ", parts);
+    }
+}

@@ -314,6 +314,15 @@ namespace Ems.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(500)")
                         .UseCollation("Latin1_General_100_CI_AS");
 
+                    b.Property<string>("Outcome")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("nvarchar(16)");
+
+                    b.Property<DateTime?>("OutcomeRecordedAtUtc")
+                        .HasPrecision(3)
+                        .HasColumnType("datetime2(3)");
+
                     b.Property<int>("PresenterId")
                         .HasColumnType("int");
 
@@ -343,6 +352,10 @@ namespace Ems.Infrastructure.Persistence.Migrations
 
                     b.ToTable("Reservations", null, t =>
                         {
+                            t.HasCheckConstraint("CK_Reservations_CancelledOutcome", "[Status] = 'Confirmed' OR [Outcome] = 'Scheduled'");
+
+                            t.HasCheckConstraint("CK_Reservations_Outcome", "[Outcome] IN ('Scheduled', 'CheckedIn', 'DealInterest', 'FollowUp', 'NoMatch')");
+
                             t.HasCheckConstraint("CK_Reservations_Status", "[Status] IN ('Confirmed', 'Cancelled')");
                         });
                 });

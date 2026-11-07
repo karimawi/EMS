@@ -8,8 +8,9 @@
 @inject IInviteService Invites
 @inject IDialogService Dialogs
 @inject BrowserFiles Files
+@inject Feedback Feedback
 
-<PageHeader Title="Schedule" Eyebrow="Scheduling" Subtitle="Every meeting by time and venue. Cancelling frees the room and both participants for that hour.">
+<PageHeader Title="Schedule" Eyebrow="Scheduling" Subtitle="Every meeting by time and venue. On the day, record how each one went: checked in, then a deal, a follow-up or no match.">
     <Actions>
         <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Download" Disabled="@(!VisibleMeetings.Any())" OnClick="ExportAsync">Export CSV</MudButton>
         <MudButton Href="reservations/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.EventAvailable">Book a meeting</MudButton>
@@ -37,6 +38,15 @@
                                 <MudSelectItem T="ReservationStatus?" Value="@ReservationStatus.Cancelled">Cancelled</MudSelectItem>
                                 <MudSelectItem T="ReservationStatus?" Value="@((ReservationStatus?)null)">All</MudSelectItem>
                             </MudSelect>
+                            <MudSelect T="MeetingOutcome?" @bind-Value="_outcome" Label="Outcome" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ems-grid-filter">
+                                <MudSelectItem T="MeetingOutcome?" Value="@((MeetingOutcome?)null)">Any outcome</MudSelectItem>
+                                @foreach (var outcome in OutcomeDisplay.All)
+                                {
+                                    <MudSelectItem T="MeetingOutcome?" Value="@outcome">
+                                        <span class="ems-icon-label"><MudIcon Icon="@OutcomeDisplay.Icon(outcome)" Size="Size.Small" />@OutcomeDisplay.Label(outcome)</span>
+                                    </MudSelectItem>
+                                }
+                            </MudSelect>
                         </div>
                     </ToolBarContent>
                     <Columns>
@@ -53,11 +63,35 @@
                         <PropertyColumn Property="meeting => meeting.HotelName" Title="Venue">
                             <CellTemplate><div class="ems-person-name">@context.Item.HotelName</div><div class="ems-person-meta">@context.Item.RoomName</div></CellTemplate>
                         </PropertyColumn>
-                        <PropertyColumn Property="meeting => meeting.Status" Title="Status">
+                        <PropertyColumn Property="meeting => meeting.Outcome" Title="Outcome">
                             <CellTemplate>
                                 @if (context.Item.Status == ReservationStatus.Confirmed)
                                 {
-                                    <span class="ems-outcome is-ready"><MudIcon Icon="@Icons.Material.Rounded.CheckCircle" Size="Size.Small" />Confirmed</span>
+                                    var meeting = context.Item;
+                                    <MudMenu Dense="true" AnchorOrigin="Origin.BottomLeft" TransformOrigin="Origin.TopLeft" Class="ems-outcome-menu">
+                                        <ActivatorContent Context="menu">
+                                            <button type="button" class="@($"ems-outcome-chip {OutcomeDisplay.CssClass(meeting.Outcome)}")" @onclick="args => menu.ToggleAsync(args)"
+                                                    aria-label="@($"Outcome of {meeting.InvestorName} and {meeting.PresenterName}: {OutcomeDisplay.Label(meeting.Outcome)}. Change it")">
+                                                <MudIcon Icon="@OutcomeDisplay.Icon(meeting.Outcome)" Size="Size.Small" />
+                                                <span>@OutcomeDisplay.Label(meeting.Outcome)</span>
+                                                <MudIcon Icon="@Icons.Material.Rounded.ArrowDropDown" Size="Size.Small" Class="ems-outcome-caret" />
+                                            </button>
+                                        </ActivatorContent>
+                                        <ChildContent>
+                                            @foreach (var outcome in OutcomeDisplay.All)
+                                            {
+                                                <MudMenuItem Icon="@OutcomeDisplay.Icon(outcome)" OnClick="() => RecordOutcomeAsync(meeting, outcome)">
+                                                    <span class="ems-outcome-option">
+                                                        @OutcomeDisplay.Label(outcome)
+                                                        @if (outcome == meeting.Outcome)
+                                                        {
+                                                            <MudIcon Icon="@Icons.Material.Rounded.Check" Size="Size.Small" aria-label="Current outcome" />
+                                                        }
+                                                    </span>
+                                                </MudMenuItem>
+                                            }
+                                        </ChildContent>
+                                    </MudMenu>
                                 }
                                 else
                                 {
@@ -80,10 +114,13 @@
                                         <MudMenuItem Href="@Invites.WhatsAppLink(context.Item, toInvestor: false)?.AbsoluteUri" Target="_blank"
                                                      Disabled="@(Invites.WhatsAppLink(context.Item, toInvestor: false) is null)">@($"Message {context.Item.PresenterName}")</MudMenuItem>
                                     </MudMenu>
-                                    <MudTooltip Text="Cancel meeting">
-                                        <MudIconButton Icon="@Icons.Material.Rounded.EventBusy" Size="Size.Small" Color="Color.Error" OnClick="() => CancelAsync(context.Item)"
-                                                       aria-label="@($"Cancel {context.Item.InvestorName} and {context.Item.PresenterName}")" />
-                                    </MudTooltip>
+                                    @if (!context.Item.Outcome.IsHeld())
+                                    {
+                                        <MudTooltip Text="Cancel meeting">
+                                            <MudIconButton Icon="@Icons.Material.Rounded.EventBusy" Size="Size.Small" Color="Color.Error" OnClick="() => CancelAsync(context.Item)"
+                                                           aria-label="@($"Cancel {context.Item.InvestorName} and {context.Item.PresenterName}")" />
+                                        </MudTooltip>
+                                    }
                                 }
                             </CellTemplate>
                         </TemplateColumn>
@@ -116,6 +153,7 @@
     private IReadOnlyList<MeetingSummary>? _meetings;
     private IReadOnlyList<HotelDetails>? _board;
     private ReservationStatus? _status = ReservationStatus.Confirmed;
+    private MeetingOutcome? _outcome;
     private string _search = string.Empty;
 
     private int ConfirmedCount => _meetings?.Count(meeting => meeting.Status == ReservationStatus.Confirmed) ?? 0;
@@ -130,6 +168,7 @@
     private IEnumerable<MeetingSummary> VisibleMeetings =>
         (_meetings ?? [])
             .Where(meeting => _status is null || meeting.Status == _status)
+            .Where(meeting => _outcome is null || (meeting.Status == ReservationStatus.Confirmed && meeting.Outcome == _outcome))
             .Where(meeting => _search.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(word =>
                 new[] { meeting.InvestorName, meeting.PresenterName, meeting.SectorName, meeting.HotelName, meeting.RoomName }
                     .Any(text => text.Contains(word, StringComparison.OrdinalIgnoreCase))));
@@ -160,13 +199,28 @@
         }
     }
 
+    private async Task RecordOutcomeAsync(MeetingSummary meeting, MeetingOutcome outcome)
+    {
+        if (meeting.Outcome == outcome)
+        {
+            return;
+        }
+
+        var recorded = await Reservations.RecordOutcomeAsync(meeting.Id, outcome);
+        if (Feedback.Report(recorded, $"{meeting.InvestorName} and {meeting.PresenterName}: {OutcomeDisplay.Label(outcome)}"))
+        {
+            await RefreshAsync();
+        }
+    }
+
     private async Task ExportAsync()
     {
-        string[] headers = ["Start", "End", "Hotel", "Room", "Sector", "Investor", "Investor mobile", "Presenter", "Presenter mobile", "Status", "Notes"];
+        string[] headers = ["Start", "End", "Hotel", "Room", "Sector", "Investor", "Investor mobile", "Presenter", "Presenter mobile", "Status", "Outcome", "Notes"];
         var rows = VisibleMeetings.Select(meeting => (IReadOnlyList<string?>)
         [
             meeting.Time.Start.ToDisplayString(), meeting.Time.End.ToDisplayString(), meeting.HotelName, meeting.RoomName, meeting.SectorName,
-            meeting.InvestorName, meeting.InvestorMobile, meeting.PresenterName, meeting.PresenterMobile, meeting.Status.ToString(), meeting.Notes,
+            meeting.InvestorName, meeting.InvestorMobile, meeting.PresenterName, meeting.PresenterMobile, meeting.Status.ToString(),
+            meeting.Status == ReservationStatus.Confirmed ? OutcomeDisplay.Label(meeting.Outcome) : null, meeting.Notes,
         ]);
         await Files.DownloadAsync("ems-schedule.csv", CsvDocument.Build(headers, rows));
     }

@@ -1,5 +1,6 @@
 @page "/"
 @using Ems.Application.Dashboard
+@using Ems.Domain.Reservations
 @inject IDashboardService DashboardService
 
 <PageHeader Title="Event overview" Eyebrow="Dashboard" Subtitle="Capacity, demand and the gaps still to close, live.">
@@ -43,8 +44,9 @@ else
                       Caption="@($"{_snapshot.CancelledCount} cancelled")" />
         </MudItem>
         <MudItem xs="12" sm="6" lg="3">
-            <StatTile Label="Room occupancy" Value="@Format.Percent(_snapshot.Occupancy)" Icon="@Icons.Material.Rounded.MeetingRoom"
-                      Meter="_snapshot.Occupancy" Caption="@($"{_snapshot.BookedSlotCount} of {_snapshot.SlotCount} slots across {_snapshot.RoomCount} rooms")" />
+            <StatTile Label="Room utilization" Value="@Format.Percent(_snapshot.RoomUtilization)" Icon="@Icons.Material.Rounded.MeetingRoom"
+                      Meter="_snapshot.RoomUtilization"
+                      Caption="@($"{Hours(_snapshot.BookedRoomHours)} of {Hours(_snapshot.RoomHours)} room-hours booked across {Format.Plural(_snapshot.RoomCount, "room")}")" />
         </MudItem>
         <MudItem xs="12" sm="6" lg="3">
             <StatTile Label="Investors" Value="@_snapshot.InvestorCount.ToString(Culture)" Icon="@Icons.Material.Rounded.AccountBalance"
@@ -53,6 +55,41 @@ else
         <MudItem xs="12" sm="6" lg="3">
             <StatTile Label="Presenters" Value="@_snapshot.PresenterCount.ToString(Culture)" Icon="@Icons.Material.Rounded.RocketLaunch"
                       Caption="@WithoutMeetings(_snapshot.PresentersWithoutMeetings.Count)" />
+        </MudItem>
+
+        <MudItem xs="12">
+            @{ var outcomes = _snapshot.Outcomes; }
+            <MudPaper Elevation="0" Class="ems-card">
+                <div class="ems-card-header">
+                    <div>
+                        <MudText Typo="Typo.h6">Meeting outcomes</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">How the confirmed meetings went, as the organizers record it on the schedule.</MudText>
+                    </div>
+                    <MudButton Href="reservations" Variant="Variant.Text" Color="Color.Primary" Size="Size.Small">Record outcomes</MudButton>
+                </div>
+                <dl class="ems-kpis">
+                    @Kpi(MeetingOutcome.CheckedIn, "Checked in", outcomes.Held, $"of {Format.Plural(outcomes.Meetings, "meeting")}")
+                    @Kpi(MeetingOutcome.DealInterest, "Deal interest", outcomes.DealInterest, "investor wants to talk terms")
+                    @Kpi(MeetingOutcome.FollowUp, "Follow-ups", outcomes.FollowUps, "more material or a second meeting")
+                    @Kpi(MeetingOutcome.NoMatch, "No match", outcomes.NoMatch, "met, and not a fit")
+                    <div class="ems-kpi">
+                        <dt><MudIcon Icon="@Icons.Material.Rounded.TrendingUp" Size="Size.Small" />Interest rate</dt>
+                        <dd>@(outcomes.InterestRate is { } rate ? Format.Percent(rate) : "–")</dd>
+                        <dd class="ems-kpi-caption">@(outcomes.WithResult == 0 ? "no results recorded yet" : $"deals and follow-ups, of {Format.Plural(outcomes.WithResult, "result")}")</dd>
+                    </div>
+                </dl>
+                <div class="ems-kpi-section">
+                    <MudText Typo="Typo.subtitle2">High-interest sectors</MudText>
+                    @if (_snapshot.SectorInterest.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">Sectors show up here once meetings are booked.</MudText>
+                    }
+                    else
+                    {
+                        <SectorInterestChart Sectors="_snapshot.SectorInterest" />
+                    }
+                </div>
+            </MudPaper>
         </MudItem>
 
         @if (_snapshot.SchedulableMeetings > 0)
@@ -182,6 +219,15 @@ else
     protected override Task OnInitializedAsync() => LoadAsync();
 
     private async Task LoadAsync() => _snapshot = await DashboardService.GetAsync();
+
+    private static string Hours(double hours) => hours.ToString("0.#", Culture);
+
+    private static RenderFragment Kpi(MeetingOutcome outcome, string label, int value, string caption) =>
+        @<div class="@($"ems-kpi {OutcomeDisplay.CssClass(outcome)}")">
+            <dt><MudIcon Icon="@OutcomeDisplay.Icon(outcome)" Size="Size.Small" />@label</dt>
+            <dd>@value.ToString(Culture)</dd>
+            <dd class="ems-kpi-caption">@caption</dd>
+        </div>;
 
     private static string WithoutMeetings(int count) => count switch
     {

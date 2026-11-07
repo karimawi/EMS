@@ -1,7 +1,9 @@
 @typeparam TParticipant where TParticipant : Ems.Domain.Participants.Participant
+@using Ems.Application.Invites
 @using Ems.Application.Participants
 @using Ems.Application.Sectors
 @inject IParticipantService<TParticipant> Participants
+@inject EventCalendar Calendar
 @inject ISectorService SectorService
 @inject IDialogService Dialogs
 @inject Feedback Feedback
@@ -63,7 +65,9 @@ else
                         </div>
                     </CellTemplate>
                 </PropertyColumn>
-                <PropertyColumn Property="participant => participant.Mobile" Title="Mobile" Sortable="false" />
+                <TemplateColumn T="ParticipantSummary" Title="Mobile" Sortable="false" CellClass="ems-nowrap">
+                    <CellTemplate>@Calendar.Phone(context.Item.Mobile)</CellTemplate>
+                </TemplateColumn>
                 <TemplateColumn T="ParticipantSummary" Title="Sectors and hours" Sortable="false" CellClass="ems-col-windows">
                     <CellTemplate>
                         <div class="ems-windows">
@@ -137,7 +141,7 @@ else
         (_participants ?? [])
             .Where(participant => string.IsNullOrWhiteSpace(_search)
                 || participant.Name.Contains(_search, StringComparison.OrdinalIgnoreCase)
-                || participant.Mobile.Contains(_search, StringComparison.OrdinalIgnoreCase)
+                || PhoneRules.Matches(participant.Mobile, _search, Calendar.PhoneRegion)
                 || (participant.Email?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false)
                 || (participant.Website?.Contains(_search, StringComparison.OrdinalIgnoreCase) ?? false))
             .Where(participant => _sectorFilter.Count == 0 || participant.Availability.Any(window => _sectorFilter.Contains(window.SectorId)))

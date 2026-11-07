@@ -1825,3 +1825,12 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 .ems-ingestion-rows li > .ems-ingestion-row-text { display: flex; flex: 1; flex-direction: column; white-space: normal; }
 .ems-ingestion-row-text > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ems-ingestion-row-text small { color: var(--mud-palette-text-secondary); font-size: 0.75rem; line-height: 1.3; }
+
+/* A phone number: the country, searchable by name or dialling code, then the number as it's written there. */
+.ems-phone { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; align-items: start; }
+.ems-phone .mud-input-control { margin-top: 0; }
+.ems-phone-option { display: flex; justify-content: space-between; gap: 16px; width: 100%; }
+.ems-phone-dial { color: var(--mud-palette-text-secondary); font-variant-numeric: tabular-nums; }
+@media (max-width: 599.98px) {
+  .ems-phone { grid-template-columns: 1fr; gap: 0; }
+}

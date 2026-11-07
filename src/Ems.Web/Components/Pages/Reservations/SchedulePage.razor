@@ -6,6 +6,7 @@
 @inject IReservationService Reservations
 @inject IHotelService Hotels
 @inject IInviteService Invites
+@inject EventCalendar Calendar
 @inject IDialogService Dialogs
 @inject BrowserFiles Files
 @inject NavigationManager Navigation
@@ -69,10 +70,10 @@
                             </CellTemplate>
                         </PropertyColumn>
                         <PropertyColumn Property="meeting => meeting.InvestorName" Title="Investor">
-                            <CellTemplate><div class="ems-person-name">@context.Item.InvestorName</div><div class="ems-person-meta">@context.Item.InvestorMobile</div></CellTemplate>
+                            <CellTemplate><div class="ems-person-name">@context.Item.InvestorName</div><div class="ems-person-meta">@Calendar.Phone(context.Item.InvestorMobile)</div></CellTemplate>
                         </PropertyColumn>
                         <PropertyColumn Property="meeting => meeting.PresenterName" Title="Presenter">
-                            <CellTemplate><div class="ems-person-name">@context.Item.PresenterName</div><div class="ems-person-meta">@context.Item.PresenterMobile</div></CellTemplate>
+                            <CellTemplate><div class="ems-person-name">@context.Item.PresenterName</div><div class="ems-person-meta">@Calendar.Phone(context.Item.PresenterMobile)</div></CellTemplate>
                         </PropertyColumn>
                         <PropertyColumn Property="meeting => meeting.SectorName" Title="Sector" />
                         <PropertyColumn Property="meeting => meeting.HotelName" Title="Venue">
@@ -275,7 +276,7 @@
         var rows = VisibleMeetings.Select(meeting => (IReadOnlyList<string?>)
         [
             meeting.Time.Day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), meeting.Time.Start.ToDisplayString(), meeting.Time.End.ToDisplayString(), meeting.HotelName, meeting.RoomName, meeting.SectorName,
-            meeting.InvestorName, meeting.InvestorMobile, meeting.PresenterName, meeting.PresenterMobile, meeting.Status.ToString(),
+            meeting.InvestorName, Calendar.Phone(meeting.InvestorMobile), meeting.PresenterName, Calendar.Phone(meeting.PresenterMobile), meeting.Status.ToString(),
             meeting.Status == ReservationStatus.Confirmed ? OutcomeDisplay.Label(meeting.Outcome) : null, meeting.Notes,
         ]);
         await Files.DownloadAsync("ems-schedule.csv", CsvDocument.Build(headers, rows));

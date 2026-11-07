@@ -120,12 +120,28 @@
 
     private int ConfirmedCount => _meetings?.Count(meeting => meeting.Status == ReservationStatus.Confirmed) ?? 0;
 
+    /// <summary>A search to start with, like <c>?q=CIB Oltob</c> from the command palette.</summary>
+    [SupplyParameterFromQuery(Name = "q")]
+    public string? Query { get; set; }
+
+    private string? _appliedQuery;
+
+    // Every word has to match one of the names, so "CIB Oltob" finds the meetings between the two of them.
     private IEnumerable<MeetingSummary> VisibleMeetings =>
         (_meetings ?? [])
             .Where(meeting => _status is null || meeting.Status == _status)
-            .Where(meeting => string.IsNullOrWhiteSpace(_search)
-                || new[] { meeting.InvestorName, meeting.PresenterName, meeting.SectorName, meeting.HotelName, meeting.RoomName }
-                    .Any(text => text.Contains(_search, StringComparison.OrdinalIgnoreCase)));
+            .Where(meeting => _search.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(word =>
+                new[] { meeting.InvestorName, meeting.PresenterName, meeting.SectorName, meeting.HotelName, meeting.RoomName }
+                    .Any(text => text.Contains(word, StringComparison.OrdinalIgnoreCase))));
+
+    protected override void OnParametersSet()
+    {
+        if (Query != _appliedQuery)
+        {
+            _appliedQuery = Query;
+            _search = Query ?? string.Empty;
+        }
+    }
 
     protected override Task OnInitializedAsync() => RefreshAsync();
 

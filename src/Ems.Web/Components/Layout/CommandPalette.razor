@@ -1,0 +1,202 @@
+@implements IAsyncDisposable
+@using Ems.Application.Search
+@inject ISearchService Search
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+@* Ctrl+K: find anyone or anything in the event and jump straight to it. It sits at the root of the layout, since the
+   app bar's blur would otherwise trap the overlay inside the bar. *@
+
+@if (_open)
+{
+    <div class="ems-palette-backdrop" @onclick="Close"></div>
+    <div class="ems-palette" role="dialog" aria-modal="true" aria-label="Search the event">
+        <div class="ems-palette-search">
+            <MudIcon Icon="@Icons.Material.Rounded.Search" />
+            <input @ref="_input" type="text" value="@_text" @oninput="OnInput" @onkeydown="OnKeyDown" autocomplete="off" spellcheck="false"
+                   placeholder="People, hotels, rooms, sectors, meetings, or a time like 1pm" aria-label="Search" aria-controls="ems-palette-results" />
+            <kbd>Esc</kbd>
+        </div>
+
+        @if (_items.Count == 0)
+        {
+            <div class="ems-palette-empty">@(_index is null ? "Loading…" : $"Nothing matches \"{_text}\".")</div>
+        }
+        else
+        {
+            <ul id="ems-palette-results" class="ems-palette-results" role="listbox">
+                @for (var i = 0; i < _items.Count; i++)
+                {
+                    var index = i;
+                    var item = _items[i];
+                    <li role="option" aria-selected="@(index == _active ? "true" : "false")" class="@(index == _active ? "is-active" : null)"
+                        @onclick="() => Go(item)" @onmousemove="() => _active = index">
+                        @if (item.Company is { } company)
+                        {
+                            <CompanyAvatar Name="@company.Name" IconId="@company.IconId" />
+                        }
+                        else
+                        {
+                            <span class="ems-palette-icon"><MudIcon Icon="@item.Icon" Size="Size.Small" /></span>
+                        }
+                        <span class="ems-palette-text">
+                            <span class="ems-palette-title">@item.Title</span>
+                            <span class="ems-palette-detail">@item.Detail</span>
+                        </span>
+                        <span class="ems-palette-action">@item.Action</span>
+                    </li>
+                }
+            </ul>
+        }
+
+        <div class="ems-palette-foot">
+            <span><kbd>↑</kbd><kbd>↓</kbd> to move</span>
+            <span><kbd>Enter</kbd> to open</span>
+            <span><kbd>Esc</kbd> to close</span>
+        </div>
+    </div>
+}
+
+@code {
+    // Pages are always on offer, so an empty search is still a quick way to get anywhere.
+    private static readonly Item[] Pages =
+    [
+        new("Dashboard", "Overview", "", "Go to", Icons.Material.Rounded.SpaceDashboard),
+        new("Hotels & rooms", "Event setup", "hotels", "Go to", Icons.Material.Rounded.Apartment),
+        new("Investors", "Event setup", "investors", "Go to", Icons.Material.Rounded.AccountBalance),
+        new("Presenters", "Event setup", "presenters", "Go to", Icons.Material.Rounded.RocketLaunch),
+        new("Sectors", "Event setup", "sectors", "Go to", Icons.Material.Rounded.Category),
+        new("Book a meeting", "Scheduling", "reservations/new", "Go to", Icons.Material.Rounded.EventAvailable),
+        new("Schedule", "Scheduling", "reservations", "Go to", Icons.Material.Rounded.CalendarMonth),
+        new("Auto-scheduler", "Scheduling", "reservations/auto", "Go to", Icons.Material.Rounded.AutoAwesome),
+        new("Meeting report", "Reporting", "report", "Go to", Icons.Material.Rounded.Assessment),
+    ];
+
+    private IJSObjectReference? _module;
+    private DotNetObjectReference<CommandPalette>? _self;
+    private ElementReference _input;
+    private SearchIndex? _index;
+    private IReadOnlyList<Item> _items = Pages;
+    private string _text = string.Empty;
+    private int _active;
+    private bool _open;
+    private bool _focusPending;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _self = DotNetObjectReference.Create(this);
+            _module = await JS.InvokeAsync<IJSObjectReference>("import", "./js/shortcuts.js");
+            await _module.InvokeVoidAsync("listen", _self);
+
+            // Ready before anyone opens it, so even the first search answers straight away.
+            _index = await Search.LoadAsync();
+        }
+
+        if (_focusPending)
+        {
+            _focusPending = false;
+            await _input.FocusAsync();
+        }
+    }
+
+    [JSInvokable]
+    public Task OpenFromShortcut() => InvokeAsync(OpenAsync);
+
+    /// <summary>Opens the palette, as Ctrl+K and the search button in the app bar do.</summary>
+    public async Task OpenAsync()
+    {
+        if (_open)
+        {
+            return;
+        }
+
+        _open = true;
+        _focusPending = true;
+        _text = string.Empty;
+        _items = Pages;
+        _active = 0;
+        StateHasChanged();
+
+        // Search what we already have, and catch up with anything booked since then in the background. Nothing
+        // re-renders by itself after a call from JavaScript, hence the StateHasChanged.
+        _index = await Search.LoadAsync();
+        Refresh(keepSelection: true);
+        StateHasChanged();
+    }
+
+    private void Close() => _open = false;
+
+    private void OnInput(ChangeEventArgs args)
+    {
+        _text = args.Value as string ?? string.Empty;
+        Refresh(keepSelection: false);
+    }
+
+    private void Refresh(bool keepSelection)
+    {
+        var text = _text.Trim();
+        _items = text.Length == 0
+            ? Pages
+            : [.. Pages.Where(page => page.Title.Contains(text, StringComparison.OrdinalIgnoreCase)), .. (_index ?? SearchIndex.Empty).Find(text).Select(ToItem)];
+        _active = keepSelection ? Math.Clamp(_active, 0, Math.Max(_items.Count - 1, 0)) : 0;
+    }
+
+    private void OnKeyDown(KeyboardEventArgs args)
+    {
+        switch (args.Key)
+        {
+            case "ArrowDown" when _items.Count > 0:
+                _active = (_active + 1) % _items.Count;
+                break;
+            case "ArrowUp" when _items.Count > 0:
+                _active = (_active - 1 + _items.Count) % _items.Count;
+                break;
+            case "Enter" when _items.Count > 0:
+                Go(_items[_active]);
+                break;
+            case "Escape":
+                Close();
+                break;
+        }
+    }
+
+    private void Go(Item item)
+    {
+        _open = false;
+        Navigation.NavigateTo(item.Href);
+    }
+
+    // Each kind of result opens where it's most useful: an investor straight into booking, a meeting on the schedule.
+    private static Item ToItem(SearchHit hit) => hit.Kind switch
+    {
+        SearchKind.Investor => new(hit.Title, hit.Detail, $"reservations/new?investor={hit.Id}", "Book a meeting", Company: (hit.Title, hit.IconId)),
+        SearchKind.Presenter => new(hit.Title, hit.Detail, $"presenters?q={Uri.EscapeDataString(hit.Title)}", "Open", Company: (hit.Title, hit.IconId)),
+        SearchKind.Meeting => new(hit.Title, hit.Detail, $"reservations?q={Uri.EscapeDataString(hit.Filter ?? hit.Title)}", "Show on schedule", Icons.Material.Rounded.Handshake),
+        SearchKind.Hotel => new(hit.Title, hit.Detail, $"hotels?hotel={hit.Id}", "Open", Company: (hit.Title, hit.IconId)),
+        SearchKind.Room => new(hit.Title, hit.Detail, $"hotels?hotel={hit.HotelId}", "Open hotel", Icons.Material.Rounded.MeetingRoom),
+        SearchKind.Sector => new(hit.Title, hit.Detail, "sectors", "Open", hit.SectorIcon is { } icon ? SectorIcons.Svg(icon) : Icons.Material.Rounded.Category),
+        _ => new(hit.Title, hit.Detail, "", "Open", Icons.Material.Rounded.Search),
+    };
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_module is not null)
+        {
+            try
+            {
+                await _module.InvokeVoidAsync("stop");
+                await _module.DisposeAsync();
+            }
+            catch (JSDisconnectedException)
+            {
+                // The browser has gone already, and its listener with it.
+            }
+        }
+
+        _self?.Dispose();
+    }
+
+    private sealed record Item(string Title, string Detail, string Href, string Action, string Icon = "", (string Name, Guid? IconId)? Company = null);
+}

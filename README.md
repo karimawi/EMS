@@ -19,8 +19,8 @@ on a phone as well as on a desktop.
 | 2. Investor information | **Investors** (`/investors`) | Name, mobile, e-mail and website, then the sectors to meet about, picked from a grid of tiles with an icon each, and the hours for each one, such as Finance 10 AM–1 PM and Retail 4 PM–8 PM. A live day timeline shows the result. The company's icon is pulled from its website automatically. |
 | 3. Presenter information | **Presenters** (`/presenters`) | The same form and directory, for presenting companies. |
 | 4. Reservation | **Book a meeting** (`/reservations/new`) | Look up the investor, pick one of their sectors, and see only the hours that have a free room and at least one matching presenter. Pick the presenter, then a hotel, then only the rooms free at that hour, and confirm. Presenters in the sector who can't make any hour are listed with the reason. |
-| 5. Report (SSRS) | **Meeting report** (`/report`) + [`bi/Ems.Reports`](bi/README.md) | Every reserved slot with investor, presenter, hotel and conference room, grouped by hotel and room. In the app it can be printed or exported to CSV; the SSRS version (`MeetingSchedule.rdl`) embeds on the same page once deployed. |
-| 6. SSIS package | [`bi/Ems.HotelImport`](bi/README.md) | `HotelImport.dtsx` loads every hotel CSV in a folder into `dbo.Hotels`, one hotel per line, and can be rerun safely. |
+| 5. Report (SSRS) | **Meeting report** (`/report`) + [`bi/Ems.Reports`](bi/README.md) | Every reserved slot with investor, presenter, hotel, conference room and outcome, grouped by hotel and room. The SSRS version (`MeetingSchedule.rdl`) opens with a KPI ribbon (room utilization, check-ins, deals, follow-ups, the interest rate) and the high-interest sectors, and embeds on the same page once deployed. In the app the report can be printed or exported to CSV. |
+| 6. SSIS package | [`bi/Ems.HotelImport`](bi/README.md) + **Hotels & rooms** | `HotelImport.dtsx` loads every hotel CSV in a watch folder into `dbo.Hotels`, one hotel per line, and can be rerun safely. It logs every row to `dbo.ETL_ImportLogs` (inserted, skipped or rejected) and archives each file. The Hotels page drops CSV files into that folder and shows the ingestion history live. |
 
 The brief's own example is the seed data: Hilton's two conference rooms (1–2, 2–3, 3–4 PM and 1–2, 3–4 PM), CIB
 (Finance, IT, Restaurants and Real Estate from 1 PM to 4 PM) and Oltob (Restaurants, 8 AM to 4 PM), who meet at 1 PM.
@@ -60,8 +60,40 @@ The brief's own example is the seed data: Hilton's two conference rooms (1–2, 
 
 ## Beyond the brief
 
-* **Dashboard.** Shows room occupancy, sector demand against supply (where to recruit more presenters), who would
-  leave without a single meeting, and how many more meetings still fit.
+| | |
+|---|---|
+| ![Back-to-back hotel change warning](docs/screenshots/booking-travel.png) | ![Ctrl+K command palette](docs/screenshots/command-palette.png) |
+| ![Lobby TV](docs/screenshots/lobby-tv.png) | ![Printable schedule](docs/screenshots/schedule-sheet.png) |
+| ![Recording meeting outcomes](docs/screenshots/schedule-outcomes.png) | ![Outcomes ribbon](docs/screenshots/outcomes-ribbon.png) |
+| ![SSRS KPI ribbon](docs/screenshots/ssrs-kpis.png) | ![SSIS ingestion](docs/screenshots/ssis-ingestion.png) |
+
+* **Back-to-back hotel changes.** The rules allow CIB at Hilton from 1 to 2 and at another hotel from 2 to 3, but
+  nobody crosses Cairo in no time. When booking, hotels come ranked by where the investor and the presenter are just
+  before and just after the hour: one they're already in is marked *Recommended*, and one that leaves them less than
+  30 minutes to change hotels gets an amber warning, repeated next to the venue before confirming. It warns rather
+  than blocks, since the organizer may know better.
+* **Ctrl+K command palette.** Searches the whole event from anywhere: people, meetings, hotels, rooms, sectors and
+  pages. Every word has to match, so "CIB Oltob" finds their meeting, and "1pm" or "13:00" finds what starts then.
+  Each result opens where it's most useful: an investor goes straight into booking, a meeting opens the schedule
+  filtered to that pair.
+* **Lobby TV** (`/lobby`). A dark departures board for the screen in each hotel's lobby: what's on in every room now
+  with a live progress bar, what's up next with a countdown, and the rest of the day. It updates the moment a meeting
+  is booked or cancelled. `?at=10:20` previews it at another time of day.
+* **Printable schedules.** Each investor and presenter has a branded A4 page with their logo, mobile, sectors and
+  hours, and every meeting in order with who it's with and where. Between meetings it notes free time and hotel
+  changes, in amber when there's no time to get there. **Save as PDF** prints it edge to edge; **Save as image**
+  draws a PNG to send on WhatsApp. Both work offline, without keys.
+* **Meeting outcomes and KPIs.** On the day, each meeting moves from Scheduled to Checked in, then Deal interest,
+  Follow-up requested or No match, recorded from the schedule. The dashboard and the SSRS report show room
+  utilization (booked room-hours out of the total), the outcomes, the interest rate and the sectors drawing the most
+  interest. A meeting that took place can't be cancelled, and the database won't let a cancelled one have an outcome.
+* **SSIS dropzone and audit trail.** Hotel CSV files dropped on the Hotels page are read the way the package will read
+  them, refused on the spot if they wouldn't load, and saved into its watch folder. The panel lists what's waiting
+  and, from `dbo.ETL_ImportLogs`, what SSIS did with every row of every file, checking every few seconds since SSIS
+  writes to the table directly.
+* **Dashboard.** Shows room utilization, how the meetings went and the sectors drawing the most interest, sector
+  demand against supply (where to recruit more presenters), who would leave without a single meeting, and how many
+  more meetings still fit.
 * **Auto-scheduler** (`/reservations/auto`). Proposes the fullest schedule the free rooms allow. It runs one hour at a
   time: the free investors and presenters form a bipartite graph, and Kuhn's augmenting-path algorithm finds a
   maximum matching, capped at the number of free rooms. Investors with the fewest meetings are served first, so
@@ -85,8 +117,8 @@ The brief's own example is the seed data: Hilton's two conference rooms (1–2, 
   be reached), capped downloads, a time limit, and the image type taken from the bytes rather than the name.
 * **Live updates.** A booking in one browser immediately updates every other open screen; the booking page keeps
   every choice that is still possible.
-* **Schedule and room board** (`/reservations`). All meetings, with search, cancellation with a reason, and a per-room
-  timeline of the day.
+* **Schedule and room board** (`/reservations`). All meetings, with search, outcomes, cancellation with a reason,
+  and a per-room timeline of the day.
 * **Agendas.** Each participant's day: their windows, meetings, counterparts and venues.
 * **CSV import in the app.** The SSIS file format, with a line-by-line preview (ready, already exists, invalid) before
   anything is written.
@@ -162,6 +194,7 @@ dotnet run --project src/Ems.Web --launch-profile http --ConnectionStrings:Ems="
 | `Event:TimeZone` | `Africa/Cairo` | The time zone the meeting times are in |
 | `Event:CountryCode` | `20` | Added to local mobile numbers (a single leading 0) in WhatsApp links |
 | `Event:Name` | EFG Holding investor meetings | What calendar invites call the event |
+| `Ssis:WatchFolder` | `C:\EMS\Import\Hotels` on Windows, off elsewhere | The SSIS package's SourceFolder as this server reaches it; the Hotels page drops CSV files there |
 
 Pulling icons from websites needs the server to reach the internet. It goes through a proxy if `HTTPS_PROXY` is set
 (and honours `NO_PROXY`).
@@ -179,7 +212,8 @@ docker compose up -d
 
 Then open <http://localhost:8080>. Compose starts SQL Server 2022 Express, the app, and Caddy in front of it. The
 database starts with the sample event, and the data stays in Docker volumes until `docker compose down -v`. The
-settings are in [`.env.example`](.env.example).
+settings are in [`.env.example`](.env.example). Hotel files dropped for SSIS go to a volume; set `EMS_SSIS_INBOX` to
+a folder on the server that the SSIS machine can reach (see [`bi/README.md`](bi/README.md)).
 
 ### Hosting it on a server
 
@@ -224,16 +258,18 @@ and the save only fetch it once.
 dotnet test
 ```
 
-* **`Ems.Domain.Tests`** (89 tests) cover time ranges, availability merging, the meeting rules, the match finder and
+* **`Ems.Domain.Tests`** (94 tests) cover time ranges, availability merging, the meeting rules, the match finder and
   why presenters miss out (every presenter is either offered or explained), the auto-scheduler (including an
-  augmenting-path case, room capacity and fairness), plus website addresses, image type detection, the icon rules and
-  sector icons.
-* **`Ems.Application.Tests`** (78 tests) run the real services against a database: the brief's Hilton/CIB/Oltob
+  augmenting-path case, room capacity and fairness), the travel check between hotels, plus website addresses, image
+  type detection, the icon rules and sector icons.
+* **`Ems.Application.Tests`** (109 tests) run the real services against a database: the brief's Hilton/CIB/Oltob
   flow, double-booking attempts, a racing booking that loses on the concurrency stamp, the filtered unique index
   refusing a second booking, stale-form conflicts, case-insensitive unique names, deletes, CSV import, the
   dashboard, the whole icon life cycle (detect, upload, reset, replace, clean up), sector icon suggestions, the
-  sentences explaining missed matches, and calendar invites and WhatsApp links (UTC times, escaping, line folding,
-  local and international numbers).
+  sentences explaining missed matches, calendar invites and WhatsApp links (UTC times, escaping, line folding,
+  local and international numbers), hotel recommendations and travel warnings, the command palette's search, the
+  lobby board, schedule sheets, meeting outcomes and the KPIs (on SQL Server, the SSRS procedures are checked against
+  the dashboard), and the SSIS dropzone and ingestion history.
 * **`Ems.Infrastructure.Tests`** (41 tests) cover how icon links are found and ranked, which addresses count as
   public, the icon finder itself against a fake web (redirects, a redirect into a private network, oversized or fake
   images, manifests, inline icons, the www retry and caching), and that the starter sectors' icons match what their
@@ -255,6 +291,7 @@ src/
   Ems.Application/       services, DTOs, validators, Result, calendar invites
   Ems.Infrastructure/    EF Core context and mappings, migrations, seed data, CSV reader
   Ems.Web/               Blazor pages, dialogs, shared components, theme
+                         (wwwroot/lib/html-to-image: html-to-image 1.11.13, MIT, for Save as image offline)
 tests/
   Ems.Domain.Tests/      pure unit tests
   Ems.Application.Tests/ service tests on SQLite or SQL Server

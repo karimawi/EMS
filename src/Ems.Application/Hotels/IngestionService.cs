@@ -38,6 +38,12 @@ public interface IIngestionService
     /// is the name it was saved under, which differs from the original when a file of that name is still waiting.
     /// </summary>
     Task<Result<string>> DropAsync(IngestionKind kind, ImportFile file, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Takes a file out of the watch folder before SSIS loads it. Only files still waiting can go: once the package has
+    /// loaded one and moved it into Archive, its rows are in the database and the log.
+    /// </summary>
+    Result RemoveWaiting(IngestionKind kind, string fileName);
 }
 
 internal sealed partial class IngestionService(
@@ -91,8 +97,7 @@ internal sealed partial class IngestionService(
         ArgumentNullException.ThrowIfNull(file);
         if (inbox.LocationOf(kind) is not { } location)
         {
-            var setting = kind == IngestionKind.Participants ? "Ssis:ParticipantWatchFolder" : "Ssis:WatchFolder";
-            return Error.Validation($"There's no SSIS watch folder set up. Set {setting} to the package's SourceFolder.");
+            return NoWatchFolder(kind);
         }
 
         if (!file.Name.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
@@ -137,6 +142,35 @@ internal sealed partial class IngestionService(
         }
     }
 
+    public Result RemoveWaiting(IngestionKind kind, string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(fileName);
+        if (inbox.LocationOf(kind) is not { } location)
+        {
+            return NoWatchFolder(kind);
+        }
+
+        try
+        {
+            if (!inbox.Remove(kind, fileName))
+            {
+                return Error.Conflict($"{fileName} isn't waiting any more. SSIS has picked it up, or someone else removed it.");
+            }
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            LogRemoveFailed(logger, exception, fileName, location);
+            return Error.Conflict($"{fileName} couldn't be removed from the SSIS watch folder. SSIS may be reading it right now, in which case it will be loaded.");
+        }
+
+        LogRemoved(logger, fileName, location);
+        notifier.Publish(kind == IngestionKind.Participants ? DataArea.Participants : DataArea.Hotels);
+        return Result.Success();
+    }
+
+    private static Error NoWatchFolder(IngestionKind kind) => Error.Validation(
+        $"There's no SSIS watch folder set up. Set {(kind == IngestionKind.Participants ? "Ssis:ParticipantWatchFolder" : "Ssis:WatchFolder")} to the package's SourceFolder.");
+
     // The packages' flat file connections end rows with CR LF, so a file saved on a Mac or Linux gets them too.
     private static byte[] WindowsLineEndings(byte[] content)
     {
@@ -147,4 +181,10 @@ internal sealed partial class IngestionService(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Couldn't save {FileName} to the SSIS watch folder {Folder}.")]
     private static partial void LogSaveFailed(ILogger logger, Exception exception, string fileName, string? folder);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Removed {FileName} from the SSIS watch folder {Folder} before SSIS loaded it.")]
+    private static partial void LogRemoved(ILogger logger, string fileName, string folder);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Couldn't remove {FileName} from the SSIS watch folder {Folder}.")]
+    private static partial void LogRemoveFailed(ILogger logger, Exception exception, string fileName, string folder);
 }

@@ -132,26 +132,34 @@ else
                                     </MudMenu>
                                 </div>
                             </div>
-                            <div class="ems-slots">
-                                @if (room.Slots.Count == 0)
-                                {
+                            @if (room.Slots.Count == 0)
+                            {
+                                <div class="ems-slots">
                                     <MudText Typo="Typo.body2" Class="mud-text-secondary">No slots yet: add the hours this room can host meetings.</MudText>
-                                }
-                                @foreach (var slot in room.Slots)
-                                {
-                                    if (slot.Booking is { } booking)
-                                    {
-                                        <MudTooltip Text="@($"Occupied: {booking.InvestorName} meets {booking.PresenterName} about {booking.SectorName}")" Arrow="true">
-                                            <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Icon="@Icons.Material.Rounded.Lock">@slot.Time.ToString()</MudChip>
-                                        </MudTooltip>
-                                    }
-                                    else
-                                    {
-                                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.Schedule"
-                                                 OnClose="() => DeleteSlotAsync(slot)" CloseIcon="@Icons.Material.Rounded.Close">@slot.Time.ToString()</MudChip>
-                                    }
-                                }
-                            </div>
+                                </div>
+                            }
+                            @foreach (var day in room.Slots.GroupBy(slot => slot.Time.Day))
+                            {
+                                <div class="ems-slot-day">
+                                    <span class="ems-slot-day-label" title="@day.Key.ToLongDisplayString()">@day.Key.ToDisplayString()</span>
+                                    <div class="ems-slots">
+                                        @foreach (var slot in day)
+                                        {
+                                            if (slot.Booking is { } booking)
+                                            {
+                                                <MudTooltip Text="@($"Occupied: {booking.InvestorName} meets {booking.PresenterName} about {booking.SectorName}")" Arrow="true">
+                                                    <MudChip T="string" Size="Size.Small" Variant="Variant.Filled" Color="Color.Primary" Icon="@Icons.Material.Rounded.Lock">@slot.Time.ToString()</MudChip>
+                                                </MudTooltip>
+                                            }
+                                            else
+                                            {
+                                                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.Schedule"
+                                                         OnClose="() => DeleteSlotAsync(slot)" CloseIcon="@Icons.Material.Rounded.Close">@slot.Time.ToString()</MudChip>
+                                            }
+                                        }
+                                    </div>
+                                </div>
+                            }
                         </section>
                     }
                 </MudPaper>
@@ -289,7 +297,7 @@ else
 
     private async Task DeleteSlotAsync(SlotDetails slot)
     {
-        if (Feedback.Report(await Hotels.DeleteSlotAsync(slot.Id), $"Removed the {slot.Time} slot"))
+        if (Feedback.Report(await Hotels.DeleteSlotAsync(slot.Id), $"Removed the {slot.Time.ToDisplayStringWithDay()} slot"))
         {
             await RefreshAsync();
         }

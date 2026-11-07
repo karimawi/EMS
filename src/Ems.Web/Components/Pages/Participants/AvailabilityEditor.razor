@@ -6,7 +6,7 @@
     <div class="ems-section-head">
         <div>
             <MudText Typo="Typo.subtitle1" HtmlTag="h3">Sectors and hours</MudText>
-            <MudText Typo="Typo.caption" Class="mud-text-secondary">Pick the sectors they want to meet about, then the hours for each one. Overlapping hours in a sector are merged on save.</MudText>
+            <MudText Typo="Typo.caption" Class="mud-text-secondary">Pick the sectors they want to meet about, then the day and hours for each one. Add more hours for another day. Overlapping hours on the same day are merged on save.</MudText>
         </div>
     </div>
 
@@ -30,6 +30,15 @@
             {
                 var position = Rows.IndexOf(row);
                 <div class="ems-availability-row" @key="row">
+                    <MudSelect T="DateOnly?" Label="Day" Value="row.Day" ValueChanged="@(day => ChangeAsync(() => row.Day = day))"
+                               Variant="Variant.Outlined" Margin="Margin.Dense" Dense="true" AnchorOrigin="Origin.BottomLeft"
+                               ToStringFunc="@(day => day?.ToDisplayString() ?? string.Empty)"
+                               Error="@(Error(position, nameof(AvailabilityInput.Day)) is not null)" ErrorText="@Error(position, nameof(AvailabilityInput.Day))">
+                        @foreach (var day in DaysFor(row))
+                        {
+                            <MudSelectItem T="DateOnly?" Value="day">@day.ToLongDisplayString()</MudSelectItem>
+                        }
+                    </MudSelect>
                     <TimeField Label="From" Value="row.Start" ValueChanged="@(start => ChangeAsync(() => row.Start = start))"
                                ErrorText="@Error(position, nameof(AvailabilityInput.Start))" />
                     <TimeField Label="To" Value="row.End" ValueChanged="@(end => ChangeAsync(() => row.End = end))"
@@ -51,6 +60,10 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<SectorSummary> Sectors { get; set; } = [];
 
+    /// <summary>The days of the event, which come from the hotels' room slots.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<DateOnly> Days { get; set; } = [];
+
     /// <summary>Validation messages keyed by property path, like <c>Availability[1].End</c>.</summary>
     [Parameter]
     public ILookup<string, string>? Errors { get; set; }
@@ -62,8 +75,12 @@
 
     private bool IsChosen(int sectorId) => Rows.Any(row => row.SectorId == sectorId);
 
-    // A newly picked sector starts with the hours of the last one filled in, since most people keep the same hours
-    // across sectors. Unpicking a sector drops all of its hours.
+    // The event's days, plus the row's own day in case it's one the hotels no longer have slots on.
+    private IEnumerable<DateOnly> DaysFor(AvailabilityInput row) =>
+        row.Day is { } day ? Days.Append(day).Distinct().Order() : Days;
+
+    // A newly picked sector starts with the day and hours of the last one filled in, since most people keep the same
+    // hours across sectors. Unpicking a sector drops all of its hours.
     private Task ToggleAsync(int sectorId) => ChangeAsync(() =>
     {
         if (IsChosen(sectorId))
@@ -73,10 +90,24 @@
         }
 
         var last = Rows.LastOrDefault(row => row.Start is not null || row.End is not null);
-        Rows.Add(new AvailabilityInput { SectorId = sectorId, Start = last?.Start, End = last?.End });
+        Rows.Add(new AvailabilityInput { SectorId = sectorId, Day = last?.Day ?? FirstDay, Start = last?.Start, End = last?.End });
     });
 
-    private Task AddHoursAsync(int sectorId) => ChangeAsync(() => Rows.Add(new AvailabilityInput { SectorId = sectorId }));
+    // More hours in a sector are usually for the next day, with the same times.
+    private Task AddHoursAsync(int sectorId) => ChangeAsync(() =>
+    {
+        var last = Rows.LastOrDefault(row => row.SectorId == sectorId);
+        var laterDays = last?.Day is { } day ? Days.Where(other => other > day).ToList() : [];
+        Rows.Add(new AvailabilityInput
+        {
+            SectorId = sectorId,
+            Day = laterDays.Count > 0 ? laterDays[0] : last?.Day ?? FirstDay,
+            Start = last?.Start,
+            End = last?.End,
+        });
+    });
+
+    private DateOnly? FirstDay => Days.Count > 0 ? Days[0] : null;
 
     private Task RemoveRowAsync(AvailabilityInput row) => ChangeAsync(() => Rows.Remove(row));
 

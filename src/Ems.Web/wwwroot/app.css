@@ -25,6 +25,8 @@
    100 #dcf1e7  150 #cae6d8  250 #a0cdb8  300 #8abfa7  350 #76b096
    400 #62a286  600 #24664d  650 #1b5741  700 #114834  750 #0a3929 */
 .ems-light {
+  /* The red line that marks the time right now on timelines and boards. */
+  --ems-now: #dc2626;
   --ems-viz-investors: #2a78d6;
   --ems-viz-presenters: #eb6834;
   --ems-meter-fill: #24664d;
@@ -47,6 +49,7 @@
 }
 
 .ems-dark {
+  --ems-now: #f87171; /* the red for now, lighter on dark */
   --ems-viz-investors: #3987e5;
   --ems-viz-presenters: #d95926;
   --ems-meter-fill: #62a286;
@@ -673,9 +676,20 @@ body:has(.mud-layout, .ems-kiosk) .app-splash { opacity: 0; display: none; }
 .ems-timeline-window { background: var(--ems-window); }
 .ems-timeline-meeting { background: var(--ems-meeting); box-shadow: 0 0 0 1px var(--ems-surface-raised); }
 
-.ems-timeline-legend { display: flex; gap: 16px; margin-left: 112px; color: var(--mud-palette-text-secondary); font-size: 0.75rem; }
+.ems-timeline-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-left: 112px; color: var(--mud-palette-text-secondary); font-size: 0.75rem; }
 .ems-timeline-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .ems-timeline-legend i { position: static; display: inline-block; width: 18px; height: 8px; }
+.ems-timeline-legend i.ems-timeline-now { width: 2px; height: 12px; margin: 0 8px; }
+
+/* Several days: a heading above each day's rows, or a weekday in front of each slim row. */
+.ems-timeline-day { margin: 6px 0 -2px 112px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--mud-palette-text-secondary); }
+.is-compact .ems-timeline-lane.has-day { grid-template-columns: 28px 1fr; gap: 6px; }
+.ems-timeline-daytag { font-size: 0.66rem; font-weight: 700; color: var(--mud-palette-text-secondary); text-transform: uppercase; }
+.ems-timeline-daytag.is-today { color: var(--ems-now); }
+
+/* The time right now, in red, across today's rows. It stands a little proud of the track so it reads on any bar. */
+.ems-timeline-now { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--ems-now); z-index: 1; pointer-events: auto; }
+.is-compact .ems-timeline-now { top: -2px; bottom: -2px; }
 
 /* 6. Hotels ------------------------------------------------------------------ */
 
@@ -730,6 +744,7 @@ body:has(.mud-layout, .ems-kiosk) .app-splash { opacity: 0; display: none; }
 .ems-slot-legend i { width: 14px; height: 10px; display: inline-block; }
 .ems-slot-legend .is-free { border: 1.5px solid var(--mud-palette-lines-inputs); }
 .ems-slot-legend .is-occupied { background: var(--mud-palette-primary); }
+.ems-slot-legend .is-now { width: 2px; height: 14px; background: var(--ems-now); }
 
 .ems-rating-field { display: flex; flex-direction: column; justify-content: center; gap: 2px; }
 
@@ -882,7 +897,7 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 
 .ems-availability-row {
   display: grid;
-  grid-template-columns: minmax(130px, 1fr) minmax(130px, 1fr) auto;
+  grid-template-columns: minmax(130px, 1fr) minmax(120px, 1fr) minmax(120px, 1fr) auto;
   align-items: start;
   gap: 10px;
   margin-bottom: 8px;
@@ -1084,7 +1099,28 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
   text-overflow: ellipsis;
 }
 
-.ems-board-slot.is-booked { border: none; background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); }
+.ems-board-slot.is-booked { width: 100%; border: none; background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); font: inherit; font-size: 0.75rem; text-align: left; cursor: pointer; }
+.ems-board-slot.is-booked:hover { filter: brightness(1.12); }
+.ems-board-slot.is-booked:focus-visible { outline: 2px solid var(--ems-now); outline-offset: 1px; }
+.ems-board-slot.is-booked { justify-content: flex-start; }
+.ems-board-slot-text { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+
+/* The board's day tiles, and the red line for now running down today's rooms. */
+.ems-board-days { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 14px; }
+.ems-board-day-summary { color: var(--mud-palette-text-secondary); font-size: 0.85rem; }
+.ems-board-now { position: absolute; top: -5px; bottom: -5px; width: 2px; margin-left: -1px; background: var(--ems-now); z-index: 1; pointer-events: none; }
+.ems-board-now-label {
+  position: absolute;
+  top: -1px;
+  transform: translateX(-50%);
+  padding: 0 4px;
+  background: var(--ems-now);
+  color: #fff;
+  font-size: 0.66rem;
+  font-weight: 700;
+  white-space: nowrap;
+  z-index: 1;
+}
 
 /* 10. Report ------------------------------------------------------------------ */
 
@@ -1109,6 +1145,18 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 .ems-report-stats { display: flex; flex-wrap: wrap; gap: 16px; color: var(--mud-palette-text-secondary); font-size: 0.85rem; }
 .ems-report-stats strong { color: var(--mud-palette-text-primary); font-variant-numeric: tabular-nums; }
 
+.ems-report-day {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin: 28px 0 0;
+  padding: 8px 12px;
+  background: var(--mud-palette-primary);
+  color: var(--mud-palette-primary-text);
+  font-size: 1rem;
+  font-weight: 700;
+}
+.ems-report-day span { font-size: 0.8rem; font-weight: 500; opacity: 0.85; }
 .ems-report-group h3 { display: flex; align-items: baseline; justify-content: space-between; margin: 22px 0 4px; font-size: 1.05rem; }
 .ems-report-group h3 span { color: var(--mud-palette-text-secondary); font-size: 0.8rem; font-weight: 500; }
 .ems-report-group h4 { margin: 12px 0 6px; color: var(--mud-palette-text-secondary); font-size: 0.85rem; font-weight: 650; }
@@ -1213,11 +1261,12 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
   .ems-kpi dd { font-size: 1.45rem; }
   .ems-card { padding: 16px; }
   .ems-availability-row { grid-template-columns: 1fr 1fr auto; gap: 8px; }
+  .ems-availability-row > .mud-select { grid-column: 1 / -1; }
   .ems-availability-row .mud-input-adornment-end { display: none; } /* Tapping the field opens the clock anyway. */
   .ems-board-row { grid-template-columns: 96px 1fr; gap: 8px; }
   .ems-sector-tiles { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
   .ems-timeline-lane { grid-template-columns: 72px 1fr; }
-  .ems-timeline-axis, .ems-timeline-legend { margin-left: 84px; }
+  .ems-timeline-axis, .ems-timeline-legend, .ems-timeline-day { margin-left: 84px; }
   .ems-bars-row { grid-template-columns: 90px 1fr; }
   .ems-agenda li { grid-template-columns: 72px 1fr; }
 
@@ -1568,6 +1617,8 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 .ems-sheet-day { display: flex; flex-direction: column; gap: 1.2em; padding: 2em 3.2em 1.6em; }
 .ems-sheet-day h2 { display: flex; align-items: center; gap: 0.8em; margin: 0; color: #24664d; font-size: 0.78em; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; }
 .ems-sheet-day h2::after { content: ""; flex: 1; height: 1px; background: #e2e7e4; }
+.ems-sheet-day h2 small { order: 2; color: #5f6b66; font-size: 0.95em; font-weight: 500; letter-spacing: 0.02em; text-transform: none; white-space: nowrap; }
+.ems-sheet-day + .ems-sheet-day { padding-top: 0.4em; }
 
 /* The day runs down a line, with a square on it for each meeting. The line sits in the gap between the times and
    the meetings: 6.4em of time, then 2.4em of gap with the line in the middle of it. */
@@ -1656,3 +1707,115 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 @media (prefers-reduced-motion: reduce) {
   .ems-sheet-band::before { animation: none; }
 }
+
+/* 15. Event days ----------------------------------------------------------- */
+
+/* Day tiles, like the top of a desk calendar: the weekday over the date. */
+.ems-days { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ems-day {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 64px;
+  padding: 6px 10px;
+  border: 1px solid var(--ems-border);
+  background: var(--ems-surface-raised);
+  color: var(--mud-palette-text-primary);
+  font: inherit;
+  line-height: 1.15;
+  cursor: pointer;
+}
+.ems-day:hover { border-color: var(--mud-palette-primary); }
+.ems-day:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+.ems-day.is-selected { border-color: var(--mud-palette-primary); background: var(--mud-palette-primary); color: var(--mud-palette-primary-text); }
+.ems-day-name { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+.ems-day-date { font-size: 0.86rem; font-weight: 600; white-space: nowrap; }
+.ems-day-other { max-width: 190px; margin: 0 !important; }
+
+/* A day's heading inside a list of times, a schedule or a sheet. */
+.ems-day-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 14px 0 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mud-palette-text-secondary);
+}
+.ems-day-heading:first-child { margin-top: 0; }
+.ems-day-heading small { font-weight: 500; letter-spacing: 0; text-transform: none; }
+
+/* A room's slots, one row per day, with the day on the left. */
+.ems-slot-day { display: flex; align-items: baseline; gap: 10px; }
+.ems-slot-day + .ems-slot-day { margin-top: 2px; }
+.ems-slot-day-label {
+  flex: none;
+  width: 78px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--mud-palette-text-secondary);
+  white-space: nowrap;
+}
+.ems-slot-day .ems-slots { margin-top: 6px; }
+@media (max-width: 599.98px) {
+  .ems-slot-day { flex-direction: column; gap: 0; }
+  .ems-slot-day-label { width: auto; margin-top: 8px; }
+}
+
+.ems-window-day { color: var(--mud-palette-text-secondary); font-weight: 600; }
+
+/* The meeting pop-up: the two parties, then the facts, or the fields to move it with. */
+.ems-meeting-dialog .mud-dialog-content { min-width: min(560px, 86vw); }
+.ems-meeting-pair { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--ems-surface-sunken); border: 1px solid var(--ems-border); }
+.ems-meeting-party { display: flex; flex: 1 1 0; align-items: center; gap: 10px; min-width: 0; }
+.ems-meeting-party > div { display: flex; flex-direction: column; min-width: 0; }
+.ems-meeting-party strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.ems-meeting-party small { color: var(--mud-palette-text-secondary); font-size: 0.75rem; }
+.ems-meeting-link { flex: none; color: var(--mud-palette-text-secondary); }
+.ems-meeting-facts { display: grid; grid-template-columns: 96px 1fr; gap: 10px 16px; margin: 16px 0 4px; }
+.ems-meeting-facts dt { padding-top: 1px; color: var(--mud-palette-text-secondary); font-size: 0.82rem; }
+.ems-meeting-facts dd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; margin: 0; font-weight: 600; }
+.ems-meeting-facts dd > span:not(.ems-outcome):not(.ems-outcome-chip) { color: var(--mud-palette-text-secondary); font-weight: 400; }
+.ems-meeting-facts dd.is-notes { font-weight: 400; white-space: pre-line; }
+.ems-outcome-chip.is-static { cursor: default; }
+.ems-locked-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 16px; }
+.ems-locked { display: block !important; }
+.ems-locked .mud-input { background: var(--ems-surface-sunken); }
+.ems-locked .mud-input-adornment-icon { color: var(--mud-palette-text-secondary); }
+.ems-dialog-actions { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 6px; }
+@media (max-width: 599.98px) {
+  .ems-meeting-pair { flex-direction: column; align-items: stretch; }
+  .ems-meeting-link { align-self: center; transform: rotate(90deg); }
+  .ems-meeting-facts { grid-template-columns: 1fr; gap: 2px; }
+  .ems-meeting-facts dd { margin-bottom: 8px; }
+  .ems-locked-fields { grid-template-columns: 1fr; }
+}
+
+/* The schedule's "When" cell opens the meeting. */
+.ems-when-link { display: flex; flex-direction: column; align-items: flex-start; padding: 0; border: none; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ems-when-link:hover .ems-strong { color: var(--mud-palette-primary); text-decoration: underline; }
+.ems-when-link:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 2px; }
+
+/* "On now and just finished" on the dashboard: each meeting with its outcome one click away. */
+.ems-on-now { border-left: 3px solid var(--ems-now); }
+.ems-quick-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.ems-quick-list li { display: grid; grid-template-columns: 170px minmax(0, 1fr) auto; align-items: center; gap: 8px 16px; padding: 10px 0; border-bottom: 1px solid var(--ems-border); }
+.ems-quick-list li:last-child { border-bottom: none; }
+.ems-quick-when { display: flex; flex-direction: column; font-variant-numeric: tabular-nums; }
+.ems-quick-when span { font-size: 0.78rem; font-weight: 600; }
+.ems-quick-when .is-running { color: var(--ems-now); }
+.ems-quick-when .is-ended { color: var(--mud-palette-text-secondary); }
+.ems-quick-outcomes { display: flex; flex-wrap: wrap; gap: 6px; }
+.ems-quick-outcome { padding: 4px 9px 4px 7px; }
+.ems-quick-outcome:disabled { opacity: 0.6; cursor: progress; }
+.ems-agenda-time small { display: block; color: var(--mud-palette-text-secondary); font-size: 0.72rem; font-weight: 500; }
+@media (max-width: 959.98px) {
+  .ems-quick-list li { grid-template-columns: 120px minmax(0, 1fr); }
+  .ems-quick-outcomes { grid-column: 1 / -1; }
+}
+
+/* Blazor moves focus to the page heading on navigation, which a TV has no use for. */
+.ems-lobby h1:focus { outline: none; }

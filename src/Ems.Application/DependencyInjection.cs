@@ -4,6 +4,7 @@ using Ems.Application.Invites;
 using Ems.Application.Organizations;
 using Ems.Application.Participants;
 using Ems.Application.Reservations;
+using Ems.Application.Scheduling;
 using Ems.Application.Search;
 using Ems.Application.Sectors;
 using Ems.Domain.Participants;
@@ -33,6 +34,7 @@ public static class DependencyInjection
         services.AddScoped<IInviteService, InviteService>();
         services.AddScoped<ISearchService, SearchService>();
         services.AddScoped<IScheduleSheetService, ScheduleSheetService>();
+        services.AddScoped<IEventDayService, EventDayService>();
         services.AddOptions<EventOptions>();
         services.AddSingleton<EventCalendar>();
 

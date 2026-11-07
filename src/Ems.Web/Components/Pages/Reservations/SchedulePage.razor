@@ -8,9 +8,10 @@
 @inject IInviteService Invites
 @inject IDialogService Dialogs
 @inject BrowserFiles Files
+@inject NavigationManager Navigation
 @inject Feedback Feedback
 
-<PageHeader Title="Schedule" Eyebrow="Scheduling" Subtitle="Every meeting by time and venue. On the day, record how each one went: checked in, then a deal, a follow-up or no match.">
+<PageHeader Title="Schedule" Eyebrow="Scheduling" Subtitle="Every meeting by day, time and venue. Open one to see everything about it or move it. On the day, record how each went: checked in, then a deal, a follow-up or no match.">
     <Actions>
         <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Download" Disabled="@(!VisibleMeetings.Any())" OnClick="ExportAsync">Export CSV</MudButton>
         <MudButton Href="reservations/new" Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.EventAvailable">Book a meeting</MudButton>
@@ -33,6 +34,14 @@
                         <div class="ems-grid-toolbar">
                             <MudTextField @bind-Value="_search" Placeholder="Search people, sectors or venues" Variant="Variant.Outlined" Margin="Margin.Dense"
                                           Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Rounded.Search" Immediate="true" Clearable="true" Class="ems-grid-search" />
+                            <MudSelect T="DateOnly?" @bind-Value="_day" Label="Day" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ems-grid-filter"
+                                       ToStringFunc="@(day => day?.ToDisplayString() ?? "All days")">
+                                <MudSelectItem T="DateOnly?" Value="@((DateOnly?)null)">All days</MudSelectItem>
+                                @foreach (var day in MeetingDays)
+                                {
+                                    <MudSelectItem T="DateOnly?" Value="@day">@day.ToLongDisplayString()</MudSelectItem>
+                                }
+                            </MudSelect>
                             <MudSelect T="ReservationStatus?" @bind-Value="_status" Label="Status" Variant="Variant.Outlined" Margin="Margin.Dense" Class="ems-grid-filter">
                                 <MudSelectItem T="ReservationStatus?" Value="@ReservationStatus.Confirmed">Confirmed</MudSelectItem>
                                 <MudSelectItem T="ReservationStatus?" Value="@ReservationStatus.Cancelled">Cancelled</MudSelectItem>
@@ -50,8 +59,14 @@
                         </div>
                     </ToolBarContent>
                     <Columns>
-                        <PropertyColumn Property="meeting => meeting.Time.Start" Title="Time">
-                            <CellTemplate><span class="ems-nowrap ems-strong">@context.Item.Time.ToString()</span></CellTemplate>
+                        <PropertyColumn Property="meeting => meeting.Time" Title="When">
+                            <CellTemplate>
+                                <button type="button" class="ems-when-link" @onclick="() => OpenMeetingAsync(context.Item.Id)"
+                                        aria-label="@($"Open {context.Item.InvestorName} and {context.Item.PresenterName}, {context.Item.Time.ToDisplayStringWithDay()}")">
+                                    <span class="ems-nowrap ems-strong">@context.Item.Time.ToString()</span>
+                                    <span class="ems-person-meta ems-nowrap">@context.Item.Time.Day.ToLongDisplayString()</span>
+                                </button>
+                            </CellTemplate>
                         </PropertyColumn>
                         <PropertyColumn Property="meeting => meeting.InvestorName" Title="Investor">
                             <CellTemplate><div class="ems-person-name">@context.Item.InvestorName</div><div class="ems-person-meta">@context.Item.InvestorMobile</div></CellTemplate>
@@ -101,8 +116,19 @@
                         </PropertyColumn>
                         <TemplateColumn T="MeetingSummary" Sortable="false" CellClass="ems-actions-cell">
                             <CellTemplate>
+                                <MudTooltip Text="Details">
+                                    <MudIconButton Icon="@Icons.Material.Rounded.OpenInNew" Size="Size.Small" OnClick="() => OpenMeetingAsync(context.Item.Id)"
+                                                   aria-label="@($"Details of {context.Item.InvestorName} and {context.Item.PresenterName}")" />
+                                </MudTooltip>
                                 @if (context.Item.Status == ReservationStatus.Confirmed)
                                 {
+                                    @if (!context.Item.Outcome.IsHeld())
+                                    {
+                                        <MudTooltip Text="Change the time or room">
+                                            <MudIconButton Icon="@Icons.Material.Rounded.EditCalendar" Size="Size.Small" OnClick="() => OpenMeetingAsync(context.Item.Id, edit: true)"
+                                                           aria-label="@($"Change the time or room of {context.Item.InvestorName} and {context.Item.PresenterName}")" />
+                                        </MudTooltip>
+                                    }
                                     <MudTooltip Text="Add to calendar">
                                         <MudIconButton Icon="@Icons.Material.Rounded.EventAvailable" Size="Size.Small" Href="@($"meetings/{context.Item.Id}/invite.ics")"
                                                        download="" aria-label="@($"Calendar invite for {context.Item.InvestorName} and {context.Item.PresenterName}")" />
@@ -113,6 +139,11 @@
                                                      Disabled="@(Invites.WhatsAppLink(context.Item, toInvestor: true) is null)">@($"Message {context.Item.InvestorName}")</MudMenuItem>
                                         <MudMenuItem Href="@Invites.WhatsAppLink(context.Item, toInvestor: false)?.AbsoluteUri" Target="_blank"
                                                      Disabled="@(Invites.WhatsAppLink(context.Item, toInvestor: false) is null)">@($"Message {context.Item.PresenterName}")</MudMenuItem>
+                                    </MudMenu>
+                                    <MudMenu Icon="@Icons.Material.Rounded.MailOutline" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
+                                             AriaLabel="@($"Confirm by email with {context.Item.InvestorName} or {context.Item.PresenterName}")">
+                                        @EmailItem(context.Item, toInvestor: true)
+                                        @EmailItem(context.Item, toInvestor: false)
                                     </MudMenu>
                                     @if (!context.Item.Outcome.IsHeld())
                                     {
@@ -144,7 +175,7 @@
         }
         else
         {
-            <RoomBoard Hotels="_board" />
+            <RoomBoard Hotels="_board" OnOpenMeeting="@(id => OpenMeetingAsync(id))" />
         }
     </MudTabPanel>
 </MudTabs>
@@ -154,6 +185,7 @@
     private IReadOnlyList<HotelDetails>? _board;
     private ReservationStatus? _status = ReservationStatus.Confirmed;
     private MeetingOutcome? _outcome;
+    private DateOnly? _day;
     private string _search = string.Empty;
 
     private int ConfirmedCount => _meetings?.Count(meeting => meeting.Status == ReservationStatus.Confirmed) ?? 0;
@@ -167,11 +199,14 @@
     // Every word has to match one of the names, so "CIB Oltob" finds the meetings between the two of them.
     private IEnumerable<MeetingSummary> VisibleMeetings =>
         (_meetings ?? [])
+            .Where(meeting => _day is null || meeting.Time.Day == _day)
             .Where(meeting => _status is null || meeting.Status == _status)
             .Where(meeting => _outcome is null || (meeting.Status == ReservationStatus.Confirmed && meeting.Outcome == _outcome))
             .Where(meeting => _search.Split(' ', StringSplitOptions.RemoveEmptyEntries).All(word =>
-                new[] { meeting.InvestorName, meeting.PresenterName, meeting.SectorName, meeting.HotelName, meeting.RoomName }
+                new[] { meeting.InvestorName, meeting.PresenterName, meeting.SectorName, meeting.HotelName, meeting.RoomName, meeting.Time.Day.ToLongDisplayString() }
                     .Any(text => text.Contains(word, StringComparison.OrdinalIgnoreCase))));
+
+    private IEnumerable<DateOnly> MeetingDays => (_meetings ?? []).Select(meeting => meeting.Time.Day).Distinct().Order();
 
     protected override void OnParametersSet()
     {
@@ -188,6 +223,27 @@
     {
         _meetings = await Reservations.ListAsync(new MeetingQuery { Status = null });
         _board = await Hotels.GetBoardAsync();
+    }
+
+    private async Task OpenMeetingAsync(int reservationId, bool edit = false)
+    {
+        var parameters = new DialogParameters<MeetingDialog>
+        {
+            { dialog => dialog.ReservationId, reservationId },
+            { dialog => dialog.Edit, edit },
+        };
+        var options = new DialogOptions { MaxWidth = MaxWidth.Medium, FullWidth = true, CloseButton = true };
+        if (await Dialogs.OpenAsync<MeetingDialog>("Meeting", parameters, options) is not null)
+        {
+            await RefreshAsync();
+        }
+    }
+
+    private RenderFragment EmailItem(MeetingSummary meeting, bool toInvestor)
+    {
+        var name = toInvestor ? meeting.InvestorName : meeting.PresenterName;
+        var email = Invites.EmailLink(meeting, toInvestor, Navigation.ToAbsoluteUri($"meetings/{meeting.Id}/invite.ics"));
+        return @<MudMenuItem Href="@email?.AbsoluteUri" Disabled="@(email is null)">@(email is null ? $"{name} has no email on file" : $"Email {name}")</MudMenuItem>;
     }
 
     private async Task CancelAsync(MeetingSummary meeting)
@@ -215,10 +271,10 @@
 
     private async Task ExportAsync()
     {
-        string[] headers = ["Start", "End", "Hotel", "Room", "Sector", "Investor", "Investor mobile", "Presenter", "Presenter mobile", "Status", "Outcome", "Notes"];
+        string[] headers = ["Date", "Start", "End", "Hotel", "Room", "Sector", "Investor", "Investor mobile", "Presenter", "Presenter mobile", "Status", "Outcome", "Notes"];
         var rows = VisibleMeetings.Select(meeting => (IReadOnlyList<string?>)
         [
-            meeting.Time.Start.ToDisplayString(), meeting.Time.End.ToDisplayString(), meeting.HotelName, meeting.RoomName, meeting.SectorName,
+            meeting.Time.Day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), meeting.Time.Start.ToDisplayString(), meeting.Time.End.ToDisplayString(), meeting.HotelName, meeting.RoomName, meeting.SectorName,
             meeting.InvestorName, meeting.InvestorMobile, meeting.PresenterName, meeting.PresenterMobile, meeting.Status.ToString(),
             meeting.Status == ReservationStatus.Confirmed ? OutcomeDisplay.Label(meeting.Outcome) : null, meeting.Notes,
         ]);

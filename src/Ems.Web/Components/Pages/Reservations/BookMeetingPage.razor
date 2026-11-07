@@ -44,8 +44,8 @@
                 }
             </BookingStep>
 
-            <BookingStep Number="2" Title="Time" Disabled="@(_sectorId is null)" Done="@(_time is not null)"
-                         Hint="Hours inside the investor's window that have a free room and at least one matching presenter.">
+            <BookingStep Number="2" Title="Day and time" Disabled="@(_sectorId is null)" Done="@(_time is not null)"
+                         Hint="Hours inside the investor's windows, day by day, that have a free room and at least one matching presenter.">
                 @if (_options is null)
                 {
                     <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
@@ -60,15 +60,27 @@
                 }
                 else
                 {
-                    <div class="ems-options">
-                        @foreach (var option in _options)
-                        {
-                            <button type="button" class="@Selected(option == _time)" aria-pressed="@(option == _time)" @onclick="() => SelectTimeAsync(option)">
-                                <span class="ems-option-title">@option.Time.ToString()</span>
-                                <span class="ems-option-meta">@($"{Format.Plural(option.Presenters.Count, "presenter")} · {Format.Plural(option.RoomCount, "room")}")</span>
-                            </button>
-                        }
-                    </div>
+                    var optionDays = _options.Select(option => option.Time.Day).Distinct().Order().ToList();
+                    @if (optionDays.Count > 1)
+                    {
+                        <DayPicker Days="optionDays" Selected="_optionDays" SelectedChanged="FilterDays" AllowAll="true" Label="Days to show hours for" />
+                    }
+                    @foreach (var day in _options.Where(option => _optionDays.Count == 0 || _optionDays.Contains(option.Time.Day)).GroupBy(option => option.Time.Day))
+                    {
+                        <div class="ems-day-heading">
+                            @day.Key.ToLongDisplayString()
+                            <small>@Format.Plural(day.Count(), "open hour")</small>
+                        </div>
+                        <div class="ems-options">
+                            @foreach (var option in day)
+                            {
+                                <button type="button" class="@Selected(option == _time)" aria-pressed="@(option == _time)" @onclick="() => SelectTimeAsync(option)">
+                                    <span class="ems-option-title">@option.Time.ToString()</span>
+                                    <span class="ems-option-meta">@($"{Format.Plural(option.Presenters.Count, "presenter")} · {Format.Plural(option.RoomCount, "room")}")</span>
+                                </button>
+                            }
+                        </div>
+                    }
                 }
 
                 @if (_misses.Count > 0)
@@ -154,8 +166,8 @@
                 <dd>@(_investor?.Name ?? "—")</dd>
                 <dt>Sector</dt>
                 <dd>@(SelectedSectorName ?? "—")</dd>
-                <dt>Time</dt>
-                <dd>@(_time?.Time.ToString() ?? "—")</dd>
+                <dt>When</dt>
+                <dd>@(_time?.Time.ToDisplayStringWithDay() ?? "—")</dd>
                 <dt>Presenter</dt>
                 <dd>@(_presenter?.Name ?? "—")</dd>
                 <dt>Venue</dt>
@@ -186,6 +198,7 @@
     private IReadOnlyList<TimeOption>? _options;
     private IReadOnlyList<MissedPresenter> _misses = [];
     private IReadOnlyDictionary<int, TravelNote> _travelNotes = new Dictionary<int, TravelNote>();
+    private IReadOnlyCollection<DateOnly> _optionDays = [];
     private TimeOption? _time;
     private PresenterOption? _presenter;
     private HotelOption? _hotel;
@@ -206,8 +219,12 @@
     private IReadOnlyList<SectorSummary> InvestorSectorTiles =>
         [.. InvestorSectors.Select(window => new SectorSummary(window.SectorId, window.SectorName, window.SectorIcon))];
 
-    private string InvestorHours(int sectorId) =>
-        string.Join(", ", _investor!.Availability.Where(window => window.SectorId == sectorId).Select(window => window.Time.ToString()));
+    private string InvestorHours(int sectorId)
+    {
+        var windows = _investor!.Availability.Where(window => window.SectorId == sectorId).ToList();
+        var manyDays = _investor.Availability.Select(window => window.Time.Day).Distinct().Count() > 1;
+        return string.Join(", ", windows.Select(window => manyDays ? $"{window.Time.Day.ToString("ddd", System.Globalization.CultureInfo.InvariantCulture)} {window.Time}" : window.Time.ToString()));
+    }
 
     private IReadOnlyList<DayTimeline.Lane> InvestorLanes =>
     [
@@ -257,6 +274,18 @@
         await LoadOptionsAsync();
     }
 
+    // Showing fewer days drops a chosen hour that's no longer on screen.
+    private void FilterDays(IReadOnlyCollection<DateOnly> days)
+    {
+        _optionDays = days;
+        if (_time is not null && days.Count > 0 && !days.Contains(_time.Time.Day))
+        {
+            _time = null;
+            _presenter = null;
+            SelectHotel(null);
+        }
+    }
+
     private async Task SelectTimeAsync(TimeOption option)
     {
         _time = option;
@@ -302,7 +331,7 @@
         {
             var request = new BookingRequest(_investor!.Id, _presenter!.Id, _sectorId!.Value, _room!.SlotId, _notes);
             var outcome = await Booking.BookAsync(request);
-            if (Feedback.Report(outcome, $"Booked: {_investor.Name} meets {_presenter.Name} at {_time!.Time.Start.ToDisplayString()} in {_hotel!.Name}, {_room.Name}"))
+            if (Feedback.Report(outcome, $"Booked: {_investor.Name} meets {_presenter.Name} on {_time!.Time.Day.ToDisplayString()} at {_time.Time.Start.ToDisplayString()} in {_hotel!.Name}, {_room.Name}"))
             {
                 _notes = null;
             }
@@ -381,6 +410,7 @@
 
         _options = null;
         _misses = [];
+        _optionDays = [];
         _travelNotes = new Dictionary<int, TravelNote>();
         _time = null;
         _presenter = null;

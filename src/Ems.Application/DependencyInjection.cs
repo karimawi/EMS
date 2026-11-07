@@ -28,6 +28,7 @@ public static class DependencyInjection
         services.AddScoped<IParticipantService<Investor>, ParticipantService<Investor>>();
         services.AddScoped<IParticipantService<Presenter>, ParticipantService<Presenter>>();
         services.AddScoped<ICompanyIconService, CompanyIconService>();
+        services.AddSingleton<ICompanyIconBackfill, CompanyIconBackfill>();
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<IReservationService, ReservationService>();
         services.AddScoped<IDashboardService, DashboardService>();

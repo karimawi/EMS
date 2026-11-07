@@ -25,7 +25,11 @@ public sealed record MeetingSummary(
     DateTime CreatedAtUtc,
     DateTime? CancelledAtUtc,
     string? CancellationReason,
-    MeetingOutcome Outcome = MeetingOutcome.Scheduled);
+    MeetingOutcome Outcome = MeetingOutcome.Scheduled,
+    string? InvestorEmail = null,
+    string? PresenterEmail = null,
+    Guid? InvestorIconId = null,
+    Guid? PresenterIconId = null);
 
 /// <summary>Filters for listing meetings. Anything left unset matches everything.</summary>
 public sealed record MeetingQuery
@@ -43,6 +47,9 @@ public sealed record MeetingQuery
     public int? PresenterId { get; init; }
 
     public int? ReservationId { get; init; }
+
+    /// <summary>Only the meetings on this day of the event.</summary>
+    public DateOnly? Day { get; init; }
 }
 
 public sealed record BookingRequest(int InvestorId, int PresenterId, int SectorId, int SlotId, string? Notes = null);
@@ -59,6 +66,12 @@ public sealed record PresenterOption(int Id, string Name, string Mobile, Guid? I
 public sealed record HotelOption(int Id, string Name, string City, Guid? IconId, IReadOnlyList<RoomOption> Rooms);
 
 public sealed record RoomOption(int SlotId, int RoomId, string Name, int Capacity);
+
+/// <summary>
+/// A time a booked meeting could move to, with the rooms free then. The meeting's own slot is one of them, marked
+/// <see cref="IsCurrent"/>, so a change of room alone is possible too.
+/// </summary>
+public sealed record MoveOption(TimeRange Time, IReadOnlyList<HotelOption> Hotels, bool IsCurrent);
 
 /// <summary>A presenter who offers the sector but can't meet the investor at any open hour, and a sentence saying why.</summary>
 public sealed record MissedPresenter(int Id, string Name, Guid? IconId, MissReason Reason, string Why);

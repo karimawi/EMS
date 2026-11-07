@@ -95,6 +95,38 @@ public sealed class Reservation : Entity
     }
 
     /// <summary>
+    /// Moves the meeting to another room slot, at another time or in another room. Who's meeting and what about stay
+    /// the same: changing those means cancelling and booking a new meeting.
+    /// </summary>
+    /// <remarks>
+    /// As with <see cref="Confirm"/>, the booking code checks the scheduling rules first. Moving renews both
+    /// participants' concurrency stamps, so it can't race a booking for either of them.
+    /// </remarks>
+    public void MoveTo(RoomSlot slot)
+    {
+        ArgumentNullException.ThrowIfNull(slot);
+
+        if (Status == ReservationStatus.Cancelled)
+        {
+            throw new DomainException("This meeting was cancelled, so it can't be moved. Book a new one instead.");
+        }
+
+        if (Outcome.IsHeld())
+        {
+            throw new DomainException(
+                "This meeting has already taken place, so it can't be moved. If it was checked in by mistake, set it back to Scheduled first.");
+        }
+
+        Investor.RenewConcurrencyStamp();
+        Presenter.RenewConcurrencyStamp();
+        RoomSlot = slot;
+        RoomSlotId = slot.Id;
+    }
+
+    /// <summary>Replaces the notes on the meeting. Blank notes clear them.</summary>
+    public void UpdateNotes(string? notes) => Notes = Text.Optional(notes, "Notes", NotesMaxLength);
+
+    /// <summary>
     /// Records how the meeting went: checked in, then a deal, a follow-up or no match. Organizers can correct it in any
     /// direction, including back to <see cref="MeetingOutcome.Scheduled"/>, since mistakes happen on a busy day.
     /// </summary>

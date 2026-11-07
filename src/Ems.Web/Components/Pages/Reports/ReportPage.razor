@@ -1,12 +1,14 @@
 @page "/report"
 @using Ems.Application.Hotels
 @using Ems.Application.Reservations
+@using Ems.Application.Scheduling
 @using Ems.Application.Sectors
 @using Ems.Domain.Reservations
 @using Microsoft.Extensions.Options
 @inject IReservationService Reservations
 @inject IHotelService Hotels
 @inject ISectorService Sectors
+@inject IEventDayService EventDays
 @inject IOptions<ReportingOptions> ReportingOptions
 @inject BrowserFiles Files
 @inject TimeProvider Clock
@@ -21,14 +23,22 @@
 <LiveUpdates Areas="DataArea.All" OnChanged="LoadAsync" />
 
 <div class="ems-report-filters">
-    <MudSelect T="int?" Value="_hotelId" ValueChanged="@((int? hotelId) => FilterAsync(hotelId, _sectorId))" Label="Hotel" Variant="Variant.Outlined" Margin="Margin.Dense">
+    <MudSelect T="DateOnly?" Value="_day" ValueChanged="@((DateOnly? day) => FilterAsync(_hotelId, _sectorId, day))" Label="Day" Variant="Variant.Outlined" Margin="Margin.Dense"
+               ToStringFunc="@(day => day?.ToLongDisplayString() ?? "All days")">
+        <MudSelectItem T="DateOnly?" Value="@((DateOnly?)null)">All days</MudSelectItem>
+        @foreach (var day in _days)
+        {
+            <MudSelectItem T="DateOnly?" Value="@day">@day.ToLongDisplayString()</MudSelectItem>
+        }
+    </MudSelect>
+    <MudSelect T="int?" Value="_hotelId" ValueChanged="@((int? hotelId) => FilterAsync(hotelId, _sectorId, _day))" Label="Hotel" Variant="Variant.Outlined" Margin="Margin.Dense">
         <MudSelectItem T="int?" Value="@((int?)null)">All hotels</MudSelectItem>
         @foreach (var hotel in _hotels)
         {
             <MudSelectItem T="int?" Value="@hotel.Id">@hotel.Name</MudSelectItem>
         }
     </MudSelect>
-    <MudSelect T="int?" Value="_sectorId" ValueChanged="@((int? sectorId) => FilterAsync(_hotelId, sectorId))" Label="Sector" Variant="Variant.Outlined" Margin="Margin.Dense">
+    <MudSelect T="int?" Value="_sectorId" ValueChanged="@((int? sectorId) => FilterAsync(_hotelId, sectorId, _day))" Label="Sector" Variant="Variant.Outlined" Margin="Margin.Dense">
         <MudSelectItem T="int?" Value="@((int?)null)">All sectors</MudSelectItem>
         @foreach (var sector in _sectors)
         {
@@ -53,6 +63,7 @@
                     </div>
                     <div class="ems-report-stats">
                         <span><strong>@_meetings.Count</strong> meetings</span>
+                        <span><strong>@_meetings.Select(meeting => meeting.Time.Day).Distinct().Count()</strong> days</span>
                         <span><strong>@_meetings.Select(meeting => meeting.HotelId).Distinct().Count()</strong> hotels</span>
                         <span><strong>@_meetings.Select(meeting => meeting.InvestorId).Distinct().Count()</strong> investors</span>
                         <span><strong>@_meetings.Select(meeting => meeting.PresenterId).Distinct().Count()</strong> presenters</span>
@@ -64,34 +75,38 @@
                     <EmptyState Icon="@Icons.Material.Rounded.EventBusy" Title="No reserved time slots match these filters" />
                 }
 
-                @foreach (var hotel in _meetings.GroupBy(meeting => meeting.HotelName).OrderBy(group => group.Key))
+                @foreach (var day in _meetings.GroupBy(meeting => meeting.Time.Day).OrderBy(group => group.Key))
                 {
-                    <section class="ems-report-group">
-                        <h3>@hotel.Key <span>@Format.Plural(hotel.Count(), "meeting")</span></h3>
-                        @foreach (var room in hotel.GroupBy(meeting => meeting.RoomName).OrderBy(group => group.Key))
-                        {
-                            <h4>@room.Key</h4>
-                            <table class="ems-report-table">
-                                <thead>
-                                    <tr><th>Time</th><th>Investor</th><th>Investor mobile</th><th>Presenter</th><th>Presenter mobile</th><th>Sector</th><th>Outcome</th></tr>
-                                </thead>
-                                <tbody>
-                                    @foreach (var meeting in room.OrderBy(meeting => meeting.Time.Start))
-                                    {
-                                        <tr>
-                                            <td class="ems-nowrap" data-label="Time">@meeting.Time.ToString()</td>
-                                            <td data-label="Investor">@meeting.InvestorName</td>
-                                            <td class="ems-nowrap" data-label="Investor mobile">@meeting.InvestorMobile</td>
-                                            <td data-label="Presenter">@meeting.PresenterName</td>
-                                            <td class="ems-nowrap" data-label="Presenter mobile">@meeting.PresenterMobile</td>
-                                            <td data-label="Sector">@meeting.SectorName</td>
-                                            <td data-label="Outcome" class="@(meeting.Outcome.IsInterest() ? "ems-report-interest" : meeting.Outcome.IsHeld() ? null : "ems-report-muted")">@OutcomeDisplay.Label(meeting.Outcome)</td>
-                                        </tr>
-                                    }
-                                </tbody>
-                            </table>
-                        }
-                    </section>
+                    <h2 class="ems-report-day">@day.Key.ToString("dddd d MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture) <span>@Format.Plural(day.Count(), "meeting")</span></h2>
+                    @foreach (var hotel in day.GroupBy(meeting => meeting.HotelName).OrderBy(group => group.Key))
+                    {
+                        <section class="ems-report-group">
+                            <h3>@hotel.Key <span>@Format.Plural(hotel.Count(), "meeting")</span></h3>
+                            @foreach (var room in hotel.GroupBy(meeting => meeting.RoomName).OrderBy(group => group.Key))
+                            {
+                                <h4>@room.Key</h4>
+                                <table class="ems-report-table">
+                                    <thead>
+                                        <tr><th>Time</th><th>Investor</th><th>Investor mobile</th><th>Presenter</th><th>Presenter mobile</th><th>Sector</th><th>Outcome</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var meeting in room.OrderBy(meeting => meeting.Time.Start))
+                                        {
+                                            <tr>
+                                                <td class="ems-nowrap" data-label="Time">@meeting.Time.ToString()</td>
+                                                <td data-label="Investor">@meeting.InvestorName</td>
+                                                <td class="ems-nowrap" data-label="Investor mobile">@meeting.InvestorMobile</td>
+                                                <td data-label="Presenter">@meeting.PresenterName</td>
+                                                <td class="ems-nowrap" data-label="Presenter mobile">@meeting.PresenterMobile</td>
+                                                <td data-label="Sector">@meeting.SectorName</td>
+                                                <td data-label="Outcome" class="@(meeting.Outcome.IsInterest() ? "ems-report-interest" : meeting.Outcome.IsHeld() ? null : "ems-report-muted")">@OutcomeDisplay.Label(meeting.Outcome)</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            }
+                        </section>
+                    }
                 }
 
                 <footer class="ems-report-foot">@($"Generated {Clock.GetUtcNow():yyyy-MM-dd HH:mm} UTC by EFG Events")</footer>
@@ -100,12 +115,12 @@
     </MudTabPanel>
 
     <MudTabPanel Text="SQL Server Reporting Services" Icon="@Icons.Material.Rounded.Analytics">
-        @if (ReportingOptions.Value.MeetingScheduleUrl(_hotelId, _sectorId) is { } reportUrl)
+        @if (ReportingOptions.Value.MeetingScheduleUrl(_hotelId, _sectorId, _day) is { } reportUrl)
         {
             <div class="ems-ssrs-actions">
                 <MudButton Href="@reportUrl.ToString()" Target="_blank" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.OpenInNew">Open in SSRS</MudButton>
-                <MudButton Href="@ReportingOptions.Value.MeetingScheduleUrl(_hotelId, _sectorId, "PDF")!.ToString()" Target="_blank" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.PictureAsPdf">PDF</MudButton>
-                <MudButton Href="@ReportingOptions.Value.MeetingScheduleUrl(_hotelId, _sectorId, "EXCELOPENXML")!.ToString()" Target="_blank" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.TableView">Excel</MudButton>
+                <MudButton Href="@ReportingOptions.Value.MeetingScheduleUrl(_hotelId, _sectorId, _day, "PDF")!.ToString()" Target="_blank" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.PictureAsPdf">PDF</MudButton>
+                <MudButton Href="@ReportingOptions.Value.MeetingScheduleUrl(_hotelId, _sectorId, _day, "EXCELOPENXML")!.ToString()" Target="_blank" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.TableView">Excel</MudButton>
             </div>
             <iframe src="@reportUrl" class="ems-ssrs-frame" title="SSRS meeting schedule report"></iframe>
         }
@@ -121,7 +136,7 @@
                     <li>Point the <code>EMS</code> shared data source at your database and deploy the project to your report server.</li>
                     <li>Set <code>Reporting:ReportServerUrl</code> in <code>appsettings.json</code>, for example <code>http://localhost/ReportServer</code>.</li>
                 </ol>
-                <MudText Typo="Typo.body2" Class="mud-text-secondary">This tab then shows the live SSRS report, filtered by the hotel and sector chosen above, with PDF and Excel exports.</MudText>
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">This tab then shows the live SSRS report, filtered by the day, hotel and sector chosen above, with PDF and Excel exports.</MudText>
             </MudPaper>
         }
     </MudTabPanel>
@@ -131,11 +146,13 @@
     private IReadOnlyList<MeetingSummary>? _meetings;
     private IReadOnlyList<HotelSummary> _hotels = [];
     private IReadOnlyList<SectorSummary> _sectors = [];
+    private IReadOnlyList<DateOnly> _days = [];
     private int? _hotelId;
     private int? _sectorId;
+    private DateOnly? _day;
 
     private string FilterSummary =>
-        $"{_hotels.FirstOrDefault(hotel => hotel.Id == _hotelId)?.Name ?? "All hotels"} · {_sectors.FirstOrDefault(sector => sector.Id == _sectorId)?.Name ?? "All sectors"}";
+        $"{_day?.ToLongDisplayString() ?? "All days"} · {_hotels.FirstOrDefault(hotel => hotel.Id == _hotelId)?.Name ?? "All hotels"} · {_sectors.FirstOrDefault(sector => sector.Id == _sectorId)?.Name ?? "All sectors"}";
 
     protected override Task OnInitializedAsync() => LoadAsync();
 
@@ -143,23 +160,24 @@
     {
         _hotels = await Hotels.ListAsync();
         _sectors = await Sectors.ListAsync();
-        _meetings = await Reservations.ListAsync(new MeetingQuery { HotelId = _hotelId, SectorId = _sectorId });
+        _days = await EventDays.ListAsync();
+        _meetings = await Reservations.ListAsync(new MeetingQuery { HotelId = _hotelId, SectorId = _sectorId, Day = _day });
     }
 
-    private Task FilterAsync(int? hotelId, int? sectorId)
+    private Task FilterAsync(int? hotelId, int? sectorId, DateOnly? day)
     {
-        (_hotelId, _sectorId) = (hotelId, sectorId);
+        (_hotelId, _sectorId, _day) = (hotelId, sectorId, day);
         return LoadAsync();
     }
 
     private async Task ExportAsync()
     {
-        string[] headers = ["Hotel", "Conference room", "Start", "End", "Investor", "Investor mobile", "Presenter", "Presenter mobile", "Sector", "Outcome"];
+        string[] headers = ["Date", "Hotel", "Conference room", "Start", "End", "Investor", "Investor mobile", "Presenter", "Presenter mobile", "Sector", "Outcome"];
         var rows = _meetings!
-            .OrderBy(meeting => meeting.HotelName).ThenBy(meeting => meeting.RoomName).ThenBy(meeting => meeting.Time.Start)
+            .OrderBy(meeting => meeting.Time.Day).ThenBy(meeting => meeting.HotelName).ThenBy(meeting => meeting.RoomName).ThenBy(meeting => meeting.Time.Start)
             .Select(meeting => (IReadOnlyList<string?>)
             [
-                meeting.HotelName, meeting.RoomName, meeting.Time.Start.ToDisplayString(), meeting.Time.End.ToDisplayString(),
+                meeting.Time.Day.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture), meeting.HotelName, meeting.RoomName, meeting.Time.Start.ToDisplayString(), meeting.Time.End.ToDisplayString(),
                 meeting.InvestorName, meeting.InvestorMobile, meeting.PresenterName, meeting.PresenterMobile, meeting.SectorName,
                 OutcomeDisplay.Label(meeting.Outcome),
             ]);

@@ -32,7 +32,7 @@
 </div>
 
 @code {
-    private const string AcceptedTypes = "image/png,image/jpeg,image/gif,image/webp,image/svg+xml,image/x-icon,.ico";
+    private const string AcceptedTypes = "image/png,image/jpeg,image/gif,image/webp,image/bmp,image/svg+xml,image/x-icon,.ico";
 
     private CancellationTokenSource? _lookup;
     private Uri? _website;
@@ -128,14 +128,14 @@
         byte[] content;
         try
         {
-            await using var upload = file.OpenReadStream(CompanyIcon.MaxBytes);
+            await using var upload = file.OpenReadStream(CompanyIcon.MaxSourceBytes);
             using var buffer = new MemoryStream();
             await upload.CopyToAsync(buffer);
             content = buffer.ToArray();
         }
         catch (IOException)
         {
-            _uploadError = $"Icons can be up to {CompanyIcon.MaxBytes / 1024} KB. Try a smaller image.";
+            _uploadError = $"Pictures can be up to {CompanyIcon.MaxSourceBytes / 1024 / 1024} MB. Try a smaller one.";
             return;
         }
 

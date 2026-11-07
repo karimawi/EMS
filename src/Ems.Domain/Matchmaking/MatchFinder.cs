@@ -35,7 +35,7 @@ public static class MatchFinder
                     .Select(presenter => presenter.ParticipantId)],
                 [.. hour.Select(slot => slot.SlotId).Order()]))
             .Where(option => option.PresenterIds.Count > 0)
-            .OrderBy(option => option.Time.Start)
+            .OrderBy(option => option.Time)
             .ToList();
     }
 
@@ -53,7 +53,7 @@ public static class MatchFinder
         ArgumentNullException.ThrowIfNull(presenters);
         ArgumentNullException.ThrowIfNull(openSlots);
 
-        var openTimes = openSlots.Select(slot => slot.Time).Distinct().OrderBy(time => time.Start).ToList();
+        var openTimes = openSlots.Select(slot => slot.Time).Distinct().Order().ToList();
         var misses = new List<MissedMatch>();
         foreach (var presenter in presenters)
         {

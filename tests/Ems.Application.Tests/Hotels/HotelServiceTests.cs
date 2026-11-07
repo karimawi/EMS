@@ -1,5 +1,6 @@
 using Ems.Application.Common;
 using Ems.Application.Hotels;
+using Ems.Application.Scheduling;
 using Ems.Application.Organizations;
 using Ems.Application.Reservations;
 using Ems.Application.Tests.Support;
@@ -85,7 +86,7 @@ public sealed class HotelServiceTests : IAsyncLifetime
     {
         _db.Icons.Offer("https://fourseasons.com/", Images.Png(3));
         var input = new HotelInput { Name = "Four Seasons Nile Plaza", City = "Cairo", Website = "fourseasons.com" };
-        input.UploadedIcon = _db.Get<ICompanyIconService>().CheckUpload(Images.Gif()).Value;
+        input.UploadedIcon = _db.Get<ICompanyIconService>().CheckUpload(Images.RealGif()).Value;
 
         var hotel = (await Hotels.GetAsync((await Hotels.CreateAsync(input)).Value))!;
 
@@ -104,10 +105,34 @@ public sealed class HotelServiceTests : IAsyncLifetime
     [Fact]
     public async Task Adding_a_range_of_slots_skips_the_ones_that_overlap()
     {
-        var added = await Hotels.AddSlotsAsync(_brief.Room2Id, [At(12), At(13), At(13, 30), At(14), At(16)]);
+        var added = await Hotels.AddSlotsAsync(_brief.Room2Id, [Day], [At(12), At(13), At(13, 30), At(14), At(16)]);
 
         Assert.Equal(3, added.Value.Added);
         Assert.Equal(["1:00 PM – 2:00 PM", "1:30 PM – 2:30 PM"], added.Value.Skipped.Select(time => time.ToString()));
+    }
+
+    [Fact]
+    public async Task The_same_hours_can_go_on_several_days_and_only_clash_on_the_same_day()
+    {
+        var added = await Hotels.AddSlotsAsync(_brief.Room2Id, [NextDay, Day], [At(13), At(14)]);
+
+        Assert.Equal(3, added.Value.Added);
+        Assert.Equal([Hours(13, 14)], added.Value.Skipped);
+        var room = (await Hotels.GetAsync(_brief.HiltonId))!.Rooms.Single(room => room.Id == _brief.Room2Id);
+        Assert.Equal(
+            [Hours(13, 14), Hours(14, 15), Hours(15, 16), Hours(13, 14, NextDay), Hours(14, 15, NextDay)],
+            room.Slots.Select(slot => slot.Time));
+    }
+
+    [Fact]
+    public async Task The_event_days_are_the_days_with_room_slots()
+    {
+        var days = _db.Get<IEventDayService>();
+        Assert.Equal([Day], await days.ListAsync());
+
+        await _db.SlotsAsync(_brief.Room1Id, NextDay.AddDays(1), 9);
+
+        Assert.Equal([Day, NextDay.AddDays(1)], await days.ListAsync());
     }
 
     [Fact]

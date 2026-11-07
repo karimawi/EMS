@@ -30,8 +30,17 @@
     </div>
     <Routes @rendermode="RenderMode" />
     <ReconnectModal />
+    @* Blazor shows this if the server has to end the page's session after an error, so the page never just freezes. *@
+    <div id="blazor-error-ui" role="alert" data-nosnippet>
+        <div class="ems-error-bar">
+            <span>Something went wrong and this page stopped responding.</span>
+            <a href="" class="reload">Reload</a>
+            <button type="button" class="dismiss" aria-label="Dismiss">&times;</button>
+        </div>
+    </div>
     <script src="@Assets["_framework/blazor.web.js"]"></script>
     <script src="@Assets["_content/MudBlazor/MudBlazor.min.js"]"></script>
+    <script src="@Assets["js/recovery.js"]"></script>
 </body>
 
 </html>

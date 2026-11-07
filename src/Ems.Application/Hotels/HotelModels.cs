@@ -39,7 +39,7 @@ public sealed record SlotDetails(int Id, TimeRange Time, SlotBooking? Booking)
 
 public sealed record SlotBooking(int ReservationId, string InvestorName, string PresenterName, string SectorName);
 
-/// <summary>How many of the requested slots were added, and which ones we skipped because they overlap existing slots.</summary>
+/// <summary>How many of the requested slots were added, and which ones, with their days, we skipped because they overlap existing slots.</summary>
 public sealed record SlotBatchResult(int Added, IReadOnlyList<TimeRange> Skipped);
 
 public sealed class HotelInput : IIconForm

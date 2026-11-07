@@ -11,6 +11,15 @@ public sealed class CompanyIcon
     /// <summary>Plenty for an icon. Anything bigger is almost certainly a photo or a banner.</summary>
     public const int MaxBytes = 256 * 1024;
 
+    /// <summary>
+    /// The biggest picture we'll take in, before it's squared and scaled down. Large logos are fine; they come out at
+    /// <see cref="MaxPixels"/> pixels a side.
+    /// </summary>
+    public const int MaxSourceBytes = 2 * 1024 * 1024;
+
+    /// <summary>Icons are square and at most this many pixels a side, the way logo.dev serves logos.</summary>
+    public const int MaxPixels = 800;
+
     public const int ContentTypeMaxLength = 32;
 
     public const int SourceUrlMaxLength = 2048;

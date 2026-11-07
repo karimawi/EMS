@@ -14,18 +14,18 @@ internal static class MissExplanations
         return miss.Reason switch
         {
             MissReason.AlreadyMeeting =>
-                $"Already meeting {names.Investor} at {miss.Conflicts[0].Time.Start.ToDisplayString()}. A company pitches to each investor only once.",
+                $"Already meeting {names.Investor} at {OnDays([miss.Conflicts[0].Time], Start)}. A company pitches to each investor only once.",
             MissReason.NoSharedHours =>
                 $"Their {names.Sector} hours ({Hours(presenter, sectorId)}) never overlap {names.Investor}'s ({Hours(investor, sectorId)}) long enough for a meeting.",
             MissReason.NoFreeRoom =>
-                $"Both are available {List(miss.SharedTime.Select(time => time.ToString()))}, but no room has a slot open then.",
+                $"Both are available {OnDays(miss.SharedTime, Span)}, but no room has a slot open then.",
             MissReason.Busy =>
-                $"Both are available {List(miss.SharedTime.Select(time => time.ToString()))}, but {WhoIsBooked(miss.Conflicts, names)}.",
+                $"Both are available {OnDays(miss.SharedTime, Span)}, but {WhoIsBooked(miss.Conflicts, names)}.",
             _ => throw new ArgumentOutOfRangeException(nameof(miss), miss.Reason, "Unknown miss reason."),
         };
     }
 
-    // "MediLink is already booked at 1:00 PM and 2:00 PM, and CIB at 3:00 PM"
+    // "MediLink is already booked at 1:00 PM and 2:00 PM on Sat 7 Nov, and CIB at 3:00 PM on Sat 7 Nov"
     private static string WhoIsBooked(IReadOnlyList<HourConflict> conflicts, MatchNames names)
     {
         var presenterBusy = BusyHours(conflicts, MeetingConflict.PresenterBusy);
@@ -39,10 +39,21 @@ internal static class MissExplanations
     }
 
     private static string BusyHours(IEnumerable<HourConflict> conflicts, MeetingConflict who) =>
-        List(conflicts.Where(conflict => conflict.Conflict == who).Select(conflict => conflict.Time.Start.ToDisplayString()));
+        OnDays(conflicts.Where(conflict => conflict.Conflict == who).Select(conflict => conflict.Time), Start);
 
     private static string Hours(ParticipantAgenda agenda, int sectorId) =>
-        List(agenda.Windows.Where(window => window.SectorId == sectorId).OrderBy(window => window.Time.Start).Select(window => window.Time.ToString()));
+        OnDays(agenda.Windows.Where(window => window.SectorId == sectorId).Select(window => window.Time), Span);
+
+    private static string Start(TimeRange time) => time.Start.ToDisplayString();
+
+    private static string Span(TimeRange time) => time.ToString();
+
+    // Times grouped by their day: "1:00 PM and 2:00 PM on Sat 7 Nov", or "1:00 PM on Sat 7 Nov; 3:00 PM on Sun 8 Nov".
+    private static string OnDays(IEnumerable<TimeRange> times, Func<TimeRange, string> format) =>
+        string.Join("; ", times
+            .GroupBy(time => time.Day)
+            .OrderBy(day => day.Key)
+            .Select(day => $"{List(day.Order().Select(format))} on {day.Key.ToDisplayString()}"));
 
     // "a", "a and b", "a, b and c"
     private static string List(IEnumerable<string> items)

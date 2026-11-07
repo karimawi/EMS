@@ -129,6 +129,9 @@ namespace Ems.Infrastructure.Persistence.Migrations
                     b.Property<int>("ConferenceRoomId")
                         .HasColumnType("int");
 
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
                     b.Property<TimeOnly>("EndTime")
                         .HasPrecision(0)
                         .HasColumnType("time(0)");
@@ -139,7 +142,9 @@ namespace Ems.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ConferenceRoomId", "StartTime")
+                    b.HasIndex("Date", "StartTime");
+
+                    b.HasIndex("ConferenceRoomId", "Date", "StartTime")
                         .IsUnique();
 
                     b.ToTable("RoomSlots", null, t =>
@@ -156,6 +161,11 @@ namespace Ems.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Detail")
+                        .HasMaxLength(400)
+                        .HasColumnType("nvarchar(400)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
                     b.Property<string>("FileName")
                         .IsRequired()
                         .HasMaxLength(260)
@@ -167,9 +177,21 @@ namespace Ems.Infrastructure.Persistence.Migrations
                         .HasColumnType("nvarchar(150)")
                         .UseCollation("Latin1_General_100_CI_AS");
 
+                    b.Property<string>("ParticipantNameInserted")
+                        .HasMaxLength(150)
+                        .HasColumnType("nvarchar(150)")
+                        .UseCollation("Latin1_General_100_CI_AS");
+
                     b.Property<DateTime>("ProcessedAt")
                         .HasPrecision(3)
                         .HasColumnType("datetime2(3)");
+
+                    b.Property<string>("RecordType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Hotel");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -181,8 +203,13 @@ namespace Ems.Infrastructure.Persistence.Migrations
                     b.HasIndex("ProcessedAt")
                         .IsDescending();
 
+                    b.HasIndex("RecordType", "ProcessedAt")
+                        .IsDescending(false, true);
+
                     b.ToTable("ETL_ImportLogs", null, t =>
                         {
+                            t.HasCheckConstraint("CK_ETL_ImportLogs_RecordType", "[RecordType] IN ('Hotel', 'Investor', 'Presenter', 'Participant')");
+
                             t.HasCheckConstraint("CK_ETL_ImportLogs_Status", "[Status] IN ('Inserted', 'Skipped', 'Rejected')");
                         });
                 });
@@ -567,6 +594,9 @@ namespace Ems.Infrastructure.Persistence.Migrations
 
                             SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
 
+                            b1.Property<DateOnly>("Date")
+                                .HasColumnType("date");
+
                             b1.Property<TimeOnly>("EndTime")
                                 .HasPrecision(0)
                                 .HasColumnType("time(0)");
@@ -626,6 +656,9 @@ namespace Ems.Infrastructure.Persistence.Migrations
                                 .HasColumnType("int");
 
                             SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<DateOnly>("Date")
+                                .HasColumnType("date");
 
                             b1.Property<TimeOnly>("EndTime")
                                 .HasPrecision(0)

@@ -1,6 +1,12 @@
 @using System.Globalization
+@using Ems.Application.Invites
+@implements IDisposable
+@inject EventCalendar Calendar
 
-@* The day at a glance, one lane per sector. Availability shows as light bars and booked meetings as solid ones. *@
+@*
+    The day at a glance, one lane per sector. Availability shows as light bars and booked meetings as solid ones. When
+    the lanes cover several days, each day gets its own rows, and a red line marks the time right now on today's rows.
+*@
 <div class="@($"ems-timeline{(Compact ? " is-compact" : string.Empty)}")">
     @if (!Compact)
     {
@@ -11,30 +17,51 @@
             }
         </div>
     }
-    @foreach (var lane in Lanes)
+    @foreach (var day in _days)
     {
-        <div class="ems-timeline-lane">
-            @if (!Compact)
-            {
-                <div class="ems-timeline-label" title="@lane.Label">@lane.Label</div>
-            }
-            <div class="ems-timeline-track" role="img" aria-label="@Describe(lane)">
-                @foreach (var window in lane.Windows)
+        var isToday = day.Date == Calendar.Today;
+        @if (!Compact && _days.Count > 1)
+        {
+            <div class="ems-timeline-day">@(isToday ? $"Today · {day.Date.ToLongDisplayString()}" : day.Date.ToLongDisplayString())</div>
+        }
+        @foreach (var row in day.Rows)
+        {
+            <div class="@($"ems-timeline-lane{(Compact && _days.Count > 1 ? " has-day" : string.Empty)}")">
+                @if (!Compact)
                 {
-                    <span class="ems-timeline-window" style="@Position(window)" title="@($"{lane.Label}: available {window}")"></span>
+                    <div class="ems-timeline-label" title="@row.Label">@row.Label</div>
                 }
-                @foreach (var meeting in lane.Meetings)
+                else if (_days.Count > 1)
                 {
-                    <span class="ems-timeline-meeting" style="@Position(meeting)" title="@($"Meeting {meeting}")"></span>
+                    <span class="@($"ems-timeline-daytag{(isToday ? " is-today" : string.Empty)}")" title="@day.Date.ToLongDisplayString()">@day.Date.ToString("ddd", CultureInfo.InvariantCulture)</span>
                 }
+                <div class="ems-timeline-track" role="img" aria-label="@Describe(row, day.Date)">
+                    @foreach (var window in row.Windows)
+                    {
+                        <span class="ems-timeline-window" style="@Position(window)" title="@($"{row.Label}: available {window}")"></span>
+                    }
+                    @foreach (var meeting in row.Meetings)
+                    {
+                        <span class="ems-timeline-meeting" style="@Position(meeting)" title="@($"Meeting {meeting}")"></span>
+                    }
+                    @if (isToday && NowOffset is { } now)
+                    {
+                        <span class="ems-timeline-now" style="@string.Create(CultureInfo.InvariantCulture, $"left: {now:0.##}%")"
+                              title="@($"Now, {Calendar.Now.ToDisplayString()}")"></span>
+                    }
+                </div>
             </div>
-        </div>
+        }
     }
     @if (!Compact && Lanes.Any(lane => lane.Meetings.Count > 0))
     {
         <div class="ems-timeline-legend">
             <span><i class="ems-timeline-window"></i>Available</span>
             <span><i class="ems-timeline-meeting"></i>Booked meeting</span>
+            @if (_days.Any(day => day.Date == Calendar.Today))
+            {
+                <span><i class="ems-timeline-now"></i>Now</span>
+            }
         </div>
     }
 </div>
@@ -46,6 +73,8 @@
     private int _firstHour = EarliestDefaultHour;
     private int _lastHour = LatestDefaultHour;
     private int[] _ticks = [];
+    private IReadOnlyList<DayRows> _days = [];
+    private PeriodicTimer? _timer;
 
     [Parameter, EditorRequired]
     public IReadOnlyList<Lane> Lanes { get; set; } = [];
@@ -53,6 +82,16 @@
     /// <summary>A slim version without labels, for table cells.</summary>
     [Parameter]
     public bool Compact { get; set; }
+
+    /// <summary>Where the time right now falls along the tracks, or <see langword="null"/> outside the hours they show.</summary>
+    private double? NowOffset
+    {
+        get
+        {
+            var offset = Offset(Calendar.Now);
+            return offset is >= 0 and <= 100 ? offset : null;
+        }
+    }
 
     protected override void OnParametersSet()
     {
@@ -62,6 +101,43 @@
 
         var step = _lastHour - _firstHour > 12 ? 3 : 2;
         _ticks = [.. Enumerable.Range(_firstHour, _lastHour - _firstHour + 1).Where(hour => (hour - _firstHour) % step == 0)];
+
+        // Each lane becomes one row per day it has anything on.
+        _days =
+        [
+            .. ranges.Select(range => range.Day).Distinct().Order().Select(day => new DayRows(
+                day,
+                [
+                    .. Lanes
+                        .Select(lane => new Lane(
+                            lane.Label,
+                            [.. lane.Windows.Where(window => window.Day == day)],
+                            [.. lane.Meetings.Where(meeting => meeting.Day == day)]))
+                        .Where(lane => lane.Windows.Count > 0 || lane.Meetings.Count > 0),
+                ])),
+        ];
+
+        // Today's rows carry the red line for now, which has to keep moving.
+        if (_timer is null && _days.Any(day => day.Date == Calendar.Today))
+        {
+            _timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+            _ = TickAsync(_timer);
+        }
+    }
+
+    private async Task TickAsync(PeriodicTimer timer)
+    {
+        try
+        {
+            while (await timer.WaitForNextTickAsync())
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // The timeline left the page between two ticks.
+        }
     }
 
     private static int EndHour(TimeRange range) => range.End.Minute > 0 ? range.End.Hour + 1 : range.End.Hour;
@@ -80,9 +156,15 @@
 
     private static string HourLabel(int hour) => new TimeOnly(hour % 24, 0).ToString("h tt", CultureInfo.InvariantCulture);
 
-    private static string Describe(Lane lane) =>
-        $"{lane.Label}: available {string.Join(", ", lane.Windows)}" +
-        (lane.Meetings.Count > 0 ? $"; meetings {string.Join(", ", lane.Meetings)}" : string.Empty);
+    private string Describe(Lane lane, DateOnly day) =>
+        $"{lane.Label}, {day.ToDisplayString()}: available {string.Join(", ", lane.Windows)}" +
+        (lane.Meetings.Count > 0 ? $"; meetings {string.Join(", ", lane.Meetings)}" : string.Empty) +
+        (day == Calendar.Today && NowOffset is not null ? $"; it's {Calendar.Now.ToDisplayString()} now" : string.Empty);
 
+    public void Dispose() => _timer?.Dispose();
+
+    /// <summary>One lane of the timeline. Its times can be on several days, and each day gets a row of its own.</summary>
     public sealed record Lane(string Label, IReadOnlyList<TimeRange> Windows, IReadOnlyList<TimeRange> Meetings);
+
+    private sealed record DayRows(DateOnly Date, IReadOnlyList<Lane> Rows);
 }

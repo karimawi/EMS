@@ -54,9 +54,11 @@ internal sealed class ParticipantService<TParticipant>(
                 participant.Website,
                 participant.CustomIconId ?? participant.DetectedIconId,
                 participant.Availability
-                    .OrderBy(window => window.Sector.Name)
+                    .OrderBy(window => window.Date)
+                    .ThenBy(window => window.Sector.Name)
                     .ThenBy(window => window.StartTime)
-                    .Select(window => new AvailabilitySummary(window.SectorId, window.Sector.Name, window.Sector.Icon, new TimeRange(window.StartTime, window.EndTime)))
+                    .Select(window => new AvailabilitySummary(
+                        window.SectorId, window.Sector.Name, window.Sector.Icon, new TimeRange(window.Date, window.StartTime, window.EndTime)))
                     .ToList(),
                 participant.Reservations.Count(reservation => reservation.Status == ReservationStatus.Confirmed)))
             .ToListAsync(cancellationToken);
@@ -82,8 +84,9 @@ internal sealed class ParticipantService<TParticipant>(
             ConcurrencyStamp = participant.ConcurrencyStamp,
         };
         input.Availability.AddRange(participant.Availability
-            .OrderBy(window => window.StartTime)
-            .Select(window => new AvailabilityInput { SectorId = window.SectorId, Start = window.StartTime, End = window.EndTime }));
+            .OrderBy(window => window.Date)
+            .ThenBy(window => window.StartTime)
+            .Select(window => new AvailabilityInput { SectorId = window.SectorId, Day = window.Date, Start = window.StartTime, End = window.EndTime }));
 
         return new ParticipantForm(input, await SavedIconsQuery.LoadAsync(db, participant, cancellationToken));
     }
@@ -189,7 +192,8 @@ internal sealed class ParticipantService<TParticipant>(
     }
 
     private static IEnumerable<SectorWindow> ToWindows(ParticipantInput input) =>
-        input.Availability.Select(window => new SectorWindow(window.SectorId!.Value, new TimeRange(window.Start!.Value, window.End!.Value)));
+        input.Availability.Select(window => new SectorWindow(
+            window.SectorId!.Value, new TimeRange(window.Day!.Value, window.Start!.Value, window.End!.Value)));
 
     /// <summary>Checks the things the validator can't: that the name is free and every chosen sector still exists.</summary>
     private static async Task<Result> CheckReferencesAsync(

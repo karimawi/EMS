@@ -39,7 +39,7 @@ public static class AutoScheduler
         var presenterAgendas = presenters.Select(agenda => agenda.Clone()).ToList();
         var plan = new List<PlannedMeeting>();
 
-        foreach (var hour in openSlots.GroupBy(slot => slot.Time).OrderBy(hour => hour.Key.Start))
+        foreach (var hour in openSlots.GroupBy(slot => slot.Time).OrderBy(hour => hour.Key))
         {
             var time = hour.Key;
             var rooms = new Queue<int>(hour.Select(slot => slot.SlotId).Order());

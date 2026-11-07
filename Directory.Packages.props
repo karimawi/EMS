@@ -19,6 +19,9 @@
   <ItemGroup Label="Application">
     <PackageVersion Include="AngleSharp" Version="1.7.3" />
     <PackageVersion Include="CsvHelper" Version="33.1.0" />
+    <!-- Decodes, squares and re-encodes company icons. MIT licensed; the native library for Linux has no dependencies. -->
+    <PackageVersion Include="SkiaSharp" Version="4.153.0" />
+    <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.153.0" />
     <PackageVersion Include="FluentValidation" Version="12.2.0" />
     <PackageVersion Include="FluentValidation.DependencyInjectionExtensions" Version="12.2.0" />
   </ItemGroup>

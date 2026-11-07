@@ -1,20 +1,30 @@
 namespace Ems.Application.Abstractions;
 
-/// <summary>A CSV file waiting in the SSIS watch folder.</summary>
+/// <summary>Which SSIS import a file is for.</summary>
+public enum IngestionKind
+{
+    /// <summary>HotelImport.dtsx: one line per hotel.</summary>
+    Hotels,
+
+    /// <summary>ParticipantImport.dtsx: one line per investor or presenter, sector, day and hours.</summary>
+    Participants,
+}
+
+/// <summary>A CSV file waiting in an SSIS watch folder.</summary>
 public sealed record InboxFile(string Name, long Size, DateTime ModifiedAtUtc);
 
 /// <summary>
-/// The folder the SSIS hotel import watches. Files dropped here wait for the package's next run, which loads them and
-/// moves them into an Archive folder next to them.
+/// The folders the SSIS imports watch, one per package. Files dropped in one wait for that package's next run, which
+/// loads them and moves them into an Archive folder next to them.
 /// </summary>
 public interface ISsisInbox
 {
-    /// <summary>Where the folder is, or <see langword="null"/> when none is set up.</summary>
-    string? Location { get; }
+    /// <summary>Where the folder for <paramref name="kind"/> is, or <see langword="null"/> when none is set up.</summary>
+    string? LocationOf(IngestionKind kind);
 
     /// <summary>The CSV files still in the folder, which SSIS hasn't processed yet. Oldest first.</summary>
-    IReadOnlyList<InboxFile> ListWaiting();
+    IReadOnlyList<InboxFile> ListWaiting(IngestionKind kind);
 
     /// <summary>Saves a file under its own name, or a numbered one if that's taken, and returns the name it got.</summary>
-    Task<string> SaveAsync(string fileName, ReadOnlyMemory<byte> content, CancellationToken cancellationToken = default);
+    Task<string> SaveAsync(IngestionKind kind, string fileName, ReadOnlyMemory<byte> content, CancellationToken cancellationToken = default);
 }

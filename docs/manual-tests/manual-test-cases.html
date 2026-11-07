@@ -1,0 +1,2263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EFG Events · Manual test cases</title>
+<style>
+@font-face { font-family: "Inter"; font-weight: 100 900; src: url("../../src/Ems.Web/wwwroot/fonts/inter-latin-wght-normal.woff2") format("woff2"); }
+:root {
+  --green-900: #0a3929; --green-800: #124734; --green-600: #24664d; --green-400: #62a286; --green-150: #cae6d8; --green-100: #dcf1e7; --green-50: #eff8f3;
+  --ink: #17211d; --muted: #56635d; --line: #e2e7e4; --paper: #ffffff; --sunken: #f6f8f7;
+  --p1: #b42318; --p1-bg: #fdecea; --p2: #8a3a04; --p2-bg: #fdf1de; --p3: #3e4c45; --p3-bg: #eef1ef;
+}
+* { box-sizing: border-box; }
+html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 9.4pt/1.45 "Inter", "Segoe UI", system-ui, sans-serif; font-feature-settings: "cv11", "ss01"; }
+a { color: var(--green-600); text-decoration: none; }
+h1, h2, h3 { margin: 0; letter-spacing: -0.01em; }
+.muted { color: var(--muted); }
+.page { break-after: page; }
+
+/* Cover */
+.cover { position: relative; width: 210mm; height: 297mm; margin: 0; padding: 22mm 20mm 18mm; display: flex; flex-direction: column; overflow: hidden;
+  background: radial-gradient(120% 80% at 85% 0%, #1b5741 0%, var(--green-800) 45%, var(--green-900) 100%); color: #fff; }
+.cover .brand { display: flex; align-items: center; gap: 12px; }
+.cover .brand svg { height: 30px; width: auto; }
+.cover .brand svg * { fill: #fff !important; }
+.cover .brand .rule { width: 1px; height: 26px; background: rgba(255,255,255,.45); }
+.cover .brand .events { font-size: 17pt; font-weight: 600; }
+.cover .kicker { margin-top: auto; font-size: 9pt; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--green-150); }
+.cover h1 { margin-top: 6mm; font-size: 40pt; line-height: 1.02; font-weight: 750; }
+.cover .sub { margin-top: 6mm; max-width: 135mm; font-size: 12pt; line-height: 1.5; color: #e4f2eb; }
+.cover .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 14mm; border-top: 1px solid rgba(255,255,255,.25); }
+.cover .stats div { padding: 5mm 4mm 0 0; }
+.cover .stats strong { display: block; font-size: 24pt; font-weight: 700; }
+.cover .stats span { font-size: 8pt; letter-spacing: .08em; text-transform: uppercase; color: var(--green-150); }
+.cover .meta { display: flex; justify-content: space-between; gap: 8mm; margin-top: 16mm; padding-top: 5mm; border-top: 1px solid rgba(255,255,255,.25); font-size: 8.6pt; color: #d4eadf; }
+.cover .meta strong { display: block; color: #fff; font-size: 9.4pt; }
+
+/* Front matter */
+.front h2 { font-size: 17pt; margin: 0 0 3mm; color: var(--green-800); }
+.front h4 { margin: 6mm 0 2mm; font-size: 10.5pt; color: var(--green-800); }
+.front p { margin: 0 0 2.5mm; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8mm; }
+.toc { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.toc li { display: grid; grid-template-columns: 9mm 1fr auto; gap: 3mm; padding: 1.7mm 0; border-bottom: 1px solid var(--line); }
+.toc-n { color: var(--green-600); font-weight: 700; } .toc-c { color: var(--muted); }
+.baseline { display: grid; grid-template-columns: 13mm 1fr; gap: 3mm; padding: 3mm; margin-bottom: 2.5mm; background: var(--sunken); border-left: 3px solid var(--green-600); }
+.baseline p { margin: 1mm 0 0; color: var(--muted); }
+.bl { font-weight: 700; color: var(--green-800); }
+.legend { display: grid; grid-template-columns: 12mm 1fr; gap: 1.6mm 3mm; align-items: baseline; }
+.pri { display: inline-block; min-width: 8mm; padding: .4mm 1.6mm; text-align: center; font-size: 7.6pt; font-weight: 700; letter-spacing: .04em; }
+.pri-p1 { background: var(--p1-bg); color: var(--p1); } .pri-p2 { background: var(--p2-bg); color: var(--p2); } .pri-p3 { background: var(--p3-bg); color: var(--p3); }
+table { width: 100%; border-collapse: collapse; }
+.matrix th, .signoff th { text-align: left; font-size: 7.6pt; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 2mm 2mm; border-bottom: 1.5px solid var(--green-800); }
+.matrix td, .signoff td { padding: 2mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+.matrix tr { break-inside: avoid; }
+.matrix .code { font-weight: 700; color: var(--green-800); width: 10mm; }
+.matrix .ids { width: 70mm; font-size: 8pt; line-height: 1.6; }
+.matrix .muted { font-size: 8.3pt; }
+.num { text-align: right; font-variant-numeric: tabular-nums; width: 12mm; }
+
+/* Areas and cases */
+.area { break-before: page; }
+.area-head { display: grid; grid-template-columns: 16mm 1fr; gap: 4mm; align-items: start; padding-bottom: 4mm; margin-bottom: 4mm; border-bottom: 2px solid var(--green-800); }
+.area-number { font-size: 26pt; line-height: 1; font-weight: 750; color: var(--green-400); }
+.area-head h2 { font-size: 18pt; color: var(--green-800); }
+.area-head p { margin: 1.5mm 0 0; color: var(--muted); }
+.area-count { display: inline-block; margin-left: 2mm; padding: .3mm 2mm; background: var(--green-100); color: var(--green-800); font-size: 7.8pt; font-weight: 600; }
+.case { break-inside: avoid; margin: 0 0 4.2mm; border: 1px solid var(--line); background: #fff; }
+.case header { display: grid; grid-template-columns: auto 1fr auto; gap: 3mm; align-items: center; padding: 2.2mm 3mm; background: var(--green-50); border-bottom: 1px solid var(--line); }
+.case-id { font-size: 8pt; font-weight: 700; letter-spacing: .04em; color: var(--green-600); font-variant-numeric: tabular-nums; }
+.case h3 { font-size: 10.2pt; font-weight: 650; }
+.case-meta { display: flex; gap: 5mm; padding: 1.6mm 3mm 0; font-size: 7.8pt; color: var(--muted); }
+.req { display: inline-block; padding: 0 1.3mm; margin-left: .6mm; border: 1px solid var(--green-150); color: var(--green-800); font-weight: 600; }
+.case dl { display: grid; grid-template-columns: 18mm 1fr; gap: 1.4mm 3mm; margin: 0; padding: 2mm 3mm 2.4mm; }
+.case dt { font-size: 7.6pt; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding-top: .5mm; }
+.case dd { margin: 0; }
+.case ol, .case ul { margin: 0; padding-left: 4.6mm; }
+.case li { margin: 0 0 .8mm; }
+.case li:last-child { margin-bottom: 0; }
+ul.expected li::marker { content: "✓  "; color: var(--green-600); font-weight: 700; }
+.ph { padding: 0 .8mm; background: var(--green-100); color: var(--green-800); font-weight: 600; font-size: .92em; }
+.result { display: flex; flex-wrap: wrap; align-items: center; gap: 2mm 4.5mm; padding: 1.8mm 3mm; border-top: 1px dashed var(--line); font-size: 7.8pt; color: var(--muted); }
+.result i { display: inline-block; width: 3mm; height: 3mm; margin-right: 1.2mm; border: 1px solid #9aa5a0; vertical-align: -.5mm; }
+.result .line { flex: 1 1 22mm; border-bottom: 1px solid #c5ccc8; padding-bottom: .4mm; }
+.result .wide { flex-basis: 50mm; }
+
+/* Sign-off */
+.signoff td { height: 7.6mm; }
+.signoff td:first-child { width: 62mm; }
+.defects td { height: 9mm; border: 1px solid var(--line); }
+.defects th { text-align: left; font-size: 7.6pt; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 2mm; border-bottom: 1.5px solid var(--green-800); }
+
+@page { size: A4; margin: 14mm 15mm 16mm; }
+/* print.js prints the cover on its own, edge to edge, then the rest with page numbers. */
+html.cover-only .sheet > :not(.cover) { display: none; }
+html.cover-only { --page-margin: 0; }
+html.body-only .cover { display: none; }
+@media screen {
+  body { background: #e9eeeb; }
+  .sheet { max-width: 210mm; margin: 10mm auto; padding: 14mm 15mm; background: #fff; box-shadow: 0 2px 20px rgba(0,0,0,.08); }
+  .cover { width: auto; margin: -14mm -15mm 14mm; }
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<section class="cover page">
+  <div class="brand"><svg width="170" height="27" viewBox="0 0 170 27" fill="none" xmlns="http://www.w3.org/2000/svg">
+<path d="M0 11.605V23.209H11.5752H23.1504V11.605V0.000988007H11.5752H0V11.605ZM18.935 4.18764C18.9234 4.21644 18.7161 4.63683 18.48 5.12633C18.2381 5.61583 17.9732 6.18595 17.8869 6.39326L17.7314 6.76759L15.6755 6.72728C13.6138 6.68696 5.65515 6.76183 4.7107 6.83669C4.42852 6.85397 4.20393 6.85397 4.20393 6.83669C4.20393 6.81942 4.38245 6.4451 4.60129 6.00167C4.81436 5.564 5.07927 4.99963 5.17717 4.74625L5.36721 4.2913L10.959 4.27978C15.664 4.26826 17.1497 4.24523 18.791 4.15885C18.8831 4.15309 18.9465 4.16461 18.935 4.18764ZM18.6182 10.9542C18.4397 11.3113 18.1748 11.8814 18.0251 12.2212L17.7544 12.8431L11.8286 12.8719C8.56911 12.8892 5.52846 12.9238 5.06775 12.9468C4.60705 12.9698 4.22121 12.9813 4.20393 12.9698C4.19241 12.9641 4.26728 12.7913 4.37669 12.5955C4.48611 12.3997 4.75677 11.8296 4.98137 11.3286L5.39024 10.4187L10.3946 10.4129C13.1531 10.4129 15.9864 10.3956 16.7005 10.3726C17.4146 10.3496 18.2093 10.3265 18.4743 10.3208L18.9465 10.3093L18.6182 10.9542ZM18.935 16.4539C18.9234 16.4827 18.7161 16.9031 18.48 17.3926C18.2381 17.8821 17.9732 18.4522 17.8869 18.6595L17.7314 19.0338L15.6755 18.9935C13.6138 18.9532 5.65515 19.0281 4.7107 19.103C4.42852 19.1202 4.20393 19.1202 4.20393 19.103C4.20393 19.0857 4.38245 18.7114 4.60129 18.2679C4.81436 17.8303 5.07927 17.2659 5.17717 17.0125L5.36721 16.5576L10.959 16.546C15.664 16.5345 17.1497 16.5115 18.791 16.4251C18.8831 16.4193 18.9465 16.4309 18.935 16.4539Z" fill="#F5F5F5" fill-opacity="0.960784"/>
+<path d="M113.736 11.2592V20.8477H115.435H117.134V11.2592V1.67083H115.435H113.736V11.2592Z" fill="#F5F5F5" fill-opacity="0.960784"/>
+<path d="M129.112 5.44855V9.22633L128.819 8.90383C127.742 7.72904 126.164 7.20498 124.356 7.42382C122.294 7.67721 120.872 8.86928 120.134 10.954C119.783 11.9618 119.697 12.5895 119.697 14.1962C119.697 15.3134 119.72 15.7511 119.795 16.1542C120.215 18.3771 121.183 19.8571 122.691 20.5942C123.987 21.2219 125.755 21.3025 127.172 20.79C127.811 20.5597 128.283 20.2487 128.813 19.7362L129.228 19.3273V20.0874V20.8476H130.898H132.568V11.2592V1.67077H130.84H129.112V5.44855ZM126.59 10.0844C127.431 10.2629 128.116 10.8388 128.554 11.7487C128.888 12.434 129.049 13.0905 129.089 13.937C129.147 15.0197 128.974 15.9353 128.554 16.8164C128.105 17.7494 127.454 18.2734 126.556 18.4347C124.574 18.7744 123.238 17.0698 123.238 14.1962C123.238 13.3324 123.342 12.6413 123.561 12.0251C124.091 10.5393 125.243 9.80221 126.59 10.0844Z" fill="#F5F5F5" fill-opacity="0.960784"/>
+<path d="M135.908 3.65757V5.29883H137.607H139.306V3.65757V2.01631H137.607H135.908V3.65757Z" fill="#F5F5F5" fill-opacity="0.960784"/>
+<path d="M66.1688 2.74821C65.6677 2.78276 64.6945 2.94977 64.1417 3.08798C60.934 3.88845 58.7514 6.03649 57.9567 9.17504C57.5305 10.8566 57.4787 12.8492 57.8185 14.5192C58.4577 17.6635 60.5482 19.8231 63.7788 20.6754C65.8232 21.2167 68.0461 21.2628 70.4879 20.8136C71.0983 20.6984 72.3019 20.4277 72.7799 20.2953L73.1369 20.1974V15.3946V10.5975H69.5377H65.9384V12.0084V13.4193H67.81H69.6816V15.7458V18.0782L69.3822 18.1357C68.4435 18.3258 67.165 18.3661 66.2667 18.2279C63.6752 17.8363 61.8669 15.9704 61.412 13.2177C61.2622 12.3078 61.3256 10.9488 61.5559 10.0561C62.1837 7.6144 63.9401 6.02497 66.474 5.61609C67.165 5.50668 68.3974 5.50668 69.29 5.62185C70.1193 5.73127 71.3171 6.02497 71.9218 6.2726C72.1579 6.3705 72.3595 6.4396 72.3595 6.43385C72.4113 6.36474 72.5668 3.49685 72.5265 3.45654C72.3595 3.28954 70.2172 2.8749 68.9618 2.76549C68.3225 2.71366 66.7734 2.70214 66.1688 2.74821Z" fill="#F5F5F5" fill-opacity="0.960784"/>
+<path d="M30.5217 11.8927V20.79H35.791H41.0603V19.4079V18.0258H37.5763H34.0922V15.5207V13.0156H37.2595H40.4269V11.6047V10.1938H37.2595H34.0922V8.00549V5.81714H37.5475H41.0028V4.40623V2.99532H35.7622H30.5217V11.8927Z" fill="#F5F5F5" fill-opacity="0.960784"/>
+<path d="M44.6882 11.8927V20.79H46.4735H48.2587V16.9028V13.0156H51.2533H54.2479V11.6047V10.1938H51.2533H48.2587V8.00549V5.81714H51.426H54.5934L54.5819 4.41775L54.5646 3.02412L49.6293 3.00684L44.6882 2.99532V11.8927Z" fill="#F5F5F5" fill-opacity="0.960784"/>
+<path d="M80.5081 11.9215V20.8477H82.2933H84.0785V16.9317V13.0157H87.649H91.2194V16.9317V20.8477H93.0047H94.7899V11.9215V2.99535H93.0047H91.2194V6.59461V10.1939H87.649H84.0785V6.59461V2.99535H82.2933H80.5081V11.9215Z" fill="#F5F5F5" fill-opacity="0.960784"/>
+<path d="M103.342 7.43581C101.66 7.6604 100.082 8.47816 99.1091 9.62416C97.8768 11.0869 97.3009 13.1773 97.56 15.2908C97.8768 17.8996 99.3913 19.8518 101.747 20.6983C102.582 20.9978 103.244 21.0957 104.378 21.0957C105.513 21.0957 106.175 20.9978 107.01 20.6983C109.193 19.9151 110.65 18.176 111.128 15.7918C111.278 15.0374 111.266 13.471 111.093 12.6878C110.506 9.92362 108.646 8.06928 105.905 7.51643C105.369 7.40702 103.883 7.36095 103.342 7.43581ZM105.07 10.1079C105.68 10.2346 106.164 10.4995 106.596 10.9372C107.448 11.801 107.816 13.1716 107.638 14.8186C107.408 16.909 106.567 18.0896 105.087 18.3948C103.578 18.7058 102.288 18.1069 101.649 16.8054C100.952 15.3887 100.883 13.2004 101.499 11.8989C102.173 10.4765 103.549 9.7854 105.07 10.1079Z" fill="#F5F5F5" fill-opacity="0.960784"/>
+<path d="M149.153 7.45843C148.024 7.64271 147.12 8.12645 146.337 8.96148L145.871 9.46249V8.55836V7.65999H144.258H142.646V14.2538V20.8477H144.345H146.043V17.4039C146.043 15.3941 146.066 13.7586 146.101 13.4764C146.349 11.4608 147.247 10.263 148.664 10.0614C149.971 9.87137 150.823 10.4818 151.152 11.8466C151.238 12.1864 151.249 12.7911 151.267 16.5401L151.29 20.8477H152.989H154.687L154.67 16.0506L154.653 11.2592L154.492 10.6834C154.411 10.3666 154.215 9.85985 154.071 9.56039C153.576 8.55836 152.678 7.82699 151.589 7.53905C151.002 7.38356 149.833 7.34325 149.153 7.45843Z" fill="#F5F5F5" fill-opacity="0.960784"/>
+<path d="M161.851 7.42405C160.659 7.62561 159.795 8.0748 158.995 8.90982C158.321 9.61816 157.878 10.3841 157.538 11.4207C156.847 13.5399 157.008 16.3041 157.93 18.1412C158.235 18.7459 158.448 19.0396 158.914 19.4945C159.715 20.2777 160.619 20.6636 161.903 20.7845C162.957 20.8881 163.861 20.7269 164.788 20.272C165.474 19.9379 165.963 19.5521 166.314 19.0684L166.573 18.7113L166.591 19.1029C166.62 19.6327 166.504 20.6636 166.366 21.2222C166.032 22.5294 165.255 23.3472 164.034 23.6754C163.36 23.8597 162.22 23.8597 161.477 23.6754C160.769 23.4969 159.899 23.1974 159.306 22.921L158.834 22.7022L158.799 22.8807C158.759 23.1571 158.534 25.5816 158.551 25.5988C158.667 25.6795 159.536 25.9674 160.124 26.1171C161.189 26.3878 161.805 26.4569 163.118 26.4569C164.731 26.4627 165.744 26.2611 166.804 25.7486C168.295 25.0172 169.182 23.9346 169.677 22.2127C170 21.107 170 21.0667 170 14.087V7.66016H168.388H166.775V8.55278C166.775 9.04228 166.758 9.44539 166.735 9.44539C166.706 9.43963 166.585 9.29566 166.458 9.11714C165.911 8.35698 165.065 7.79262 164.097 7.53923C163.585 7.40677 162.341 7.34343 161.851 7.42405ZM164.241 10.0789C165.191 10.2574 165.934 10.9715 166.28 12.0253C166.481 12.6646 166.545 13.0159 166.585 13.7645C166.689 15.7801 166.044 17.2946 164.829 17.8936C164.391 18.1124 164.385 18.1124 163.671 18.1124C163.009 18.1124 162.917 18.1009 162.629 17.9627C161.989 17.6575 161.511 17.1392 161.154 16.3732C160.653 15.3021 160.544 13.7818 160.878 12.4688C161.005 11.9678 161.373 11.2479 161.667 10.9139C162.283 10.2228 163.285 9.90034 164.241 10.0789Z" fill="#F5F5F5" fill-opacity="0.960784"/>
+<path d="M135.908 14.2538V20.8477H137.607H139.306V14.2538V7.65999H137.607H135.908V14.2538Z" fill="#F5F5F5" fill-opacity="0.960784"/>
+</svg><span class="rule"></span><span class="events">Events</span></div>
+  <div class="kicker">Event Management System · Quality assurance</div>
+  <h1>Manual test cases</h1>
+  <p class="sub">Every requirement in the EMS technical brief, and every feature built around it, as step-by-step cases with the
+     result each one must produce: positive paths, boundaries, wrong input, and two people working at once.</p>
+  <div class="stats">
+    <div><strong>111</strong><span>Test cases</span></div>
+    <div><strong>50</strong><span>Priority 1</span></div>
+    <div><strong>16</strong><span>Requirements traced</span></div>
+    <div><strong>15</strong><span>Areas</span></div>
+  </div>
+  <div class="meta">
+    <div><strong>Kareem Almorsi</strong>Author</div>
+    <div><strong>EFG Holding technical assessment</strong>Brief from Application Integration Engineering</div>
+    <div><strong>7 November 2026</strong>Version 1.0</div>
+  </div>
+</section>
+
+<section class="front page">
+  <h2>About this document</h2>
+  <div class="two">
+    <div>
+      <p>The brief asks for five pages, an SSRS report and an SSIS package, built on one rule: a presenter and an investor meet
+         only when both are free at that time slot, share the sector, and a room is free, for exactly one hour. Each case
+         below checks one piece of that, or of the features built around it, and says exactly what must happen.</p>
+      <h4>Running a case</h4>
+      <p>Set up the baseline named under <em>Before</em>, follow the steps in order, and compare what you see with every
+         line under <em>Expected</em>. Mark Pass only if all of them hold. Anything else is a Fail; note what you saw and,
+         for a defect, the case ID, the steps, the screenshot and the time (the server logs are searchable by time).
+         Mark Blocked when the baseline can't be set up.</p>
+      <p>Text in quotes or after a colon is the app's own wording and should match. <span class="ph">D1</span> and
+         <span class="ph">D2</span> stand for the event's first and second days, shown the way the screen shows them
+         (for example Sat 7 Nov).</p>
+      <h4>Environments</h4>
+      <p>The web app on any modern browser (Chrome, Edge, Firefox, Safari), desktop and phone. SQL Server 2019 or later.
+         SSRS 2019 or later for the report cases, SSIS 2019 or later (Visual Studio with the Integration Services extension,
+         or SSISDB) for the package cases. Two browser windows, or two people, for every Concurrency case.</p>
+    </div>
+    <div>
+      <h4 style="margin-top:0">Contents</h4>
+      <ol class="toc"><li><span class="toc-n">01</span><span class="toc-t">The core rule</span><span class="toc-c">6 cases</span></li><li><span class="toc-n">02</span><span class="toc-t">Hotel page</span><span class="toc-c">12 cases</span></li><li><span class="toc-n">03</span><span class="toc-t">Investor page</span><span class="toc-c">13 cases</span></li><li><span class="toc-n">04</span><span class="toc-t">Presenter page</span><span class="toc-c">3 cases</span></li><li><span class="toc-n">05</span><span class="toc-t">Reservation page</span><span class="toc-c">16 cases</span></li><li><span class="toc-n">06</span><span class="toc-t">Schedule and meeting pop-up</span><span class="toc-c">8 cases</span></li><li><span class="toc-n">07</span><span class="toc-t">Report and SSRS</span><span class="toc-c">7 cases</span></li><li><span class="toc-n">08</span><span class="toc-t">SSIS hotel import</span><span class="toc-c">7 cases</span></li><li><span class="toc-n">09</span><span class="toc-t">SSIS investor and presenter import</span><span class="toc-c">6 cases</span></li><li><span class="toc-n">10</span><span class="toc-t">Several event days</span><span class="toc-c">6 cases</span></li><li><span class="toc-n">11</span><span class="toc-t">Outcomes, dashboard and timelines</span><span class="toc-c">5 cases</span></li><li><span class="toc-n">12</span><span class="toc-t">Invites and confirmations</span><span class="toc-c">3 cases</span></li><li><span class="toc-n">13</span><span class="toc-t">Auto-scheduler</span><span class="toc-c">2 cases</span></li><li><span class="toc-n">14</span><span class="toc-t">Lobby TV and printable schedules</span><span class="toc-c">5 cases</span></li><li><span class="toc-n">15</span><span class="toc-t">Platform</span><span class="toc-c">12 cases</span></li></ol>
+      <h4>Priority</h4>
+      <div class="legend">
+        <span class="pri pri-p1">P1</span><span>A requirement in the brief, or anything that could double-book or lose data. Must pass.</span>
+        <span class="pri pri-p2">P2</span><span>Important behaviour around the requirements. Should pass before release.</span>
+        <span class="pri pri-p3">P3</span><span>Convenience and polish.</span>
+      </div>
+      <h4>Types</h4>
+      <p class="muted">Positive (55) · Negative (33) · Boundary (7) · Concurrency (6) · Usability (3) · Deployment (3) · Regression (2) · Security (2)</p>
+    </div>
+  </div>
+</section>
+
+<section class="front page">
+  <h2>Test data</h2>
+  <p class="muted">Each case starts from one of these, named under <em>Before</em>.</p>
+  <div class="baseline"><span class="bl">BL-S</span><div><strong>Sample event</strong><p>A fresh database with sample data on (Database:SeedSampleData = true, the Docker default). Two days, D1 and D2. Hilton Cairo has Conference Room 1 (1, 2, 3 PM) and Conference Room 2 (1, 3 PM) on both days, plus Grand Nile Tower, Zamalek Pearl Hotel and Pyramids View Resort. Booked on D1: CIB–Oltob (Restaurants, Hilton CR1, 1 PM), CIB–CodeCraft Labs (IT, Hilton CR1, 2 PM), Nile Capital–PayNile (Finance, Executive Boardroom, 11 AM) and four more; on D2: CIB–PayNile (Finance, Executive Boardroom, 10 AM) and Sphinx Growth Fund–Kemet Tours (Tourism, Lotus Room, 11 AM). One D1 meeting is cancelled.</p></div></div><div class="baseline"><span class="bl">BL-E</span><div><strong>Empty event</strong><p>A fresh database with sample data off (Database:SeedSampleData = false). Only the standard sectors exist. Event:Date set to the day you test, so D1 is today.</p></div></div>
+  <h2 style="margin-top:7mm">Requirements traceability</h2>
+  <p class="muted">Every requirement of the brief (R0–R6) and every feature built around it (E1–E9), with the cases that cover it.
+     A requirement passes when all of its P1 cases pass.</p>
+  <table class="matrix">
+    <thead><tr><th>Ref</th><th>Requirement</th><th>Cases</th><th class="num">#</th></tr></thead>
+    <tbody><tr><td class="code">R0</td><td><strong>Core rule</strong><br><span class="muted">A meeting only takes place if the presenter and the investor are both free at that time slot, share the sector, and a room is free. Every meeting lasts one hour.</span></td>
+<td class="ids"><a href="#TC-001">TC-001</a>, <a href="#TC-002">TC-002</a>, <a href="#TC-003">TC-003</a>, <a href="#TC-004">TC-004</a>, <a href="#TC-005">TC-005</a>, <a href="#TC-006">TC-006</a>, <a href="#TC-107">TC-107</a>, <a href="#TC-205">TC-205</a>, <a href="#TC-302">TC-302</a>, <a href="#TC-402">TC-402</a>, <a href="#TC-406">TC-406</a>, <a href="#TC-407">TC-407</a>, <a href="#TC-902">TC-902</a>, <a href="#TC-1201">TC-1201</a></td><td class="num">14</td></tr><tr><td class="code">R1</td><td><strong>Hotel page</strong><br><span class="muted">Hotel information, conference rooms, and one-hour time slots per room (Hilton: room 1 at 1–2, 2–3, 3–4 PM; room 2 at 1–2, 3–4 PM).</span></td>
+<td class="ids"><a href="#TC-005">TC-005</a>, <a href="#TC-101">TC-101</a>, <a href="#TC-102">TC-102</a>, <a href="#TC-103">TC-103</a>, <a href="#TC-104">TC-104</a>, <a href="#TC-105">TC-105</a>, <a href="#TC-106">TC-106</a>, <a href="#TC-107">TC-107</a>, <a href="#TC-108">TC-108</a>, <a href="#TC-109">TC-109</a>, <a href="#TC-110">TC-110</a>, <a href="#TC-111">TC-111</a>, <a href="#TC-112">TC-112</a>, <a href="#TC-508">TC-508</a>, <a href="#TC-904">TC-904</a></td><td class="num">15</td></tr><tr><td class="code">R2</td><td><strong>Investor page</strong><br><span class="muted">Name, mobile, and more than one sector, each with the times to meet about it (Finance 10 AM–1 PM, Retail 4–8 PM).</span></td>
+<td class="ids"><a href="#TC-201">TC-201</a>, <a href="#TC-202">TC-202</a>, <a href="#TC-203">TC-203</a>, <a href="#TC-204">TC-204</a>, <a href="#TC-205">TC-205</a>, <a href="#TC-206">TC-206</a>, <a href="#TC-207">TC-207</a>, <a href="#TC-208">TC-208</a>, <a href="#TC-209">TC-209</a>, <a href="#TC-210">TC-210</a>, <a href="#TC-211">TC-211</a>, <a href="#TC-212">TC-212</a>, <a href="#TC-213">TC-213</a></td><td class="num">13</td></tr><tr><td class="code">R3</td><td><strong>Presenter page</strong><br><span class="muted">The same as the investor page, for presenters.</span></td>
+<td class="ids"><a href="#TC-204">TC-204</a>, <a href="#TC-301">TC-301</a>, <a href="#TC-302">TC-302</a>, <a href="#TC-303">TC-303</a></td><td class="num">4</td></tr><tr><td class="code">R4</td><td><strong>Reservation page</strong><br><span class="muted">Investor, then sectors, then time slots, then a matching presenter, then ONLY available rooms. Once confirmed, the room, investor and presenter are occupied and never double-booked.</span></td>
+<td class="ids"><a href="#TC-001">TC-001</a>, <a href="#TC-006">TC-006</a>, <a href="#TC-109">TC-109</a>, <a href="#TC-112">TC-112</a>, <a href="#TC-208">TC-208</a>, <a href="#TC-303">TC-303</a>, <a href="#TC-401">TC-401</a>, <a href="#TC-402">TC-402</a>, <a href="#TC-403">TC-403</a>, <a href="#TC-404">TC-404</a>, <a href="#TC-405">TC-405</a>, <a href="#TC-406">TC-406</a>, <a href="#TC-407">TC-407</a>, <a href="#TC-408">TC-408</a>, <a href="#TC-409">TC-409</a>, <a href="#TC-410">TC-410</a>, <a href="#TC-411">TC-411</a>, <a href="#TC-412">TC-412</a>, <a href="#TC-413">TC-413</a>, <a href="#TC-414">TC-414</a>, <a href="#TC-415">TC-415</a>, <a href="#TC-416">TC-416</a>, <a href="#TC-501">TC-501</a>, <a href="#TC-504">TC-504</a>, <a href="#TC-507">TC-507</a>, <a href="#TC-754">TC-754</a>, <a href="#TC-903">TC-903</a>, <a href="#TC-905">TC-905</a>, <a href="#TC-1201">TC-1201</a>, <a href="#TC-1202">TC-1202</a></td><td class="num">30</td></tr><tr><td class="code">R5</td><td><strong>Report (SSRS)</strong><br><span class="muted">Every reserved time slot with its investor, presenter, hotel and conference room, in SQL Server Reporting Services.</span></td>
+<td class="ids"><a href="#TC-601">TC-601</a>, <a href="#TC-602">TC-602</a>, <a href="#TC-603">TC-603</a>, <a href="#TC-604">TC-604</a>, <a href="#TC-605">TC-605</a>, <a href="#TC-606">TC-606</a>, <a href="#TC-607">TC-607</a>, <a href="#TC-1004">TC-1004</a>, <a href="#TC-1412">TC-1412</a></td><td class="num">9</td></tr><tr><td class="code">R6</td><td><strong>SSIS package</strong><br><span class="muted">Reads several CSV files at a time, one line per hotel per file, and adds them to the hotel table.</span></td>
+<td class="ids"><a href="#TC-111">TC-111</a>, <a href="#TC-701">TC-701</a>, <a href="#TC-702">TC-702</a>, <a href="#TC-703">TC-703</a>, <a href="#TC-704">TC-704</a>, <a href="#TC-705">TC-705</a>, <a href="#TC-706">TC-706</a>, <a href="#TC-707">TC-707</a>, <a href="#TC-1412">TC-1412</a></td><td class="num">9</td></tr><tr><td class="code">E1</td><td><strong>Several event days</strong><br><span class="muted">Slots and availability are per day; matching, booking, reports, invites and the lobby all work day by day.</span></td>
+<td class="ids"><a href="#TC-207">TC-207</a>, <a href="#TC-901">TC-901</a>, <a href="#TC-902">TC-902</a>, <a href="#TC-903">TC-903</a>, <a href="#TC-904">TC-904</a>, <a href="#TC-905">TC-905</a>, <a href="#TC-906">TC-906</a>, <a href="#TC-1003">TC-1003</a>, <a href="#TC-1304">TC-1304</a>, <a href="#TC-1411">TC-1411</a></td><td class="num">10</td></tr><tr><td class="code">E2</td><td><strong>Meeting details and moves</strong><br><span class="muted">A pop-up per meeting from the schedule and the room board; time, day and room can change, people and sector are locked.</span></td>
+<td class="ids"><a href="#TC-501">TC-501</a>, <a href="#TC-502">TC-502</a>, <a href="#TC-503">TC-503</a>, <a href="#TC-504">TC-504</a>, <a href="#TC-505">TC-505</a>, <a href="#TC-506">TC-506</a>, <a href="#TC-507">TC-507</a>, <a href="#TC-508">TC-508</a></td><td class="num">8</td></tr><tr><td class="code">E3</td><td><strong>Outcomes and KPIs</strong><br><span class="muted">Checked in, deal interest, follow-up, no match; room utilization and sector interest on the dashboard and in SSRS.</span></td>
+<td class="ids"><a href="#TC-416">TC-416</a>, <a href="#TC-605">TC-605</a>, <a href="#TC-1001">TC-1001</a>, <a href="#TC-1002">TC-1002</a>, <a href="#TC-1003">TC-1003</a>, <a href="#TC-1004">TC-1004</a>, <a href="#TC-1005">TC-1005</a></td><td class="num">7</td></tr><tr><td class="code">E4</td><td><strong>Invites and confirmations</strong><br><span class="muted">Calendar files, WhatsApp and email confirmations.</span></td>
+<td class="ids"><a href="#TC-212">TC-212</a>, <a href="#TC-906">TC-906</a>, <a href="#TC-1101">TC-1101</a>, <a href="#TC-1102">TC-1102</a>, <a href="#TC-1103">TC-1103</a></td><td class="num">5</td></tr><tr><td class="code">E5</td><td><strong>Auto-scheduler</strong><br><span class="muted">Proposes the fullest, fairest schedule; the organizer books what they keep.</span></td>
+<td class="ids"><a href="#TC-1201">TC-1201</a>, <a href="#TC-1202">TC-1202</a></td><td class="num">2</td></tr><tr><td class="code">E6</td><td><strong>Lobby TV</strong><br><span class="muted">A departures board per hotel.</span></td>
+<td class="ids"><a href="#TC-906">TC-906</a>, <a href="#TC-1301">TC-1301</a>, <a href="#TC-1302">TC-1302</a>, <a href="#TC-1303">TC-1303</a>, <a href="#TC-1304">TC-1304</a></td><td class="num">5</td></tr><tr><td class="code">E7</td><td><strong>Printable schedules</strong><br><span class="muted">One page per investor or presenter, as PDF or picture.</span></td>
+<td class="ids"><a href="#TC-906">TC-906</a>, <a href="#TC-1305">TC-1305</a></td><td class="num">2</td></tr><tr><td class="code">E8</td><td><strong>SSIS participant import</strong><br><span class="muted">Investors and presenters from CSV, with every rule checked and every row logged.</span></td>
+<td class="ids"><a href="#TC-751">TC-751</a>, <a href="#TC-752">TC-752</a>, <a href="#TC-753">TC-753</a>, <a href="#TC-754">TC-754</a>, <a href="#TC-755">TC-755</a>, <a href="#TC-756">TC-756</a></td><td class="num">6</td></tr><tr><td class="code">E9</td><td><strong>Platform</strong><br><span class="muted">Sectors, company icons, search, themes, phones, live updates, resilience, security and deployment.</span></td>
+<td class="ids"><a href="#TC-209">TC-209</a>, <a href="#TC-410">TC-410</a>, <a href="#TC-707">TC-707</a>, <a href="#TC-755">TC-755</a>, <a href="#TC-1005">TC-1005</a>, <a href="#TC-1303">TC-1303</a>, <a href="#TC-1401">TC-1401</a>, <a href="#TC-1402">TC-1402</a>, <a href="#TC-1403">TC-1403</a>, <a href="#TC-1404">TC-1404</a>, <a href="#TC-1405">TC-1405</a>, <a href="#TC-1406">TC-1406</a>, <a href="#TC-1407">TC-1407</a>, <a href="#TC-1408">TC-1408</a>, <a href="#TC-1409">TC-1409</a>, <a href="#TC-1410">TC-1410</a>, <a href="#TC-1411">TC-1411</a>, <a href="#TC-1412">TC-1412</a></td><td class="num">18</td></tr></tbody>
+  </table>
+</section>
+
+
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">01</span>
+    <div>
+      <h2>The core rule</h2>
+      <p>The rule every other page enforces. These run on an empty event so the brief's own example can be rebuilt exactly. <span class="area-count">6 cases · mainly R0</span></p>
+    </div>
+  </div>
+  
+<article class="case" id="TC-001">
+  <header>
+    <span class="case-id">TC-001</span>
+    <h3>The brief's example: Oltob and CIB only meet from 1 PM</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R0</span> <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-E.</dd>
+    <dt>Steps</dt><dd><ol><li>On Hotels &amp; rooms, add hotel Hilton (City: Cairo).</li><li>Add Conference Room 1 and give it slots on D1 with Hourly range 1:00 PM to 4:00 PM.</li><li>Add Conference Room 2 with Individual slots 1:00 PM and 3:00 PM on D1.</li><li>On Presenters, register Oltob (any valid mobile): Restaurants, D1, 8:00 AM to 4:00 PM.</li><li>On Investors, register CIB: Finance, IT, Restaurants and Real Estate, each D1, 1:00 PM to 4:00 PM.</li><li>Open Book a meeting, choose CIB, then Restaurants.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Day and time offers exactly 1:00 PM – 2:00 PM, 2:00 PM – 3:00 PM and 3:00 PM – 4:00 PM on D1.</li><li>No hour before 1 PM is offered, although Oltob is free from 8 AM: CIB isn't.</li><li>1 PM shows 1 presenter · 2 rooms, 2 PM shows 1 presenter · 1 room, 3 PM shows 1 presenter · 2 rooms.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-002">
+  <header>
+    <span class="case-id">TC-002</span>
+    <h3>No shared sector, no meeting</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R0</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>TC-001 done.</dd>
+    <dt>Steps</dt><dd><ol><li>Register presenter MediLink Health: Healthcare, D1, 1:00 PM to 4:00 PM.</li><li>Book a meeting for CIB and look through every sector tile.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Healthcare isn't one of CIB's tiles, and MediLink Health is never offered for any of CIB's sectors.</li><li>No explanation lists MediLink Health either: it doesn't present in CIB's sectors at all.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-003">
+  <header>
+    <span class="case-id">TC-003</span>
+    <h3>A full hour is needed inside both people's hours and a room slot</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Boundary</span><span>Covers <span class="req">R0</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>TC-001 done.</dd>
+    <dt>Steps</dt><dd><ol><li>Register presenter Sakara Cafe: Restaurants, D1, 1:30 PM to 2:45 PM.</li><li>Book a meeting for CIB, choose Restaurants, and open the list of presenters who can't meet.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Sakara Cafe is never offered: no room slot (1–2, 2–3, 3–4) fits inside 1:30–2:45.</li><li>Its reason reads: "Both are available 1:30 PM – 2:45 PM on <span class="ph">D1</span>, but no room has a slot open then."</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-004">
+  <header>
+    <span class="case-id">TC-004</span>
+    <h3>A window ending exactly when a slot ends still fits</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Boundary</span><span>Covers <span class="req">R0</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>TC-001 done.</dd>
+    <dt>Steps</dt><dd><ol><li>Register presenter Zooba: Restaurants, D1, 3:00 PM to 4:00 PM (exactly one hour).</li><li>Book a meeting for CIB, Restaurants.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>3:00 PM – 4:00 PM lists Zooba: windows are half-open, so 3–4 PM fits a window that ends at 4 PM.</li><li>2:00 PM – 3:00 PM doesn't list Zooba.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-005">
+  <header>
+    <span class="case-id">TC-005</span>
+    <h3>Every meeting is exactly one hour</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R0</span> <span class="req">R1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-E with Hilton from TC-001.</dd>
+    <dt>Steps</dt><dd><ol><li>Add slots to a new room with Hourly range 9:00 AM to 12:00 PM.</li><li>Book any meeting and open it from the schedule.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The range becomes 9–10, 10–11 and 11–12, three one-hour slots.</li><li>The meeting runs exactly one hour, from its slot's start to its end, everywhere it's shown.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-006">
+  <header>
+    <span class="case-id">TC-006</span>
+    <h3>Both must be free: an investor's booked hour isn't offered again</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R0</span> <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>TC-001 done; book CIB–Oltob at 1 PM in Conference Room 1.</dd>
+    <dt>Steps</dt><dd><ol><li>Register presenter Koshary Kitchen: Restaurants, D1, 1:00 PM to 4:00 PM.</li><li>Book a meeting for CIB, Restaurants.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>1 PM is not offered for Koshary Kitchen, although Conference Room 2 is free then: CIB is busy.</li><li>2 PM and 3 PM are offered for Koshary Kitchen.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+</section>
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">02</span>
+    <div>
+      <h2>Hotel page</h2>
+      <p>Hotels &amp; rooms: hotels, conference rooms and their one-hour slots. <span class="area-count">12 cases · mainly R1</span></p>
+    </div>
+  </div>
+  
+<article class="case" id="TC-101">
+  <header>
+    <span class="case-id">TC-101</span>
+    <h3>Create a hotel with every field</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-E.</dd>
+    <dt>Steps</dt><dd><ol><li>Hotels &amp; rooms › New hotel.</li><li>Name Garden City Palace, City Cairo, Address Corniche El Nil, Phone +20 2 2555 0199, Email events@gcp.example, 4 stars, Website gardencitypalace.com.</li><li>Save.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The hotel appears in the list (Cairo · 0 rooms · 0 slots) and opens on the right.</li><li>The phone is stored without separators (+20225550199); the website as https://gardencitypalace.com/.</li><li>If the site is reachable, a square company icon replaces the initials.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-102">
+  <header>
+    <span class="case-id">TC-102</span>
+    <h3>Name and city are required</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-E.</dd>
+    <dt>Steps</dt><dd><ol><li>New hotel, leave Name empty, Save.</li><li>Fill the name, leave City empty, Save.</li><li>Type only spaces in both, Save.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Each attempt is refused with the field marked; nothing is saved.</li><li>Spaces alone count as empty.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-103">
+  <header>
+    <span class="case-id">TC-103</span>
+    <h3>Hotel names are unique, whatever their case</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>New hotel named hilton cairo (lower case), City Cairo, Save.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Refused: A hotel named "hilton cairo" already exists.</li><li>Only one Hilton Cairo exists afterwards.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-104">
+  <header>
+    <span class="case-id">TC-104</span>
+    <h3>Phone, email, website and star rating are checked</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-E.</dd>
+    <dt>Steps</dt><dd><ol><li>Try phone 12345, then +20 (2) 2555-0101.</li><li>Try email events@, then events@hotel.example.</li><li>Try websites localhost:8080, 192.168.1.10 and intranet, then hilton.com.</li><li>Look at the star rating control's range.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>12345 is refused with: Use 7–15 digits, optionally starting with +, e.g. +20 100 123 4567. The bracketed number is accepted.</li><li>events@ is refused; events@hotel.example is accepted.</li><li>The three private addresses are refused with: Enter the company's public website, like efgholding.com. hilton.com is accepted.</li><li>Stars only go from 1 to 5, and can be left empty.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-105">
+  <header>
+    <span class="case-id">TC-105</span>
+    <h3>Rooms: unique per hotel, capacity 2 to 2000</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Boundary</span><span>Covers <span class="req">R1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Open Hilton Cairo › Add room named conference room 1.</li><li>Add a room called Conference Room 1 to Grand Nile Tower.</li><li>Add rooms with capacity 1, 2, 2000 and 2001.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The first is refused: Hilton Cairo already has a room with that name, whatever its case.</li><li>Grand Nile Tower accepts the same name: uniqueness is per hotel.</li><li>Capacities 2 and 2000 save; 1 and 2001 are refused: Room capacity must be between 2 and 2000.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-106">
+  <header>
+    <span class="case-id">TC-106</span>
+    <h3>The brief's Hilton slots, by range and one by one</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-E with Hilton, Conference Room 1 and 2 without slots.</dd>
+    <dt>Steps</dt><dd><ol><li>Conference Room 1 › Add slots. Days: D1. Hourly range 1:00 PM to 4:00 PM.</li><li>Check the preview, then add.</li><li>Conference Room 2 › Add slots › Individual slots: 1:00 PM, Add; 3:00 PM, Add. Add 2 slots.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The preview lists 1:00 PM – 2:00 PM, 2:00 PM – 3:00 PM, 3:00 PM – 4:00 PM under D1, and the button reads Add 3 slots.</li><li>Room 1 then shows the three slots on its D1 row; Room 2 shows 1–2 PM and 3–4 PM.</li><li>The hotel's list entry reads 2 rooms · 5 slots.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-107">
+  <header>
+    <span class="case-id">TC-107</span>
+    <h3>Overlapping slots are skipped, not doubled</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R1</span> <span class="req">R0</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>TC-106 done.</dd>
+    <dt>Steps</dt><dd><ol><li>Conference Room 1 › Add slots › Individual slots 1:30 PM and 4:00 PM on D1.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>1:30 PM – 2:30 PM is struck through, with the tooltip: Overlaps another slot in this room, so it will be skipped.</li><li>The button reads Add 1 slot; only 4–5 PM is added.</li><li>The same hours on another day don't overlap anything (see TC-904).</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-108">
+  <header>
+    <span class="case-id">TC-108</span>
+    <h3>Ranges shorter than an hour, odd lengths and midnight</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Boundary</span><span>Covers <span class="req">R1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>A room with no slots.</dd>
+    <dt>Steps</dt><dd><ol><li>Hourly range 1:00 PM to 1:30 PM.</li><li>Hourly range 1:00 PM to 3:30 PM.</li><li>Individual slot 11:30 PM.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>1:00–1:30 shows: The range is shorter than one meeting (one hour). Nothing can be added.</li><li>1:00–3:30 gives 1–2 and 2–3 only; the half hour left over is dropped.</li><li>11:30 PM is refused: a 60-minute range starting at 11:30 PM would run past midnight.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-109">
+  <header>
+    <span class="case-id">TC-109</span>
+    <h3>A booked slot can't be deleted; a free one can</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R1</span> <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>On Hilton Cairo, hover the locked 1:00 PM – 2:00 PM chip of Conference Room 1 on D1.</li><li>Delete a free slot with its ×.</li><li>Delete Conference Room 1 from its menu.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The booked chip has a lock, no ×, and the tooltip Occupied: CIB meets Oltob about Restaurants.</li><li>The free slot disappears.</li><li>Deleting the room is refused because it still hosts confirmed meetings. Cancel them first, and it can be deleted.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-110">
+  <header>
+    <span class="case-id">TC-110</span>
+    <h3>Hotels with confirmed meetings can't be deleted</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Delete Hilton Cairo.</li><li>Delete Pyramids View Resort (no meetings).</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Hilton Cairo is refused while it hosts confirmed meetings.</li><li>Pyramids View Resort is deleted with its room and slots after confirming.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-111">
+  <header>
+    <span class="case-id">TC-111</span>
+    <h3>Import hotels from CSV in the web app</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R1</span> <span class="req">R6</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S. bi/sample-data/hotels.</dd>
+    <dt>Steps</dt><dd><ol><li>Make a fifth file, bad.csv, with the header row and Desert Rose,Luxor,,,,four.</li><li>Hotels &amp; rooms › Import CSV, choose all five files at once.</li><li>Read the preview.</li><li>Import the ready rows.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Garden City Palace, Nile Corniche Grand Hotel and Pyramids Gate Resort are Ready.</li><li>Hilton Cairo is Duplicate: "Hilton Cairo" already exists or appears earlier in this import.</li><li>Desert Rose is Invalid: Star rating "four" is not a whole number.</li><li>Only the three Ready hotels are added.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-112">
+  <header>
+    <span class="case-id">TC-112</span>
+    <h3>Occupancy follows bookings live</h3>
+    <span class="pri pri-p3">P3</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R1</span> <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S, two browser windows.</dd>
+    <dt>Steps</dt><dd><ol><li>Window A: Hotels &amp; rooms on Hilton Cairo. Window B: book a meeting in Hilton Cairo.</li><li>Cancel it in window B.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Window A updates without a refresh: the slot gets a lock, the room's "x of y slots booked" and the hotel's occupancy bar move.</li><li>After the cancel, both go back.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+</section>
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">03</span>
+    <div>
+      <h2>Investor page</h2>
+      <p>Investors: contact details and sectors with hours. Every case here also runs on the Presenters page (R3), with the roles swapped. <span class="area-count">13 cases · mainly R2</span></p>
+    </div>
+  </div>
+  
+<article class="case" id="TC-201">
+  <header>
+    <span class="case-id">TC-201</span>
+    <h3>The brief's investor: two sectors with their own hours</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R2</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Investors › New investor: name Investor X, mobile +20 100 123 4567.</li><li>Pick Finance and Retail on the sector tiles.</li><li>Finance: D1, 10:00 AM to 1:00 PM. Retail: D1, 4:00 PM to 8:00 PM.</li><li>Register investor.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The preview draws one lane per sector before saving.</li><li>The directory shows Finance <span class="ph">D1</span> 10:00 AM – 1:00 PM and Retail <span class="ph">D1</span> 4:00 PM – 8:00 PM, a mini timeline with both bars, and None yet under Meetings.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-202">
+  <header>
+    <span class="case-id">TC-202</span>
+    <h3>Name, mobile and at least one sector are required</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R2</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>New investor, Register with everything empty.</li><li>Fill name and mobile, no sector, Register.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The name and mobile are marked as required.</li><li>Without a sector: Add at least one sector together with the times to meet about it. Nothing is saved.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-203">
+  <header>
+    <span class="case-id">TC-203</span>
+    <h3>Mobile, email and website rules</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R2</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Try mobiles 123456 (6 digits), 1234567 (7), +1234567890123456 (16), 0100-555-0101.</li><li>Try email a@ and a@b.example.</li><li>Try website my company.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>6 and 16 digits are refused; 7 digits and the dashed number are accepted (stored as 01005550101).</li><li>a@ is refused; a@b.example is accepted. Website my company is refused.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-204">
+  <header>
+    <span class="case-id">TC-204</span>
+    <h3>Names are unique per role, whatever their case</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R2</span> <span class="req">R3</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Register investor cib.</li><li>Register presenter CIB.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The investor is refused: Investor "cib" is already registered.</li><li>The presenter is accepted: investors and presenters are separate lists.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-205">
+  <header>
+    <span class="case-id">TC-205</span>
+    <h3>Hours must be at least a meeting long and end after they start</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Boundary</span><span>Covers <span class="req">R2</span> <span class="req">R0</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S, new investor form with Finance picked.</dd>
+    <dt>Steps</dt><dd><ol><li>From 2:00 PM to 1:00 PM, then Register.</li><li>From 1:00 PM to 1:59 PM.</li><li>From 1:00 PM to 2:00 PM.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>2–1 PM: The end time must be after the start time.</li><li>1–1:59 PM: Allow at least 60 minutes: the length of one meeting.</li><li>1–2 PM is accepted (exactly one meeting). (The day always starts filled in; TC-752 covers a missing or wrong day.)</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-206">
+  <header>
+    <span class="case-id">TC-206</span>
+    <h3>Overlapping and touching hours merge on save</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Boundary</span><span>Covers <span class="req">R2</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>New investor with Finance D1 10:00 AM–12:00 PM, More hours: Finance D1 11:00 AM–1:00 PM, and Finance D1 1:00 PM–2:00 PM.</li><li>Register, then Edit again.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The three rows are saved as one: Finance D1 10:00 AM – 2:00 PM.</li><li>A meeting from 12:30 to 1:30 PM would count as covered: it doesn't fall between two pieces.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-207">
+  <header>
+    <span class="case-id">TC-207</span>
+    <h3>The same hours on two days stay two windows</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R2</span> <span class="req">E1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>New investor: Finance D1 1–4 PM, More hours (the day moves to D2 on its own), Finance D2 1–4 PM.</li><li>Register.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Both windows are kept, one per day; the directory shows Sat and Sun tags and two mini timeline rows.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-208">
+  <header>
+    <span class="case-id">TC-208</span>
+    <h3>Hours can't be removed from under a booked meeting</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R2</span> <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Edit CIB: change Restaurants on D1 to 3:00 PM–4:00 PM (CIB meets Oltob at 1 PM).</li><li>Save.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Refused: The confirmed meeting on <span class="ph">D1</span>, 1:00 PM – 2:00 PM would no longer fit the availability for its sector. Cancel it first.</li><li>CIB's hours are unchanged.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-209">
+  <header>
+    <span class="case-id">TC-209</span>
+    <h3>Two people editing the same investor</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Concurrency</span><span>Covers <span class="req">R2</span> <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S, two browsers.</dd>
+    <dt>Steps</dt><dd><ol><li>Open Edit CIB in both.</li><li>Change the email in A and save.</li><li>Change the mobile in B and save.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>B is refused: Someone else changed this record while you were working on it. Refresh and try again.</li><li>A's change is kept; nothing is silently overwritten.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-210">
+  <header>
+    <span class="case-id">TC-210</span>
+    <h3>Investors with meetings can't be deleted</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R2</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Delete CIB.</li><li>Delete Alexandria Family Office (no meetings).</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>CIB is refused: CIB has 3 confirmed meeting(s). Cancel them before deleting.</li><li>Alexandria Family Office is deleted after confirming.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-211">
+  <header>
+    <span class="case-id">TC-211</span>
+    <h3>Directory search and filters</h3>
+    <span class="pri pri-p3">P3</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R2</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Search 0102, then nilecapital, then cib.example.</li><li>Filter sectors Energy + Tourism.</li><li>Turn on Without meetings only.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Each search finds the matching investor by mobile or email (it also searches names and websites).</li><li>The sector filter keeps investors with either sector.</li><li>The switch keeps only investors with no confirmed meeting (Alexandria Family Office, Cairo Tech Ventures).</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-212">
+  <header>
+    <span class="case-id">TC-212</span>
+    <h3>Agenda, calendar file and booking shortcut</h3>
+    <span class="pri pri-p3">P3</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R2</span> <span class="req">E4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>On CIB, open Agenda.</li><li>Add to calendar.</li><li>Book a meeting.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The agenda draws a timeline per day and lists 3 meetings, each with its day.</li><li>CIB agenda.ics downloads with three events.</li><li>Book a meeting opens with CIB already chosen.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-213">
+  <header>
+    <span class="case-id">TC-213</span>
+    <h3>Sector tiles fill in sensible defaults</h3>
+    <span class="pri pri-p3">P3</span>
+  </header>
+  <div class="case-meta"><span>Usability</span><span>Covers <span class="req">R2</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S, new investor form.</dd>
+    <dt>Steps</dt><dd><ol><li>Pick Finance and set D1, 1–4 PM.</li><li>Pick IT.</li><li>Unpick Finance.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>IT starts with D1, 1–4 PM copied from the last row.</li><li>Unpicking Finance removes all of its rows.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+</section>
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">04</span>
+    <div>
+      <h2>Presenter page</h2>
+      <p>What's specific to presenters, on top of repeating the investor cases. <span class="area-count">3 cases · mainly R3</span></p>
+    </div>
+  </div>
+  
+<article class="case" id="TC-301">
+  <header>
+    <span class="case-id">TC-301</span>
+    <h3>Every investor case also passes for presenters</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Regression</span><span>Covers <span class="req">R3</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Run TC-201 to TC-213 on the Presenters page, with presenter names and presenter meetings.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Same behaviour and messages, with Presenter instead of Investor.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-302">
+  <header>
+    <span class="case-id">TC-302</span>
+    <h3>The brief's presenter example</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R3</span> <span class="req">R0</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-E.</dd>
+    <dt>Steps</dt><dd><ol><li>Register presenter Oltob: Restaurants, D1, 8:00 AM to 4:00 PM.</li><li>Register presenter Presenter X: Finance D1 10 AM–1 PM and Retail D1 4–8 PM.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Both are saved with their sectors and hours, and appear for investors who share a sector and an hour.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-303">
+  <header>
+    <span class="case-id">TC-303</span>
+    <h3>Fewest meetings first</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R3</span> <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Book Alexandria Family Office › Logistics › 11:00 AM on D1.</li><li>Look at the presenter order and badges.</li><li>Repeat for an hour where a presenter who already has meetings fits too.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Fasla Logistics and Tadweer Recycling both carry a highlighted No meetings yet badge, in name order.</li><li>Presenters with fewer meetings always come before those with more.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+</section>
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">05</span>
+    <div>
+      <h2>Reservation page</h2>
+      <p>Book a meeting: the lookup chain, the no-double-booking guarantee, and what happens when two people book at once. <span class="area-count">16 cases · mainly R4</span></p>
+    </div>
+  </div>
+  
+<article class="case" id="TC-401">
+  <header>
+    <span class="case-id">TC-401</span>
+    <h3>The lookup chain: investor, sector, time, presenter, room</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Open Book a meeting.</li><li>Search inv by sector name, e.g. Tourism.</li><li>Choose Sphinx Growth Fund.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Searching by sector finds the investors interested in it.</li><li>Only Sphinx Growth Fund's sectors appear as tiles, each showing its hours with their days.</li><li>Steps 2 to 4 stay disabled until the step before them is done.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-402">
+  <header>
+    <span class="case-id">TC-402</span>
+    <h3>Only hours that really work are offered</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R4</span> <span class="req">R0</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Choose Delta Angels Network › Education.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Hours are grouped by day. Each sits inside Delta Angels' Education hours that day, with at least one presenter and one free room, and shows how many of each.</li><li>Madrasa Online (Education D1 1–5 PM, D2 10 AM–1 PM) is offered on both days.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-403">
+  <header>
+    <span class="case-id">TC-403</span>
+    <h3>Only available rooms, nothing else</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Book CIB › Real Estate › D1 3:00 PM › Bayt Realty.</li><li>Look at the hotels and rooms offered.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Only rooms with a free 3 PM slot on D1 are listed (Hilton's two rooms, Nile Ballroom, Lotus Room); Executive Boardroom, which has no 3 PM slot, isn't.</li><li>A hotel with no free room at that hour isn't listed at all.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-404">
+  <header>
+    <span class="case-id">TC-404</span>
+    <h3>Confirming occupies the room, the investor and the presenter</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Book CIB › Real Estate › D1 3:00 PM › Bayt Realty › Hilton Cairo › Conference Room 1.</li><li>Confirm reservation.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Toast: Booked: CIB meets Bayt Realty on <span class="ph">D1</span> at 3:00 PM in Hilton Cairo, Conference Room 1.</li><li>The 3 PM slot of Conference Room 1 is locked on Hotels &amp; rooms and shown on the schedule and room board.</li><li>CIB and Bayt Realty now have that hour taken (see TC-405 to TC-407).</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-405">
+  <header>
+    <span class="case-id">TC-405</span>
+    <h3>A room is never double-booked</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>TC-404 done.</dd>
+    <dt>Steps</dt><dd><ol><li>Book any other pair who could meet at 3 PM on D1 and look at Hilton Cairo's rooms.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Conference Room 1 is no longer offered at 3 PM; Conference Room 2 still is.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-406">
+  <header>
+    <span class="case-id">TC-406</span>
+    <h3>An investor is never in two meetings at once</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R4</span> <span class="req">R0</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S (CIB meets Oltob at 1 PM and CodeCraft Labs at 2 PM on D1).</dd>
+    <dt>Steps</dt><dd><ol><li>Book CIB › Real Estate.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Only 3 PM on D1 is offered. 1 PM and 2 PM are not, although Bayt Realty and free rooms exist then: CIB is busy.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-407">
+  <header>
+    <span class="case-id">TC-407</span>
+    <h3>A presenter is never in two meetings at once</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R4</span> <span class="req">R0</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S, TC-404 done (Bayt Realty at 3 PM D1).</dd>
+    <dt>Steps</dt><dd><ol><li>Book Sphinx Growth Fund › Real Estate.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>2 PM and 4 PM on D1 list Bayt Realty; 3 PM isn't offered, because Bayt Realty is busy then (and 1 PM isn't, because Sphinx is).</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-408">
+  <header>
+    <span class="case-id">TC-408</span>
+    <h3>A company pitches to each investor only once</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Book CIB › Restaurants.</li><li>Open Why ... can't meet CIB.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Oltob isn't offered at any hour on any day.</li><li>Its reason: Already meeting CIB at 1:00 PM on <span class="ph">D1</span>. A company pitches to each investor only once.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-409">
+  <header>
+    <span class="case-id">TC-409</span>
+    <h3>Two organizers book the same slot at the same moment</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Concurrency</span><span>Covers <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S, two browsers on Book a meeting.</dd>
+    <dt>Steps</dt><dd><ol><li>In both, prepare a booking for the same room and hour (e.g. Sphinx Growth Fund–Bayt Realty and CIB–Bayt Realty, Hilton CR2, D1 3 PM).</li><li>Confirm in A, then immediately in B.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>A succeeds. B is refused with the reason, e.g. Conference Room 2 is already booked on <span class="ph">D1</span>, 3:00 PM – 4:00 PM.</li><li>B's choices refresh to what's still possible. The database never holds two confirmed meetings in one slot (a unique index guarantees it even if both clicks land together).</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-410">
+  <header>
+    <span class="case-id">TC-410</span>
+    <h3>The page notices changes made elsewhere</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Concurrency</span><span>Covers <span class="req">R4</span> <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S, two browsers.</dd>
+    <dt>Steps</dt><dd><ol><li>B: choose CIB › Real Estate › D1 3 PM and a presenter.</li><li>A: book exactly that slot.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>B shows: The schedule just changed elsewhere, so some of your choices were cleared. The 3 PM option updates or disappears.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-411">
+  <header>
+    <span class="case-id">TC-411</span>
+    <h3>Every presenter who can't meet gets a reason</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-E with TC-001, TC-003 and TC-006 data.</dd>
+    <dt>Steps</dt><dd><ol><li>Book CIB › Restaurants and open the reasons.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Each presenter in Restaurants is either offered or explained: no shared hours (with both sides' hours), busy (who, at what time and day), no free room, or already meeting.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-412">
+  <header>
+    <span class="case-id">TC-412</span>
+    <h3>Back-to-back hotel changes are flagged</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Book CIB › Real Estate › D1 3:00 PM › Bayt Realty.</li><li>Compare the hotel cards.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Hilton Cairo comes first, marked as where CIB already is from 2:00 PM to 3:00 PM.</li><li>Other hotels warn: CIB is at Hilton Cairo until 3:00 PM, with no time in between. The summary repeats the warning when one is chosen.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-413">
+  <header>
+    <span class="case-id">TC-413</span>
+    <h3>No bookable hour</h3>
+    <span class="pri pri-p3">P3</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Book Alexandria Family Office › Agriculture.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>No bookable hour for this sector. Nobody presents in this sector yet, with links to add room slots and register presenters.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-414">
+  <header>
+    <span class="case-id">TC-414</span>
+    <h3>Notes are optional and capped at 500 characters</h3>
+    <span class="pri pri-p3">P3</span>
+  </header>
+  <div class="case-meta"><span>Boundary</span><span>Covers <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S, a booking ready to confirm.</dd>
+    <dt>Steps</dt><dd><ol><li>Paste 600 characters into Notes.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The field stops at 500 and the counter shows 500 / 500.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-415">
+  <header>
+    <span class="case-id">TC-415</span>
+    <h3>Cancelling frees all three, and keeps the history</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Schedule › cancel CIB–Oltob with reason Rescheduled.</li><li>Book CIB › Restaurants.</li><li>Set Status to Cancelled on the schedule.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Toast: Cancelled CIB with Oltob. 1 PM D1 is offered again, with Oltob and Conference Room 1.</li><li>The cancelled meeting stays listed under Cancelled, with its reason on hover.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-416">
+  <header>
+    <span class="case-id">TC-416</span>
+    <h3>A meeting that took place can't be cancelled</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R4</span> <span class="req">E3</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Set CIB–Oltob's outcome to Checked in.</li><li>Look for the cancel button on the schedule and in the meeting pop-up.</li><li>Set the outcome back to Scheduled.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The schedule has no cancel button for it; the pop-up's Cancel meeting is disabled with: It has taken place. Set its outcome back to Scheduled to cancel it.</li><li>Back on Scheduled, it can be cancelled again.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+</section>
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">06</span>
+    <div>
+      <h2>Schedule and meeting pop-up</h2>
+      <p>The schedule list, the room board, and changing a booked meeting. <span class="area-count">8 cases · mainly E2</span></p>
+    </div>
+  </div>
+  
+<article class="case" id="TC-501">
+  <header>
+    <span class="case-id">TC-501</span>
+    <h3>The schedule lists every meeting by day and time</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E2</span> <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Open Schedule.</li><li>Filter Day D2.</li><li>Search D2's weekday (e.g. sunday), then Hilton, then Oltob CIB.</li><li>Export CSV.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Rows run by day, then time, then venue; When shows the time with the day under it.</li><li>D2 shows CIB–PayNile and Sphinx–Kemet Tours.</li><li>Each search narrows to matching rows; every word must match.</li><li>ems-schedule.csv starts with a Date column (yyyy-mm-dd) and holds only the rows on screen.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-502">
+  <header>
+    <span class="case-id">TC-502</span>
+    <h3>A meeting's pop-up shows everything about it</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E2</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Click the time of CIB–Oltob.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Both parties with their icons; When (full day and hours), Where, Sector, Status (outcome chip), both mobiles and emails, Notes if any, and when it was booked in Cairo time.</li><li>Actions: Cancel meeting, Calendar, Confirm (WhatsApp and email to each side), Edit and Close.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-503">
+  <header>
+    <span class="case-id">TC-503</span>
+    <h3>Edit: who and what are locked</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">E2</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Open CIB–Oltob › Edit.</li><li>Hover Investor, Presenter and Sector; try to type in them.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Each shows a lock and the tooltip: This can't be edited. Cancel the meeting and book a new one to change it.</li><li>They are read-only.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-504">
+  <header>
+    <span class="case-id">TC-504</span>
+    <h3>Move a meeting to another hour, room or day</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E2</span> <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Open Sphinx Growth Fund–Kemet Tours (D2 11 AM) › Edit.</li><li>Pick D2, then 12:00 PM, a hotel and a room.</li><li>Save changes.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Only times when both are open to Tourism on that day, free of other meetings, and with a free room, are offered; the current one says Booked now.</li><li>Toast: Moved to <span class="ph">D2</span> at 12:00 PM, <span class="ph">hotel</span>, <span class="ph">room</span>. The schedule, board, reports and invites show the new time; the 11 AM slot is free again.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-505">
+  <header>
+    <span class="case-id">TC-505</span>
+    <h3>Changing only the notes, or only the room</h3>
+    <span class="pri pri-p3">P3</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E2</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Edit a meeting, change Notes only, Save.</li><li>Edit another, keep the time, pick another free room, Save.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Notes only: Meeting updated, nothing else changes.</li><li>Room only: the meeting moves rooms at the same hour.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-506">
+  <header>
+    <span class="case-id">TC-506</span>
+    <h3>A meeting that took place or was cancelled can't move</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">E2</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Check in a meeting, open it.</li><li>Open a cancelled meeting.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Edit is disabled with: It has taken place, so it stays where it was. Set its outcome back to Scheduled to move it.</li><li>A cancelled meeting has no Edit at all.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-507">
+  <header>
+    <span class="case-id">TC-507</span>
+    <h3>Two moves race for the same free slot</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Concurrency</span><span>Covers <span class="req">E2</span> <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S, two browsers.</dd>
+    <dt>Steps</dt><dd><ol><li>A and B each open Edit on a different meeting and choose the same free room and hour.</li><li>Save in A, then B.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>A succeeds; B is refused (that room is already booked) and its options reload. No slot ever holds two meetings.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-508">
+  <header>
+    <span class="case-id">TC-508</span>
+    <h3>Room board: a day at a time, with booked tiles that open</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E2</span> <span class="req">R1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Schedule › Room board.</li><li>Switch between the day tiles.</li><li>Click a booked tile.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Each day shows every hotel's rooms on one time axis, with D1's summary (x of 30 slots booked).</li><li>Booked tiles show investor · presenter and open the same pop-up as the schedule, including Edit.</li><li>On today's board a red line and a time label mark now; other days have none.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+</section>
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">07</span>
+    <div>
+      <h2>Report and SSRS</h2>
+      <p>The web report and the SSRS report, which must agree. <span class="area-count">7 cases · mainly R5</span></p>
+    </div>
+  </div>
+  
+<article class="case" id="TC-601">
+  <header>
+    <span class="case-id">TC-601</span>
+    <h3>The web report lists every reserved slot</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R5</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Open Meeting report › Report.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Every confirmed meeting appears once, grouped by day, then hotel, then conference room, with time, investor and mobile, presenter and mobile, sector and outcome.</li><li>The cancelled meeting doesn't appear. Counts read 8 meetings · 2 days · 3 hotels.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-602">
+  <header>
+    <span class="case-id">TC-602</span>
+    <h3>Filters combine</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R5</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Day D1, Hotel Hilton Cairo, Sector IT.</li><li>Clear each filter in turn.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Only CIB–CodeCraft Labs remains; the summary reads <span class="ph">D1</span> · Hilton Cairo · IT.</li><li>Clearing a filter widens the list accordingly.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-603">
+  <header>
+    <span class="case-id">TC-603</span>
+    <h3>Print and CSV</h3>
+    <span class="pri pri-p3">P3</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R5</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Print the report to PDF.</li><li>Export CSV.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The printout keeps the grouping, with no navigation chrome.</li><li>The CSV has Date, Hotel, Conference room, Start, End and the rest, sorted by date, hotel, room and time.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-604">
+  <header>
+    <span class="case-id">TC-604</span>
+    <h3>SSRS: deploy and run the real report</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R5</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S on a SQL Server reachable by an SSRS 2019+ server; bi/EMS.BI.sln in Visual Studio with the Reporting Services extension.</dd>
+    <dt>Steps</dt><dd><ol><li>Point EMS.rds at the EMS database and deploy Ems.Reports.</li><li>Browse to /EMS/MeetingSchedule and run with defaults.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Parameters Day, Hotel and Sector default to All; their lists come from the database.</li><li>The KPI ribbon, the high-interest sectors, then the schedule grouped by day (green band, new page per day), hotel and room.</li><li>Row for row it matches TC-601.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-605">
+  <header>
+    <span class="case-id">TC-605</span>
+    <h3>SSRS agrees with the app after changes</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R5</span> <span class="req">E3</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>TC-604.</dd>
+    <dt>Steps</dt><dd><ol><li>Book, move and cancel a meeting in the app; record an outcome.</li><li>Refresh the SSRS report.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>It shows the new and moved meetings, drops the cancelled one, and its KPIs match the dashboard's room utilization and outcome counts.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-606">
+  <header>
+    <span class="case-id">TC-606</span>
+    <h3>SSRS parameters pick up new data</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R5</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>TC-604.</dd>
+    <dt>Steps</dt><dd><ol><li>Add a hotel, a sector and slots on a new day in the app.</li><li>Reopen the report's parameter lists.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The new day, hotel and sector are listed, without editing the report.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-607">
+  <header>
+    <span class="case-id">TC-607</span>
+    <h3>The SSRS tab in the app</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R5</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>TC-604; Reporting:ReportServerUrl set (e.g. http://server/ReportServer).</dd>
+    <dt>Steps</dt><dd><ol><li>Meeting report › SQL Server Reporting Services, with filters chosen above.</li><li>Use PDF and Excel.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The live SSRS report is embedded with the same Day, Hotel and Sector; PDF and Excel come from the report server.</li><li>Without the setting, the tab explains the three setup steps instead.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+</section>
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">08</span>
+    <div>
+      <h2>SSIS hotel import</h2>
+      <p>HotelImport.dtsx and the dropzone that feeds it. <span class="area-count">7 cases · mainly R6</span></p>
+    </div>
+  </div>
+  
+<article class="case" id="TC-701">
+  <header>
+    <span class="case-id">TC-701</span>
+    <h3>Several hotel files at once, one hotel per file</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R6</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S on SQL Server; SSIS 2019+; the four files from bi/sample-data/hotels in C:\EMS\Import\Hotels.</dd>
+    <dt>Steps</dt><dd><ol><li>Run HotelImport.dtsx (Execute Package, or from SSISDB).</li><li>Query dbo.Hotels and dbo.ETL_ImportLogs.</li><li>Look in the folder.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Garden City Palace, Nile Corniche Grand and Pyramids Gate Resort are inserted; Hilton Cairo is Skipped, as it already exists.</li><li>ETL_ImportLogs has one row per file row with FileName, HotelNameInserted, ProcessedAt (UTC) and Status; RecordType is Hotel.</li><li>All four files have moved to Archive.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-702">
+  <header>
+    <span class="case-id">TC-702</span>
+    <h3>Rerunning never duplicates</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R6</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>TC-701.</dd>
+    <dt>Steps</dt><dd><ol><li>Copy the files back from Archive and run again.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Every row is Skipped; dbo.Hotels has no duplicates, whatever the case of the names.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-703">
+  <header>
+    <span class="case-id">TC-703</span>
+    <h3>Incomplete rows are rejected and logged</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R6</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Drop a file whose hotel has a name but no city, run the package.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Nothing is inserted from it; the log has a Rejected row for it; the file is archived.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-704">
+  <header>
+    <span class="case-id">TC-704</span>
+    <h3>Values are tidied like the app does</h3>
+    <span class="pri pri-p3">P3</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R6</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Load a hotel with phone "+20 (2) 2555-0303", blank address and email, and spaces around the name.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Stored as +20225550303 with NULL address and email and a trimmed name, the same as typing it into the form.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-705">
+  <header>
+    <span class="case-id">TC-705</span>
+    <h3>Dropzone: files wait for SSIS, then show their results</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R6</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>Ssis:WatchFolder set to the package's SourceFolder.</dd>
+    <dt>Steps</dt><dd><ol><li>Hotels &amp; rooms › SSIS CSV ingestion: drop two sample files.</li><li>Run the package.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Both appear under Waiting for SSIS with size and age.</li><li>Within about five seconds of the run they leave the list and appear in Ingestion history with inserted / already there / rejected counts and each row.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-706">
+  <header>
+    <span class="case-id">TC-706</span>
+    <h3>Dropzone refuses what SSIS can't load</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R6</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>As TC-705.</dd>
+    <dt>Steps</dt><dd><ol><li>Drop hotels.txt, a CSV with only a header, a CSV with Hotel;Town, and a 2 MB CSV.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>hotels.txt isn't a CSV file. The package only picks up .csv files. / has a header but no hotels. / is missing the column(s) Name, City. / is over 1 MB.</li><li>None reaches the folder.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-707">
+  <header>
+    <span class="case-id">TC-707</span>
+    <h3>Dropzone never overwrites or escapes the folder</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R6</span> <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>As TC-705.</dd>
+    <dt>Steps</dt><dd><ol><li>Drop new-hotels.csv twice before the package runs.</li><li>Drop a file named my:hotels?.csv.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The second is saved as new-hotels-2.csv; the first is untouched.</li><li>The third is saved as myhotels.csv, without the characters Windows doesn't allow.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+</section>
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">09</span>
+    <div>
+      <h2>SSIS investor and presenter import</h2>
+      <p>ParticipantImport.dtsx, its validating procedure, and its dropzone. <span class="area-count">6 cases · mainly E8</span></p>
+    </div>
+  </div>
+  
+<article class="case" id="TC-751">
+  <header>
+    <span class="case-id">TC-751</span>
+    <h3>Import new investors and presenters</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E8</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S on SQL Server with Event:Date 2026-11-07 (the sample files' first day); new-investors.csv and new-presenters.csv in C:\EMS\Import\Participants.</dd>
+    <dt>Steps</dt><dd><ol><li>Run ParticipantImport.dtsx.</li><li>Open Investors and Presenters.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>EFG Hermes Private Equity, Algebra Ventures, Khazna, Vezeeta and Orcas are registered with their sectors, days and hours.</li><li>Algebra Ventures' Healthcare 1–3 PM and 2:30–4 PM rows are merged into one window 1–4 PM.</li><li>Each file row is logged as Inserted with a detail like New, with Healthcare on <span class="ph">D2</span>, 1:00 PM – 3:00 PM; both files are archived.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-752">
+  <header>
+    <span class="case-id">TC-752</span>
+    <h3>Every rule is checked, row by row, with a reason</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">E8</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>As TC-751, with needs-fixing.csv.</dd>
+    <dt>Steps</dt><dd><ol><li>Run the package with needs-fixing.csv.</li><li>Open the ingestion history on the Investors page.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>CIB's Finance row is Skipped (Already has ...); CIB's Energy row is Inserted (Added Energy ...).</li><li>Eight rows are Rejected with: The role must be Investor or Presenter. / The name is missing. / The mobile number should have 7 to 15 digits, optionally starting with +. / There's no sector called Space Mining. / To must be later than From. / The hours are shorter than a one-hour meeting. / The day must be a date like 2026-11-08. / The website isn't a public web address, like efgholding.com.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-753">
+  <header>
+    <span class="case-id">TC-753</span>
+    <h3>Loading the same file again changes nothing</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">E8</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>TC-751.</dd>
+    <dt>Steps</dt><dd><ol><li>Copy the files back from Archive, run again.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Every row is Skipped; no participant or window is added twice.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-754">
+  <header>
+    <span class="case-id">TC-754</span>
+    <h3>Imported people can be booked straight away</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E8</span> <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>TC-751.</dd>
+    <dt>Steps</dt><dd><ol><li>Book Algebra Ventures › Healthcare.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Vezeeta is offered on D2 between 1 and 4 PM wherever a room is free.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-755">
+  <header>
+    <span class="case-id">TC-755</span>
+    <h3>An open edit form can't overwrite imported hours</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Concurrency</span><span>Covers <span class="req">E8</span> <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Open Edit CIB in the browser.</li><li>Import a file adding hours to CIB.</li><li>Save the form.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Save is refused with the someone-else-changed message; the imported hours survive.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-756">
+  <header>
+    <span class="case-id">TC-756</span>
+    <h3>Participant dropzone checks the column order</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">E8</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>Ssis:ParticipantWatchFolder set.</dd>
+    <dt>Steps</dt><dd><ol><li>On Investors, drop a file with Name,Role,... headers.</li><li>Drop one with a row of ten values (an unquoted comma).</li><li>Drop a valid file saved with Unix line endings.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Refused: needs exactly these columns, in this order: Role,Name,Mobile,Email,Website,Sector,Day,From,To.</li><li>Refused: Line 2 of ... has 10 values instead of 9. Quote any value with a comma in it.</li><li>The valid one is saved with Windows line endings, as the package expects, and listed under Waiting for SSIS.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+</section>
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">10</span>
+    <div>
+      <h2>Several event days</h2>
+      <p>Everything that changes when the event runs over more than one day. <span class="area-count">6 cases · mainly E1</span></p>
+    </div>
+  </div>
+  
+<article class="case" id="TC-901">
+  <header>
+    <span class="case-id">TC-901</span>
+    <h3>Days come from the slots</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Add slots to any room for a third day with Another day in the slot planner.</li><li>Look at the schedule's Day filter, the report's Day filter, the room board's tiles and the SSRS Day list.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The new day appears everywhere the event's days are listed.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-902">
+  <header>
+    <span class="case-id">TC-902</span>
+    <h3>People only meet on a day they both gave hours for</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">E1</span> <span class="req">R0</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Register investor Beltone: Finance D1 1–4 PM. Presenter Fawry: Finance D2 1–4 PM.</li><li>Book Beltone › Finance.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>No hour is offered. Fawry's reason: Their Finance hours (1:00 PM – 4:00 PM on <span class="ph">D2</span>) never overlap Beltone's (1:00 PM – 4:00 PM on <span class="ph">D1</span>) long enough for a meeting.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-903">
+  <header>
+    <span class="case-id">TC-903</span>
+    <h3>The same hour on two days are two different meetings</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E1</span> <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Give an investor and two presenters Finance 1–2 PM on both days; book the investor with one presenter at 1 PM D1 and the other at 1 PM D2, both in Hilton Conference Room 2.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Both bookings succeed: the room and the investor are busy at 1 PM on D1 only.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-904">
+  <header>
+    <span class="case-id">TC-904</span>
+    <h3>Slots on several days at once</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E1</span> <span class="req">R1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-E with a room.</dd>
+    <dt>Steps</dt><dd><ol><li>Add slots with both day tiles picked, Hourly range 1–3 PM.</li><li>Add 1 PM again with only D1 picked.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Four slots: 1–2 and 2–3 on each day, shown on one row per day.</li><li>The repeat is skipped on D1 only.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-905">
+  <header>
+    <span class="case-id">TC-905</span>
+    <h3>Back-to-back warnings only within one day</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">E1</span> <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Register investor Beltone and presenters Fawry and Valu, all with Finance 9 AM–5 PM on D1 and D2.</li><li>Book Beltone–Fawry at 1 PM on D1 in Hilton Cairo, Conference Room 2.</li><li>Book Beltone › Finance › 2 PM on D1 › Valu, and read the hotel cards; then 2 PM on D2.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>On D1 the hotels other than Hilton warn: Beltone is at Hilton Cairo until 2:00 PM, with no time in between.</li><li>On D2 no hotel carries a warning: the D1 meeting doesn't count on another day.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-906">
+  <header>
+    <span class="case-id">TC-906</span>
+    <h3>Lobby, sheets and invites carry the day</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E1</span> <span class="req">E4</span> <span class="req">E6</span> <span class="req">E7</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Open CIB's schedule sheet.</li><li>Download CIB–PayNile's calendar invite.</li><li>Open /lobby/<span class="ph">Grand Nile Tower id</span>?day=<span class="ph">D2</span>.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The sheet has a section per day with that day's meetings and gaps; its header spans both dates.</li><li>The invite is dated D2, in UTC (10 AM Cairo = 08:00Z in winter).</li><li>The lobby previews D2: Up next CIB and PayNile at 10:00 AM.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+</section>
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">11</span>
+    <div>
+      <h2>Outcomes, dashboard and timelines</h2>
+      <p>Recording how meetings went, and the live picture of the event. <span class="area-count">5 cases · mainly E3</span></p>
+    </div>
+  </div>
+  
+<article class="case" id="TC-1001">
+  <header>
+    <span class="case-id">TC-1001</span>
+    <h3>Record outcomes from the schedule</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E3</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>On a meeting's outcome chip pick Checked in, then Deal interest.</li><li>Open the dashboard.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Toasts confirm each change; the chip changes style and words.</li><li>Meeting outcomes count it under Checked in and Deal interest; the interest rate becomes 100%.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1002">
+  <header>
+    <span class="case-id">TC-1002</span>
+    <h3>On now and just finished: one-click outcomes</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E3</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S on D1 during the meetings' hours (or Event:Date and the clock arranged so a meeting is running).</dd>
+    <dt>Steps</dt><dd><ol><li>Open the dashboard while a meeting is running.</li><li>Click Checked in, then click it again.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The card lists meetings on now (minutes left, in red) and those that ended within the last 60 minutes.</li><li>Checked in highlights; clicking again sets it back to Scheduled. A finished meeting leaves the card 60 minutes after it ends, without a refresh.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1003">
+  <header>
+    <span class="case-id">TC-1003</span>
+    <h3>Up next follows the clock and the days</h3>
+    <span class="pri pri-p3">P3</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E3</span> <span class="req">E1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Read Up next on the dashboard.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Only meetings after now, labelled Today or with their day; never meetings already over.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1004">
+  <header>
+    <span class="case-id">TC-1004</span>
+    <h3>Room utilization</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E3</span> <span class="req">R5</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Compare the dashboard's Room utilization with the SSRS KPI ribbon.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Both read booked room-hours out of all room-hours on offer across every day (8 of 60 in the sample).</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1005">
+  <header>
+    <span class="case-id">TC-1005</span>
+    <h3>A red line marks now on every timeline</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E3</span> <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S, during D1's hours.</dd>
+    <dt>Steps</dt><dd><ol><li>Look at the Investors directory's Day column, the booking page timeline, an agenda and the room board for D1 and D2.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Today's rows, including the slim ones in the directory, carry a thin red line at the current time; other days have none. It moves every minute.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+</section>
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">12</span>
+    <div>
+      <h2>Invites and confirmations</h2>
+      <p>Calendar files, WhatsApp and email. <span class="area-count">3 cases · mainly E4</span></p>
+    </div>
+  </div>
+  
+<article class="case" id="TC-1101">
+  <header>
+    <span class="case-id">TC-1101</span>
+    <h3>Calendar invite</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Download CIB–Oltob's invite and open it in Outlook or Google Calendar.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>One event, CIB meets Oltob, at the right local time and day, in Conference Room 1, Hilton Cairo, with the sector and both contacts in the description.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1102">
+  <header>
+    <span class="case-id">TC-1102</span>
+    <h3>WhatsApp confirmation</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>From the WhatsApp menu, message CIB.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>wa.me opens with CIB's number in international form and: Hello CIB, this confirms your Restaurants meeting with Oltob on <span class="ph">D1 in full</span>, from 1:00 PM to 2:00 PM, in Conference Room 1 at Hilton Cairo. See you there!</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1103">
+  <header>
+    <span class="case-id">TC-1103</span>
+    <h3>Email confirmation, a little more formal</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>From the email menu (or the pop-up's Confirm), email CIB.</li><li>Try a presenter registered without an email.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The mail app opens to investments@cib.example with subject Meeting confirmation: CIB and Oltob, <span class="ph">day</span> at 1:00 PM and a formal body: Dear CIB, date, time with time zone, venue, sector, the calendar link, Kind regards.</li><li>Without an email the item is disabled and says so.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+</section>
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">13</span>
+    <div>
+      <h2>Auto-scheduler</h2>
+      <p>The proposal and how it's booked. <span class="area-count">2 cases · mainly E5</span></p>
+    </div>
+  </div>
+  
+<article class="case" id="TC-1201">
+  <header>
+    <span class="case-id">TC-1201</span>
+    <h3>The proposal follows every rule</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E5</span> <span class="req">R0</span> <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Auto-scheduler › propose.</li><li>Check each proposed meeting against both people's hours, other meetings and the rooms.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Every proposal is bookable: shared sector, both free that hour and day, a free room, no pair twice, nobody in two places.</li><li>People with fewer meetings are served first.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1202">
+  <header>
+    <span class="case-id">TC-1202</span>
+    <h3>Book part of the proposal; changes are re-checked</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Concurrency</span><span>Covers <span class="req">E5</span> <span class="req">R4</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>TC-1201, a second browser.</dd>
+    <dt>Steps</dt><dd><ol><li>Untick some rows.</li><li>In the other browser book one of the proposed slots by hand.</li><li>Book the selection.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The page says: The schedule changed since this proposal was made. Booking re-checks every meeting, but regenerating gives a fresher plan.</li><li>Booking re-checks every row: the clashing one is reported with its reason, the rest are booked.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+</section>
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">14</span>
+    <div>
+      <h2>Lobby TV and printable schedules</h2>
+      <p>The hotel lobby board and the one-page schedules. <span class="area-count">5 cases · mainly E6</span></p>
+    </div>
+  </div>
+  
+<article class="case" id="TC-1301">
+  <header>
+    <span class="case-id">TC-1301</span>
+    <h3>Lobby board</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E6</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Open Lobby TV, pick Hilton Cairo.</li><li>Book or cancel a Hilton meeting in another window.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Happening now (with progress), Up next with a countdown, and Later today; a big clock with the date.</li><li>The board changes within a second or two, without a refresh.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1302">
+  <header>
+    <span class="case-id">TC-1302</span>
+    <h3>Lobby navigation always loads</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Regression</span><span>Covers <span class="req">E6</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>From /lobby click each hotel, then Exit, then Choose another hotel, several times.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Every click loads the page it names; the address bar and the screen always agree.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1303">
+  <header>
+    <span class="case-id">TC-1303</span>
+    <h3>Lobby recovers by itself</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">E6</span> <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Open a lobby board, stop the database for a minute, start it again.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The screen shows This screen ran into a problem and tries again every 10 seconds, then returns to the board with no one touching it.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1304">
+  <header>
+    <span class="case-id">TC-1304</span>
+    <h3>Lobby previews and the end of the day</h3>
+    <span class="pri pri-p3">P3</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E6</span> <span class="req">E1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>On D1, open /lobby/<span class="ph">Hilton id</span>?at=13:20.</li><li>Open Hilton at ?at=18:00, then Grand Nile Tower at ?at=18:00.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>13:20 shows CIB–Oltob happening now and CIB–CodeCraft Labs up next at 2:00 PM.</li><li>Hilton at 6 PM: No more meetings here (it has none on D2). Grand Nile Tower at 6 PM moves on: Up next · Tomorrow, 10:00 AM, CIB and PayNile.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1305">
+  <header>
+    <span class="case-id">TC-1305</span>
+    <h3>One-page schedule as PDF and picture</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E7</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Investors › CIB › Schedule as PDF or image.</li><li>Save as PDF from the print dialog.</li><li>Save as image.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>A4, one page: header with CIB's details and sectors with their days and hours, stats, then a section per day with meetings, breaks and hotel moves.</li><li>The PDF has no browser chrome; the PNG is the same page at double resolution.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+</section>
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">15</span>
+    <div>
+      <h2>Platform</h2>
+      <p>Sectors, icons, search, themes, phones, live updates, resilience, security and deployment. <span class="area-count">12 cases · mainly E9</span></p>
+    </div>
+  </div>
+  
+<article class="case" id="TC-1401">
+  <header>
+    <span class="case-id">TC-1401</span>
+    <h3>Sectors</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Negative</span><span>Covers <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Add sector Fintech (case of an existing one).</li><li>Rename Agriculture to Agritech.</li><li>Delete Finance.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Fintech is refused as a duplicate. Agriculture is renamed everywhere.</li><li>Finance is refused: it's used by participants or meetings, so it cannot be deleted. Rename it instead.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1402">
+  <header>
+    <span class="case-id">TC-1402</span>
+    <h3>Company icons</h3>
+    <span class="pri pri-p3">P3</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>Internet access.</dd>
+    <dt>Steps</dt><dd><ol><li>Give a participant website cibeg.com.</li><li>Upload a 3 MB PNG, then a text file renamed .png, then an SVG.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>A square icon is found even though that site turns robots away.</li><li>3 MB is refused (up to 2 MB); the fake PNG is refused as not a picture; the SVG is accepted. Icons are square, up to 800 px.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1403">
+  <header>
+    <span class="case-id">TC-1403</span>
+    <h3>Search everything with Ctrl+K</h3>
+    <span class="pri pri-p3">P3</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Press Ctrl+K and type oltob, then 1pm, then D2's weekday, then hilton.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Oltob finds the presenter and its meeting; 1pm finds meetings starting at 1 PM; the weekday finds that day's meetings; hilton finds the hotel and its rooms. Enter opens the result.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1404">
+  <header>
+    <span class="case-id">TC-1404</span>
+    <h3>Light by default, dark remembered per device</h3>
+    <span class="pri pri-p3">P3</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>A new browser profile.</dd>
+    <dt>Steps</dt><dd><ol><li>Open the app.</li><li>Switch to dark, reload.</li><li>Open the app on another device or profile.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>It starts light; after switching, it stays dark on reload on that device only; the other device starts light.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1405">
+  <header>
+    <span class="case-id">TC-1405</span>
+    <h3>Phones</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Usability</span><span>Covers <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S, a 390 px wide screen.</dd>
+    <dt>Steps</dt><dd><ol><li>Visit every page, open every dialog, book a meeting, move one.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>No page scrolls sideways (the room board and timelines scroll within their cards); every control is reachable; dialogs fit.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1406">
+  <header>
+    <span class="case-id">TC-1406</span>
+    <h3>Keyboard and screen readers</h3>
+    <span class="pri pri-p3">P3</span>
+  </header>
+  <div class="case-meta"><span>Usability</span><span>Covers <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Book a meeting with the keyboard only.</li><li>Inspect day tiles, options and outcome buttons.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Every choice is a focusable button with a visible focus ring and aria-pressed; timelines have text descriptions.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1407">
+  <header>
+    <span class="case-id">TC-1407</span>
+    <h3>Text is always text</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Security</span><span>Covers <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Register a presenter named &lt;script&gt;alert(1)&lt;/script&gt; and a hotel named &lt;b&gt;Bold&lt;/b&gt;.</li><li>View them on every page, the report, SSRS, the lobby and the CSV exports.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The names show literally; no script runs and no markup is applied anywhere.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1408">
+  <header>
+    <span class="case-id">TC-1408</span>
+    <h3>Search boxes are not SQL</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Security</span><span>Covers <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S.</dd>
+    <dt>Steps</dt><dd><ol><li>Search ' OR 1=1 -- in every search box and the command palette.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Nothing unusual: no error, no extra rows. All database access is parameterized.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1409">
+  <header>
+    <span class="case-id">TC-1409</span>
+    <h3>Live updates across windows</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>BL-S, two browsers.</dd>
+    <dt>Steps</dt><dd><ol><li>Keep the dashboard, schedule and a lobby open in A; book, move, cancel and record outcomes in B.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>A follows every change within a second or two, with no refresh.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1410">
+  <header>
+    <span class="case-id">TC-1410</span>
+    <h3>Fresh install with Docker</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Deployment</span><span>Covers <span class="req">E9</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>A clean Linux server with Docker.</dd>
+    <dt>Steps</dt><dd><ol><li>Follow the README's install, then open the site.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The database is created and migrated, the two-day sample event is seeded, and every page works over HTTPS (or HTTP on a bare IP).</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1411">
+  <header>
+    <span class="case-id">TC-1411</span>
+    <h3>Upgrading keeps the data</h3>
+    <span class="pri pri-p1">P1</span>
+  </header>
+  <div class="case-meta"><span>Deployment</span><span>Covers <span class="req">E9</span> <span class="req">E1</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>A database created before the days feature, with meetings.</dd>
+    <dt>Steps</dt><dd><ol><li>Deploy the new version and start it.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The EventDays migration gives every existing slot and set of hours the day it runs. Every meeting is kept, and the booking rules still hold for it.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+<article class="case" id="TC-1412">
+  <header>
+    <span class="case-id">TC-1412</span>
+    <h3>DBA deployment script</h3>
+    <span class="pri pri-p2">P2</span>
+  </header>
+  <div class="case-meta"><span>Deployment</span><span>Covers <span class="req">E9</span> <span class="req">R5</span> <span class="req">R6</span></span></div>
+  <dl>
+    <dt>Before</dt><dd>An empty database.</dd>
+    <dt>Steps</dt><dd><ol><li>Run database/EMS.schema.sql with sqlcmd -I, twice.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Both runs succeed; the second changes nothing. The rpt and etl objects that SSRS and SSIS use exist.</li></ul></dd>
+  </dl>
+  <footer class="result">
+    <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
+    <span class="line">Tester</span><span class="line">Date</span><span class="line wide">Notes / defect</span>
+  </footer>
+</article>
+</section>
+
+<section class="area">
+  <div class="area-head">
+    <span class="area-number">✓</span>
+    <div><h2>Sign-off</h2><p>One line per area once its cases have run, then the defects found.</p></div>
+  </div>
+  <table class="signoff">
+    <thead><tr><th>Area</th><th class="num">Cases</th><th>Passed</th><th>Failed</th><th>Blocked</th><th>Tester</th><th>Date</th></tr></thead>
+    <tbody><tr><td>01 The core rule</td><td class="num">6</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>02 Hotel page</td><td class="num">12</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>03 Investor page</td><td class="num">13</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>04 Presenter page</td><td class="num">3</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>05 Reservation page</td><td class="num">16</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>06 Schedule and meeting pop-up</td><td class="num">8</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>07 Report and SSRS</td><td class="num">7</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>08 SSIS hotel import</td><td class="num">7</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>09 SSIS investor and presenter import</td><td class="num">6</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>10 Several event days</td><td class="num">6</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>11 Outcomes, dashboard and timelines</td><td class="num">5</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>12 Invites and confirmations</td><td class="num">3</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>13 Auto-scheduler</td><td class="num">2</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>14 Lobby TV and printable schedules</td><td class="num">5</td><td></td><td></td><td></td><td></td><td></td></tr><tr><td>15 Platform</td><td class="num">12</td><td></td><td></td><td></td><td></td><td></td></tr></tbody>
+  </table>
+  <h4 style="margin:8mm 0 2mm;color:var(--green-800)">Defect log</h4>
+  <table class="defects">
+    <thead><tr><th style="width:18mm">Case</th><th>What happened</th><th style="width:22mm">Severity</th><th style="width:26mm">Status</th></tr></thead>
+    <tbody><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td></tr></tbody>
+  </table>
+</section>
+
+</div>
+</body>
+</html>

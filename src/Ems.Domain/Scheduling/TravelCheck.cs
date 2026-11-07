@@ -42,7 +42,7 @@ public static class TravelCheck
 
         var neighbours = meetings
             .Where(meeting => EndsJustBefore(meeting.Time, time) || StartsJustAfter(meeting.Time, time))
-            .OrderBy(meeting => meeting.Time.Start)
+            .OrderBy(meeting => meeting.Time)
             .ToList();
 
         if (neighbours.FirstOrDefault(meeting => meeting.HotelId != hotelId) is { } elsewhere)
@@ -57,9 +57,10 @@ public static class TravelCheck
     public static TimeSpan GapBetween(TimeRange meeting, TimeRange time) =>
         meeting.End <= time.Start ? time.Start - meeting.End : meeting.Start - time.End;
 
+    // Only meetings on the same day count: nobody travels overnight between two of them.
     private static bool EndsJustBefore(TimeRange meeting, TimeRange time) =>
-        meeting.End <= time.Start && time.Start - meeting.End < Buffer;
+        meeting.Day == time.Day && meeting.End <= time.Start && time.Start - meeting.End < Buffer;
 
     private static bool StartsJustAfter(TimeRange meeting, TimeRange time) =>
-        meeting.Start >= time.End && meeting.Start - time.End < Buffer;
+        meeting.Day == time.Day && meeting.Start >= time.End && meeting.Start - time.End < Buffer;
 }

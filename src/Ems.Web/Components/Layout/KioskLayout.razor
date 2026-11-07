@@ -1,10 +1,35 @@
 @inherits LayoutComponentBase
 @using Ems.Web.Theming
 
-@* For pages that stand on their own, like the lobby TV and the printable schedules: no menu, no app bar, always dark. *@
+@*
+    For pages that stand on their own, like the lobby TV and the printable schedules: no menu, no app bar, always dark.
+    A lobby screen runs all day with nobody in front of it, so when a page fails it says so and tries again by itself
+    instead of freezing.
+*@
 <MudThemeProvider Theme="EmsTheme.Instance" IsDarkMode="true" />
 <div class="ems ems-dark ems-kiosk">
     <MudPopoverProvider />
     <MudSnackbarProvider />
-    @Body
+    <SelfHealingErrorBoundary @ref="_errorBoundary" RetryAfter="RetryAfter">
+        <ChildContent>@Body</ChildContent>
+        <ErrorContent>
+            <div class="ems-lobby">
+                <div class="ems-lobby-done" role="alert">
+                    <MudIcon Icon="@Icons.Material.Rounded.SyncProblem" />
+                    <h2>This screen ran into a problem</h2>
+                    <p>@($"It tries again by itself in {RetryAfter.TotalSeconds:0} seconds. The error has been logged.")</p>
+                    <a href="" target="_top">Go to the event app</a>
+                </div>
+            </div>
+        </ErrorContent>
+    </SelfHealingErrorBoundary>
 </div>
+
+@code {
+    private static readonly TimeSpan RetryAfter = TimeSpan.FromSeconds(10);
+
+    private SelfHealingErrorBoundary? _errorBoundary;
+
+    // Moving to another page clears any error the last one was showing.
+    protected override void OnParametersSet() => _errorBoundary?.Recover();
+}

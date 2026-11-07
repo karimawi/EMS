@@ -46,10 +46,12 @@ public sealed class ParticipantInput : IIconForm
 /// <summary>An existing participant loaded for editing, along with the icons they have saved.</summary>
 public sealed record ParticipantForm(ParticipantInput Input, SavedIcons Icons);
 
-/// <summary>One "interested in this sector between these times" row on the form.</summary>
+/// <summary>One "interested in this sector on this day, between these times" row on the form.</summary>
 public sealed class AvailabilityInput
 {
     public int? SectorId { get; set; }
+
+    public DateOnly? Day { get; set; }
 
     public TimeOnly? Start { get; set; }
 
@@ -81,6 +83,7 @@ public sealed class AvailabilityInputValidator : AbstractValidator<AvailabilityI
     public AvailabilityInputValidator()
     {
         RuleFor(window => window.SectorId).NotNull().WithMessage("Choose a sector.");
+        RuleFor(window => window.Day).NotNull().WithMessage("Choose a day.");
         RuleFor(window => window.Start).NotNull().WithMessage("Choose a start time.");
         RuleFor(window => window.End)
             .Cascade(CascadeMode.Stop)

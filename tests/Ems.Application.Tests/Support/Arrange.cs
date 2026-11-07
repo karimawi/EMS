@@ -1,6 +1,7 @@
 using Ems.Application.Hotels;
 using Ems.Application.Participants;
 using Ems.Domain.Participants;
+using Ems.Domain.Scheduling;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ems.Application.Tests.Support;
@@ -8,7 +9,16 @@ namespace Ems.Application.Tests.Support;
 /// <summary>Helpers that set up data through the public services, the same way the UI does it.</summary>
 internal static class Arrange
 {
+    /// <summary>The test event's first day. Slots and hours go on it unless a test says otherwise.</summary>
+    public static readonly DateOnly Day = TestDatabase.EventDay;
+
+    /// <summary>The day after <see cref="Day"/>, for tests about several days.</summary>
+    public static readonly DateOnly NextDay = Day.AddDays(1);
+
     public static TimeOnly At(int hour, int minute = 0) => new(hour, minute);
+
+    /// <summary>From one whole hour to another, on <paramref name="day"/> or the event's first day.</summary>
+    public static TimeRange Hours(int fromHour, int toHour, DateOnly? day = null) => new(day ?? Day, At(fromHour), At(toHour));
 
     public static async Task<IReadOnlyDictionary<string, int>> SectorsAsync(this TestDatabase db)
     {
@@ -28,24 +38,28 @@ internal static class Arrange
         var roomId = (await hotels.AddRoomAsync(hotelId, new RoomInput { Name = name, Capacity = 10 })).Value;
         if (slotHours.Length > 0)
         {
-            await hotels.AddSlotsAsync(roomId, [.. slotHours.Select(hour => At(hour))]);
+            await hotels.AddSlotsAsync(roomId, [Day], [.. slotHours.Select(hour => At(hour))]);
         }
 
         return roomId;
     }
 
-    public static async Task<int> SlotIdAsync(this TestDatabase db, int roomId, int hour)
+    /// <summary>Adds one-hour slots to a room on another day of the event.</summary>
+    public static async Task SlotsAsync(this TestDatabase db, int roomId, DateOnly day, params int[] slotHours) =>
+        await db.Get<IHotelService>().AddSlotsAsync(roomId, [day], [.. slotHours.Select(hour => At(hour))]);
+
+    public static async Task<int> SlotIdAsync(this TestDatabase db, int roomId, int hour, DateOnly? day = null)
     {
         await using var context = db.CreateContext();
-        var start = At(hour);
+        var (date, start) = (day ?? Day, At(hour));
         return await context.RoomSlots
-            .Where(slot => slot.ConferenceRoomId == roomId && slot.StartTime == start)
+            .Where(slot => slot.ConferenceRoomId == roomId && slot.Date == date && slot.StartTime == start)
             .Select(slot => slot.Id)
             .SingleAsync();
     }
 
-    public static AvailabilityInput Window(int sectorId, int fromHour, int toHour) =>
-        new() { SectorId = sectorId, Start = At(fromHour), End = At(toHour) };
+    public static AvailabilityInput Window(int sectorId, int fromHour, int toHour, DateOnly? day = null) =>
+        new() { SectorId = sectorId, Day = day ?? Day, Start = At(fromHour), End = At(toHour) };
 
     public static ParticipantInput Person(string name, params AvailabilityInput[] windows)
     {

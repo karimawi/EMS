@@ -43,4 +43,13 @@ public sealed class TravelCheckTests
     {
         Assert.Equal(TravelFinding.Unaffected, TravelCheck.Check([new Whereabouts(Hour(10), Hilton)], Hour(14), Marriott));
     }
+
+    [Fact]
+    public void A_meeting_on_another_day_is_no_reason_to_hurry()
+    {
+        var saturday = new DateOnly(2026, 11, 7);
+        Whereabouts[] meetings = [new(Hour(13).On(saturday.AddDays(1)), HotelId: 2)];
+
+        Assert.Equal(TravelFinding.Unaffected, TravelCheck.Check(meetings, Hour(14).On(saturday), hotelId: 1));
+    }
 }

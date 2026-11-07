@@ -61,10 +61,10 @@ public sealed class CompanyIconTests : IAsyncLifetime
         var detectedId = await IconIdAsync(id);
 
         var form = (await Investors.GetForEditAsync(id))!.Input;
-        form.UploadedIcon = Icons.CheckUpload(Images.Gif()).Value;
+        form.UploadedIcon = Icons.CheckUpload(Images.RealGif()).Value;
         Assert.True((await Investors.UpdateAsync(id, form)).IsSuccess);
         var customId = await IconIdAsync(id);
-        Assert.Equal("image/gif", (await Icons.GetAsync(customId))!.ContentType);
+        Assert.Equal("image/png", (await Icons.GetAsync(customId))!.ContentType); // uploads are squared into a PNG
 
         form = (await Investors.GetForEditAsync(id))!.Input;
         form.UseDetectedIcon = true;
@@ -118,7 +118,7 @@ public sealed class CompanyIconTests : IAsyncLifetime
     public async Task Deleting_a_participant_deletes_their_icons()
     {
         var input = Investor("EFG Hermes", website: EfgWebsite);
-        input.UploadedIcon = Icons.CheckUpload(Images.Gif()).Value;
+        input.UploadedIcon = Icons.CheckUpload(Images.RealGif()).Value;
         var id = (await Investors.CreateAsync(input)).Value;
 
         Assert.True((await Investors.DeleteAsync(id)).IsSuccess);

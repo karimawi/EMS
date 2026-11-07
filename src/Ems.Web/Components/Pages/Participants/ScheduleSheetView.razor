@@ -48,7 +48,7 @@
                     </div>
                     <div class="ems-sheet-kind">
                         <strong>@($"{Role.Singular} schedule")</strong>
-                        <span>@sheet.Day.ToString("dddd d MMMM yyyy", Invariant)</span>
+                        <span>@DateSpan(sheet.Dates)</span>
                     </div>
                 </div>
 
@@ -77,7 +77,7 @@
                             <MudIcon Icon="@SectorIcons.Svg(sector.Icon)" />
                             <span>
                                 <strong>@sector.Name</strong>
-                                <small>@string.Join(", ", sector.Hours)</small>
+                                <small>@string.Join(", ", sector.Hours.Select(hours => ManyDays ? $"{hours.Day.ToString("ddd", Invariant)} {hours}" : hours.ToString()))</small>
                             </span>
                         </li>
                     }
@@ -85,16 +85,16 @@
             </header>
 
             <dl class="ems-sheet-stats">
-                <div><dt>Meetings</dt><dd>@sheet.Meetings.Count</dd></div>
+                <div><dt>Meetings</dt><dd>@sheet.MeetingCount</dd></div>
+                <div><dt>@(sheet.Dates.Count == 1 ? "Day" : "Days")</dt><dd>@(sheet.Dates.Count == 1 ? sheet.Dates[0].ToString("ddd d MMM", Invariant) : sheet.Dates.Count.ToString(Invariant))</dd></div>
                 <div><dt>Hotels</dt><dd>@sheet.HotelCount</dd></div>
-                <div><dt>First meeting</dt><dd>@(sheet.Meetings is [var first, ..] ? first.Meeting.Time.Start.ToDisplayString() : "–")</dd></div>
-                <div><dt>Done by</dt><dd>@(sheet.Meetings is [.., var last] ? last.Meeting.Time.End.ToDisplayString() : "–")</dd></div>
+                <div><dt>First meeting</dt><dd>@(sheet.Days is [var firstDay, ..] ? (ManyDays ? $"{firstDay.Date.ToString("ddd", Invariant)} {firstDay.Starts.ToDisplayString()}" : firstDay.Starts.ToDisplayString()) : "–")</dd></div>
             </dl>
 
-            <section class="ems-sheet-day">
-                <h2>@(sheet.Meetings.Count == 0 ? "Meetings" : "Your day")</h2>
-                @if (sheet.Meetings.Count == 0)
-                {
+            @if (sheet.Days.Count == 0)
+            {
+                <section class="ems-sheet-day">
+                    <h2>Meetings</h2>
                     <div class="ems-sheet-empty">
                         <MudIcon Icon="@Icons.Material.Rounded.EventBusy" />
                         <div>
@@ -102,11 +102,17 @@
                             <span>@($"Meetings show up here as the organizers book them. {person.Name} is open to the sectors above, at the hours next to each.")</span>
                         </div>
                     </div>
-                }
-                else
-                {
+                </section>
+            }
+            @foreach (var day in sheet.Days)
+            {
+                <section class="ems-sheet-day">
+                    <h2>
+                        @day.Date.ToLongDisplayString()
+                        <small>@($"{Format.Plural(day.Meetings.Count, "meeting")} · {day.Starts.ToDisplayString()} to {day.Ends.ToDisplayString()}")</small>
+                    </h2>
                     <ol class="ems-sheet-list">
-                        @foreach (var entry in sheet.Meetings)
+                        @foreach (var entry in day.Meetings)
                         {
                             @if (entry.Before.Kind != SheetGapKind.None)
                             {
@@ -140,8 +146,8 @@
                             </li>
                         }
                     </ol>
-                }
-            </section>
+                </section>
+            }
 
             <footer class="ems-sheet-foot">
                 <span class="ems-sheet-sign"><span aria-hidden="true"></span>EFG Holding Events</span>
@@ -170,6 +176,17 @@
     [Parameter]
     public int ParticipantId { get; set; }
 
+    // Hours and the first meeting need their day once the sheet covers more than one.
+    private bool ManyDays => _sheet is { } sheet && (sheet.Dates.Count > 1 || sheet.Person.Availability.Select(window => window.Time.Day).Distinct().Count() > 1);
+
+    // "Saturday 7 November 2026", or "Sat 7 – Sun 8 Nov 2026" for a sheet that runs over several days.
+    private static string DateSpan(IReadOnlyList<DateOnly> dates) => dates switch
+    {
+        [] => string.Empty,
+        [var only] => only.ToString("dddd d MMMM yyyy", Invariant),
+        [var first, .., var last] => $"{first.ToString("ddd d MMM", Invariant)} – {last.ToString("ddd d MMM yyyy", Invariant)}",
+    };
+
     private string Title => _sheet is null ? $"{Role.Singular} schedule · EFG Events" : $"{_sheet.Person.Name} schedule · EFG Events";
 
     protected override Task OnParametersSetAsync() => LoadAsync();
@@ -177,7 +194,7 @@
     private async Task LoadAsync()
     {
         _sheet = Role.IsInvestor ? await Sheets.InvestorAsync(ParticipantId) : await Sheets.PresenterAsync(ParticipantId);
-        _asOf = $"{Calendar.Now.ToDisplayString()} on {Calendar.Day.ToString("dddd d MMMM", Invariant)}";
+        _asOf = $"{Calendar.Now.ToDisplayString()} on {Calendar.Today.ToLongDisplayString()}";
         _loaded = true;
     }
 

@@ -34,7 +34,8 @@ public interface IHotelService
     Task<Result> DeleteRoomAsync(int roomId, CancellationToken cancellationToken = default);
 
     /// <summary>Adds a one-hour slot for each start time, skipping any that would overlap a slot the room already has.</summary>
-    Task<Result<SlotBatchResult>> AddSlotsAsync(int roomId, IReadOnlyCollection<TimeOnly> startTimes, CancellationToken cancellationToken = default);
+    Task<Result<SlotBatchResult>> AddSlotsAsync(
+        int roomId, IReadOnlyCollection<DateOnly> days, IReadOnlyCollection<TimeOnly> startTimes, CancellationToken cancellationToken = default);
 
     Task<Result> DeleteSlotAsync(int slotId, CancellationToken cancellationToken = default);
 }
@@ -217,9 +218,15 @@ internal sealed class HotelService(
     }
 
     public async Task<Result<SlotBatchResult>> AddSlotsAsync(
-        int roomId, IReadOnlyCollection<TimeOnly> startTimes, CancellationToken cancellationToken = default)
+        int roomId, IReadOnlyCollection<DateOnly> days, IReadOnlyCollection<TimeOnly> startTimes, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(days);
         ArgumentNullException.ThrowIfNull(startTimes);
+        if (days.Count == 0)
+        {
+            return Error.Validation("Choose at least one day.");
+        }
+
         if (startTimes.Count == 0)
         {
             return Error.Validation("Choose at least one start time.");
@@ -235,12 +242,12 @@ internal sealed class HotelService(
         var batch = UnitOfWork.Apply(() =>
         {
             var (added, skipped) = (0, new List<TimeRange>());
-            foreach (var start in startTimes.Distinct().Order())
+            foreach (var (day, start) in days.Distinct().Order().SelectMany(day => startTimes.Distinct().Order().Select(start => (day, start))))
             {
-                var time = TimeRange.StartingAt(start, MeetingPolicy.Duration);
+                var time = TimeRange.StartingAt(day, start, MeetingPolicy.Duration);
                 if (room.CanHost(time))
                 {
-                    room.AddSlot(start);
+                    room.AddSlot(day, start);
                     added++;
                 }
                 else
@@ -274,7 +281,7 @@ internal sealed class HotelService(
 
         var slot = room.Slots.Single(slot => slot.Id == slotId);
         var cleared = await ClearHistoryAsync(
-            db, reservation => reservation.RoomSlotId == slotId, $"The {slot.Time} slot", cancellationToken);
+            db, reservation => reservation.RoomSlotId == slotId, $"The {slot.Time.ToDisplayStringWithDay()} slot", cancellationToken);
         if (!cleared.IsSuccess)
         {
             return cleared;
@@ -311,8 +318,9 @@ internal sealed class HotelService(
                         room.Name,
                         room.Capacity,
                         room.Slots
-                            .OrderBy(slot => slot.StartTime)
-                            .Select(slot => new SlotDetails(slot.Id, new TimeRange(slot.StartTime, slot.EndTime), null))
+                            .OrderBy(slot => slot.Date)
+                            .ThenBy(slot => slot.StartTime)
+                            .Select(slot => new SlotDetails(slot.Id, new TimeRange(slot.Date, slot.StartTime, slot.EndTime), null))
                             .ToList()))
                     .ToList()))
             .ToListAsync(cancellationToken);

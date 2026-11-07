@@ -2,7 +2,6 @@ using Ems.Application.Participants;
 using Ems.Application.Reservations;
 using Ems.Application.Tests.Support;
 using Ems.Domain.Reservations;
-using Ems.Domain.Scheduling;
 using Ems.Domain.Sectors;
 using static Ems.Application.Tests.Support.Arrange;
 
@@ -39,7 +38,8 @@ public sealed class ScheduleSheetTests : IAsyncLifetime
         Assert.Equal("Hilton", meeting.Meeting.HotelName);
         Assert.Equal(SheetGap.None, meeting.Before);
         Assert.Equal(["Finance", "IT", "Real Estate", "Restaurants"], investor.Sectors.Select(sector => sector.Name));
-        Assert.All(investor.Sectors, sector => Assert.Equal([new TimeRange(At(13), At(16))], sector.Hours));
+        Assert.All(investor.Sectors, sector => Assert.Equal([Hours(13, 16)], sector.Hours));
+        Assert.Equal([Day], investor.Dates);
 
         Assert.NotNull(presenter);
         Assert.False(presenter.IsInvestor);
@@ -66,7 +66,7 @@ public sealed class ScheduleSheetTests : IAsyncLifetime
             Meeting(14, 2, "Marriott", ReservationStatus.Cancelled),
         };
 
-        var sheet = ScheduleSheet.Build(person, isInvestor: true, new DateOnly(2026, 11, 7), meetings, new Dictionary<int, Guid?>(), new Dictionary<int, SectorIcon>());
+        var sheet = ScheduleSheet.Build(person, isInvestor: true, meetings, new Dictionary<int, Guid?>(), new Dictionary<int, SectorIcon>());
 
         Assert.Equal([9, 10, 12, 13, 15], sheet.Meetings.Select(entry => entry.Meeting.Time.Start.Hour));
         Assert.Equal(
@@ -81,10 +81,31 @@ public sealed class ScheduleSheetTests : IAsyncLifetime
         Assert.Equal(3, sheet.HotelCount);
     }
 
-    private static MeetingSummary Meeting(int hour, int hotelId, string hotelName, ReservationStatus status = ReservationStatus.Confirmed) =>
+    [Fact]
+    public void Lays_out_each_day_on_its_own_and_starts_every_day_without_a_gap()
+    {
+        var person = new ParticipantSummary(1, "CIB", "+20 100 000 0000", null, null, null, [], 3);
+        var meetings = new[]
+        {
+            Meeting(10, 2, "Marriott", day: NextDay),
+            Meeting(15, 1, "Hilton"),
+            Meeting(9, 1, "Hilton", day: NextDay),
+        };
+
+        var sheet = ScheduleSheet.Build(person, isInvestor: true, meetings, new Dictionary<int, Guid?>(), new Dictionary<int, SectorIcon>());
+
+        Assert.Equal([Day, NextDay], sheet.Dates);
+        Assert.Equal([[15], [9, 10]], sheet.Days.Select(day => day.Meetings.Select(entry => entry.Meeting.Time.Start.Hour)));
+        Assert.Equal(SheetGap.None, sheet.Days[1].Meetings[0].Before); // Hilton at 3 PM the day before is no reason to hurry.
+        Assert.Equal(SheetGapKind.Rush, sheet.Days[1].Meetings[1].Before.Kind);
+        Assert.Equal(3, sheet.MeetingCount);
+        Assert.Equal((At(9), At(11)), (sheet.Days[1].Starts, sheet.Days[1].Ends));
+    }
+
+    private static MeetingSummary Meeting(int hour, int hotelId, string hotelName, ReservationStatus status = ReservationStatus.Confirmed, DateOnly? day = null) =>
         new(
-            hour,
-            new TimeRange(At(hour), At(hour + 1)),
+            hour + (day == NextDay ? 100 : 0),
+            Hours(hour, hour + 1, day),
             hotelId,
             hotelName,
             hotelId * 10,

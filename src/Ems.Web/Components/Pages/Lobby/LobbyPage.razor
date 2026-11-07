@@ -35,7 +35,7 @@
         <div class="ems-lobby-clock">
             <span class="ems-lobby-time">@Now.ToString("%h", Invariant)<span class="ems-lobby-colon">:</span>@Now.ToString("mm", Invariant)</span>
             <span class="ems-lobby-ampm">@Now.ToString("tt", Invariant)</span>
-            <span class="ems-lobby-date">@(_previewFrom is { } from ? $"Preview from {from.ToDisplayString()}" : Calendar.Day.ToString("dddd d MMMM", Invariant))</span>
+            <span class="ems-lobby-date">@(IsPreview ? $"Preview of {Today.ToDisplayString()}{(_previewFrom is { } from ? $" from {from.ToDisplayString()}" : string.Empty)}" : Today.ToLongDisplayString())</span>
         </div>
     </header>
 
@@ -54,7 +54,7 @@
     {
         <div class="ems-lobby-done">
             <MudIcon Icon="@Icons.Material.Rounded.EventAvailable" />
-            <h2>No more meetings here today</h2>
+            <h2>No more meetings here</h2>
             <p>Thank you for joining us.</p>
         </div>
     }
@@ -74,13 +74,13 @@
             </section>
         }
 
-        @if (board.NextStart is { } nextStart)
+        @if (board is { NextDay: { } nextDay, NextStart: { } nextStart })
         {
             <section class="ems-lobby-section">
                 <h2>
                     <MudIcon Icon="@Icons.Material.Rounded.Schedule" />
-                    @($"Up next · {nextStart.ToDisplayString()}")
-                    <span class="ems-lobby-countdown">@Until(nextStart)</span>
+                    @(nextDay == Today ? $"Up next · {nextStart.ToDisplayString()}" : $"Up next · {DayTitle(nextDay)}, {nextStart.ToDisplayString()}")
+                    <span class="ems-lobby-countdown">@Until(nextDay, nextStart)</span>
                 </h2>
                 <div class="ems-lobby-cards">
                     @foreach (var meeting in board.Next)
@@ -94,7 +94,7 @@
         @if (board.Later.Count > 0)
         {
             <section class="ems-lobby-section">
-                <h2>Later today</h2>
+                <h2>@(board.NextDay == Today ? "Later today" : IsTomorrow(board.NextDay!.Value) ? "Later tomorrow" : $"Later on {board.NextDay.Value.ToDisplayString()}")</h2>
                 <div class="ems-lobby-board">
                     @foreach (var meeting in board.Later)
                     {
@@ -127,6 +127,7 @@
     private Dictionary<int, Guid?> _investorIcons = [];
     private Dictionary<int, Guid?> _presenterIcons = [];
     private TimeOnly? _previewFrom;
+    private DateOnly? _previewDay;
     private DateTime _previewStartedUtc;
     private bool _loaded;
 
@@ -137,9 +138,17 @@
     [SupplyParameterFromQuery(Name = "at")]
     public string? At { get; set; }
 
-    private TimeOnly Now => _previewFrom is { } from ? from.Add(DateTime.UtcNow - _previewStartedUtc) : Calendar.Now;
+    /// <summary>Shows the board as it would be on another day of the event, like <c>?day=2026-11-08</c>.</summary>
+    [SupplyParameterFromQuery(Name = "day")]
+    public string? Day { get; set; }
 
-    private LobbyBoard Board => LobbyBoard.At(_meetings, Now);
+    private bool IsPreview => _previewFrom is not null || _previewDay is not null;
+
+    private DateOnly Today => _previewDay ?? Calendar.Today;
+
+    private TimeOnly Now => _previewFrom is { } from ? from.Add(DateTime.UtcNow - _previewStartedUtc) : _previewDay is null ? Calendar.Now : TimeOnly.MinValue;
+
+    private LobbyBoard Board => LobbyBoard.At(_meetings, Today, Now);
 
     protected override void OnInitialized()
     {
@@ -151,6 +160,7 @@
     protected override async Task OnParametersSetAsync()
     {
         _previewFrom = TimeOnly.TryParse(At, Invariant, out var from) ? from : null;
+        _previewDay = DateOnly.TryParseExact(Day, "yyyy-MM-dd", Invariant, DateTimeStyles.None, out var day) ? day : null;
         _previewStartedUtc = DateTime.UtcNow;
         await LoadAsync();
     }
@@ -201,7 +211,7 @@
             </div>
             <div class="ems-lobby-card-foot">
                 <span class="ems-lobby-sector"><MudIcon Icon="@SectorIcons.Svg(SectorIconOf(meeting.SectorId))" />@meeting.SectorName</span>
-                <span class="ems-lobby-note">@(isNow ? $"{Minutes(meeting.Time.End - Now)} left" : Until(meeting.Time.Start))</span>
+                <span class="ems-lobby-note">@(isNow ? $"{Minutes(meeting.Time.End - Now)} left" : Until(meeting.Time.Day, meeting.Time.Start))</span>
             </div>
             @if (isNow)
             {
@@ -213,11 +223,21 @@
             }
         </article>;
 
-    private string Until(TimeOnly start)
+    private string Until(DateOnly day, TimeOnly start)
     {
+        if (day != Today)
+        {
+            return IsTomorrow(day) ? "Tomorrow" : $"In {day.DayNumber - Today.DayNumber} days";
+        }
+
         var wait = start - Now;
         return wait < TimeSpan.FromMinutes(1) ? "Starting now" : $"In {Minutes(wait)}";
     }
+
+    private bool IsTomorrow(DateOnly day) => day.DayNumber - Today.DayNumber == 1;
+
+    // "Tomorrow" reads better on a board than a date, and anything later gets the weekday and date.
+    private string DayTitle(DateOnly day) => IsTomorrow(day) ? "Tomorrow" : day.ToDisplayString();
 
     // "45 min", or "1 h 5 min" for longer waits.
     private static string Minutes(TimeSpan span)

@@ -1,4 +1,3 @@
-using Ems.Application.Invites;
 using Ems.Application.Reservations;
 using Ems.Application.Sectors;
 using Ems.Domain.Participants;
@@ -8,10 +7,10 @@ namespace Ems.Application.Participants;
 /// <summary>Puts together the printable schedule for one investor or presenter.</summary>
 public interface IScheduleSheetService
 {
-    /// <summary>The investor's day, or <see langword="null"/> if there's no such investor.</summary>
+    /// <summary>The investor's days, or <see langword="null"/> if there's no such investor.</summary>
     Task<ScheduleSheet?> InvestorAsync(int investorId, CancellationToken cancellationToken = default);
 
-    /// <summary>The presenter's day, or <see langword="null"/> if there's no such presenter.</summary>
+    /// <summary>The presenter's days, or <see langword="null"/> if there's no such presenter.</summary>
     Task<ScheduleSheet?> PresenterAsync(int presenterId, CancellationToken cancellationToken = default);
 }
 
@@ -19,8 +18,7 @@ internal sealed class ScheduleSheetService(
     IParticipantService<Investor> investors,
     IParticipantService<Presenter> presenters,
     IReservationService reservations,
-    ISectorService sectors,
-    EventCalendar calendar) : IScheduleSheetService
+    ISectorService sectors) : IScheduleSheetService
 {
     public Task<ScheduleSheet?> InvestorAsync(int investorId, CancellationToken cancellationToken = default) =>
         LoadAsync(investors, presenters, investorId, new MeetingQuery { InvestorId = investorId }, isInvestor: true, cancellationToken);
@@ -46,6 +44,6 @@ internal sealed class ScheduleSheetService(
         var meetings = await reservations.ListAsync(query, cancellationToken);
         var counterpartIcons = (await counterparts.ListAsync(cancellationToken)).ToDictionary(counterpart => counterpart.Id, counterpart => counterpart.IconId);
         var sectorIcons = (await sectors.ListAsync(cancellationToken)).ToDictionary(sector => sector.Id, sector => sector.Icon);
-        return ScheduleSheet.Build(person, isInvestor, calendar.Day, meetings, counterpartIcons, sectorIcons);
+        return ScheduleSheet.Build(person, isInvestor, meetings, counterpartIcons, sectorIcons);
     }
 }

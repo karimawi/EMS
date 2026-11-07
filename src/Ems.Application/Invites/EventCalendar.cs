@@ -3,8 +3,8 @@ using Microsoft.Extensions.Options;
 namespace Ems.Application.Invites;
 
 /// <summary>
-/// Puts the event's times of day on a real day in a real time zone, which calendar invites need. Everything else in
-/// the app only deals in times of day.
+/// Knows what day and time it is where the event is, and turns an event day and time into a real moment, which
+/// calendar invites need.
 /// </summary>
 public sealed class EventCalendar(IOptions<EventOptions> options, TimeProvider clock)
 {
@@ -14,13 +14,18 @@ public sealed class EventCalendar(IOptions<EventOptions> options, TimeProvider c
 
     public TimeZoneInfo Zone => _zone.Value;
 
-    /// <summary>The configured day, or today where the event is when none is set.</summary>
-    public DateOnly Day => Options.Date ?? DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), Zone).DateTime);
+    /// <summary>Today's date where the event is.</summary>
+    public DateOnly Today => DateOnly.FromDateTime(LocalNow);
 
     /// <summary>The time of day where the event is, right now.</summary>
-    public TimeOnly Now => TimeOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), Zone).DateTime);
+    public TimeOnly Now => TimeOnly.FromDateTime(LocalNow);
 
-    public DateTime ToUtc(TimeOnly time) => TimeZoneInfo.ConvertTimeToUtc(Day.ToDateTime(time), Zone);
+    /// <summary>The configured first day of the event, or today when none is set. New slots and hours start out on it.</summary>
+    public DateOnly FirstDay => Options.Date ?? Today;
+
+    public DateTime ToUtc(DateOnly day, TimeOnly time) => TimeZoneInfo.ConvertTimeToUtc(day.ToDateTime(time), Zone);
+
+    private DateTime LocalNow => TimeZoneInfo.ConvertTime(clock.GetUtcNow(), Zone).DateTime;
 
     // Windows without ICU only knows zones by their Windows names, so try that before settling for UTC.
     private static TimeZoneInfo FindZone(string id) =>

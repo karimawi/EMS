@@ -9,7 +9,7 @@ internal static class MeetingProjection
 {
     public static readonly Expression<Func<Reservation, MeetingSummary>> ToSummary = reservation => new MeetingSummary(
         reservation.Id,
-        new TimeRange(reservation.RoomSlot.StartTime, reservation.RoomSlot.EndTime),
+        new TimeRange(reservation.RoomSlot.Date, reservation.RoomSlot.StartTime, reservation.RoomSlot.EndTime),
         reservation.RoomSlot.ConferenceRoom.HotelId,
         reservation.RoomSlot.ConferenceRoom.Hotel.Name,
         reservation.RoomSlot.ConferenceRoomId,
@@ -27,12 +27,17 @@ internal static class MeetingProjection
         reservation.CreatedAtUtc,
         reservation.CancelledAtUtc,
         reservation.CancellationReason,
-        reservation.Outcome);
+        reservation.Outcome,
+        reservation.Investor.Email,
+        reservation.Presenter.Email,
+        reservation.Investor.CustomIconId ?? reservation.Investor.DetectedIconId,
+        reservation.Presenter.CustomIconId ?? reservation.Presenter.DetectedIconId);
 
-    /// <summary>By time, then by venue, which is how people read a schedule.</summary>
+    /// <summary>By day and time, then by venue, which is how people read a schedule.</summary>
     public static IOrderedQueryable<Reservation> InScheduleOrder(this IQueryable<Reservation> reservations) =>
         reservations
-            .OrderBy(reservation => reservation.RoomSlot.StartTime)
+            .OrderBy(reservation => reservation.RoomSlot.Date)
+            .ThenBy(reservation => reservation.RoomSlot.StartTime)
             .ThenBy(reservation => reservation.RoomSlot.ConferenceRoom.Hotel.Name)
             .ThenBy(reservation => reservation.RoomSlot.ConferenceRoom.Name);
 }

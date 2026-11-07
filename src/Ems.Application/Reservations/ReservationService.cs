@@ -35,6 +35,7 @@ internal sealed class ReservationService(
             .Where(reservation => query.InvestorId == null || reservation.InvestorId == query.InvestorId)
             .Where(reservation => query.PresenterId == null || reservation.PresenterId == query.PresenterId)
             .Where(reservation => query.ReservationId == null || reservation.Id == query.ReservationId)
+            .Where(reservation => query.Day == null || reservation.RoomSlot.Date == query.Day)
             .InScheduleOrder()
             .Select(MeetingProjection.ToSummary)
             .ToListAsync(cancellationToken);

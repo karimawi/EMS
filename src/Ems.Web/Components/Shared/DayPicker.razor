@@ -1,0 +1,89 @@
+@using Ems.Application.Invites
+@inject EventCalendar Calendar
+
+@*
+    Picks days of the event: each day that already has room slots is a tile, and any other day can come from a
+    calendar. With AllowAll, an "All days" tile stands for no day in particular.
+*@
+<div class="ems-days" role="group" aria-label="@Label">
+    @if (AllowAll)
+    {
+        <button type="button" class="@TileClass(Selected.Count == 0)" aria-pressed="@Pressed(Selected.Count == 0)" @onclick="ClearAsync">
+            <span class="ems-day-name">All</span>
+            <span class="ems-day-date">days</span>
+        </button>
+    }
+    @foreach (var day in AllDays)
+    {
+        var selected = Selected.Contains(day);
+        <button type="button" class="@TileClass(selected)" aria-pressed="@Pressed(selected)" @onclick="() => ToggleAsync(day)"
+                title="@day.ToLongDisplayString()">
+            <span class="ems-day-name">@(day == Calendar.Today ? "Today" : day.ToString("ddd", Invariant))</span>
+            <span class="ems-day-date">@day.ToString("d MMM", Invariant)</span>
+        </button>
+    }
+    @if (AllowOtherDays)
+    {
+        <MudDatePicker Label="Another day" Date="null" DateChanged="AddDayAsync" Variant="Variant.Outlined" Margin="Margin.Dense"
+                       DateFormat="ddd d MMM yyyy" PickerVariant="PickerVariant.Dialog" Class="ems-day-other" AutoClose="true"
+                       FirstDayOfWeek="DayOfWeek.Saturday" />
+    }
+</div>
+
+@code {
+    private static readonly System.Globalization.CultureInfo Invariant = System.Globalization.CultureInfo.InvariantCulture;
+    private readonly SortedSet<DateOnly> _extraDays = [];
+
+    /// <summary>The days of the event, earliest first.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<DateOnly> Days { get; set; } = [];
+
+    /// <summary>The chosen days. Empty means all of them when <see cref="AllowAll"/> is on.</summary>
+    [Parameter]
+    public IReadOnlyCollection<DateOnly> Selected { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<IReadOnlyCollection<DateOnly>> SelectedChanged { get; set; }
+
+    /// <summary>Lets several days be chosen at once. Otherwise choosing a day replaces the one before.</summary>
+    [Parameter]
+    public bool Multiple { get; set; }
+
+    [Parameter]
+    public bool AllowAll { get; set; }
+
+    /// <summary>Adds a calendar for a day the event doesn't have slots on yet.</summary>
+    [Parameter]
+    public bool AllowOtherDays { get; set; }
+
+    [Parameter]
+    public string Label { get; set; } = "Day";
+
+    private IEnumerable<DateOnly> AllDays => Days.Concat(_extraDays).Concat(Selected).Distinct().Order();
+
+    private static string TileClass(bool selected) => selected ? "ems-day is-selected" : "ems-day";
+
+    private static string Pressed(bool selected) => selected ? "true" : "false";
+
+    private Task ClearAsync() => SelectedChanged.InvokeAsync([]);
+
+    private Task ToggleAsync(DateOnly day)
+    {
+        IReadOnlyCollection<DateOnly> next = Multiple
+            ? Selected.Contains(day) ? [.. Selected.Where(other => other != day)] : [.. Selected.Append(day).Order()]
+            : Selected.Count == 1 && Selected.Contains(day) && AllowAll ? [] : [day];
+        return SelectedChanged.InvokeAsync(next);
+    }
+
+    private Task AddDayAsync(DateTime? date)
+    {
+        if (date is not { } picked)
+        {
+            return Task.CompletedTask;
+        }
+
+        var day = DateOnly.FromDateTime(picked);
+        _extraDays.Add(day);
+        return Selected.Contains(day) ? Task.CompletedTask : ToggleAsync(day);
+    }
+}

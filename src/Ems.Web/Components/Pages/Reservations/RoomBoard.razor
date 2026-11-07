@@ -1,7 +1,13 @@
 @using System.Globalization
 @using Ems.Application.Hotels
+@using Ems.Application.Invites
+@implements IDisposable
+@inject EventCalendar Calendar
 
-@* Every room's day on one shared time axis. Free slots are outlined, and booked ones are filled in with who's meeting. *@
+@*
+    One day of every room on a shared time axis. Free slots are outlined, and booked ones are filled in with who's
+    meeting: click one for the meeting's details. On today's board, a red line marks the time right now.
+*@
 @if (!_hotels.Any())
 {
     <MudPaper Elevation="0" Class="ems-card">
@@ -10,9 +16,22 @@
         </EmptyState>
     </MudPaper>
 }
+else
+{
+    <div class="ems-board-days">
+        <DayPicker Days="_days" Selected="@([_day])" SelectedChanged="PickDay" Label="Day to show" />
+        <span class="ems-board-day-summary">@DaySummary</span>
+    </div>
+}
 
 @foreach (var hotel in _hotels)
 {
+    var rooms = hotel.Rooms.Where(room => room.Slots.Any(slot => slot.Time.Day == _day)).ToList();
+    @if (rooms.Count == 0)
+    {
+        continue;
+    }
+
     <MudPaper Elevation="0" Class="ems-card mb-3">
         <div class="ems-card-header">
             <div>
@@ -22,6 +41,10 @@
             <div class="ems-slot-legend">
                 <span><i class="is-free"></i>Free</span>
                 <span><i class="is-occupied"></i>Booked</span>
+                @if (IsToday)
+                {
+                    <span><i class="is-now"></i>Now</span>
+                }
             </div>
         </div>
         <div class="ems-board-scroll">
@@ -33,25 +56,36 @@
                         {
                             <span class="ems-board-tick" style="@Left(hour)">@HourLabel(hour)</span>
                         }
+                        @if (NowLine is { } now)
+                        {
+                            <span class="ems-board-now-label" style="@now">@Calendar.Now.ToDisplayString()</span>
+                        }
                     </div>
                 </div>
-                @foreach (var room in hotel.Rooms.Where(room => room.Slots.Count > 0))
+                @foreach (var room in rooms)
                 {
                     <div class="ems-board-row">
                         <div class="ems-board-label" title="@room.Name"><span>@room.Name</span></div>
                         <div class="ems-board-track">
-                            @foreach (var slot in room.Slots)
+                            @foreach (var slot in room.Slots.Where(slot => slot.Time.Day == _day))
                             {
                                 <MudTooltip Text="@Describe(room, slot)" Arrow="true" RootClass="ems-board-slot-root" RootStyle="@Position(slot.Time)">
                                     @if (slot.Booking is { } booking)
                                     {
-                                        <div class="ems-board-slot is-booked"><strong>@booking.InvestorName</strong> · @booking.PresenterName</div>
+                                        <button type="button" class="ems-board-slot is-booked" @onclick="() => OnOpenMeeting.InvokeAsync(booking.ReservationId)"
+                                                aria-label="@($"{Describe(room, slot)}. Open the meeting")">
+                                            <span class="ems-board-slot-text"><strong>@booking.InvestorName</strong> · @booking.PresenterName</span>
+                                        </button>
                                     }
                                     else
                                     {
                                         <div class="ems-board-slot">@slot.Time.Start.ToDisplayString()</div>
                                     }
                                 </MudTooltip>
+                            }
+                            @if (NowLine is { } line)
+                            {
+                                <span class="ems-board-now" style="@line" title="@($"Now, {Calendar.Now.ToDisplayString()}")"></span>
                             }
                         </div>
                     </div>
@@ -65,20 +99,88 @@
     private const int PixelsPerHour = 84;
 
     private IReadOnlyList<HotelDetails> _hotels = [];
+    private IReadOnlyList<DateOnly> _days = [];
+    private DateOnly _day;
     private int _firstHour;
     private int _lastHour;
+    private PeriodicTimer? _timer;
 
     [Parameter, EditorRequired]
     public IReadOnlyList<HotelDetails> Hotels { get; set; } = [];
 
+    /// <summary>Called with the reservation id when a booked slot is clicked.</summary>
+    [Parameter]
+    public EventCallback<int> OnOpenMeeting { get; set; }
+
+    private bool IsToday => _day == Calendar.Today;
+
     private string BoardWidth => string.Create(CultureInfo.InvariantCulture, $"min-width: {(_lastHour - _firstHour) * PixelsPerHour + 160}px");
+
+    /// <summary>Where the red line for now goes, or <see langword="null"/> when the board isn't today's or now is off the axis.</summary>
+    private string? NowLine
+    {
+        get
+        {
+            var offset = Offset(Calendar.Now);
+            return IsToday && offset is >= 0 and <= 100 ? string.Create(CultureInfo.InvariantCulture, $"left: {offset:0.##}%") : null;
+        }
+    }
+
+    private string DaySummary
+    {
+        get
+        {
+            var slots = _hotels.SelectMany(hotel => hotel.Rooms).SelectMany(room => room.Slots).Where(slot => slot.Time.Day == _day).ToList();
+            return $"{_day.ToLongDisplayString()} · {slots.Count(slot => slot.IsOccupied)} of {Format.Plural(slots.Count, "slot")} booked";
+        }
+    }
 
     protected override void OnParametersSet()
     {
         _hotels = [.. Hotels.Where(hotel => hotel.Rooms.Any(room => room.Slots.Count > 0))];
         var slots = _hotels.SelectMany(hotel => hotel.Rooms).SelectMany(room => room.Slots).Select(slot => slot.Time).ToList();
+        _days = [.. slots.Select(time => time.Day).Distinct().Order()];
+
+        // Start on today when the event is on, otherwise on the next day it is, or its last day once it's over.
+        if (!_days.Contains(_day))
+        {
+            _day = _days.Contains(Calendar.Today) ? Calendar.Today
+                : _days.FirstOrDefault(day => day > Calendar.Today) is { } next && next != default ? next
+                : _days.LastOrDefault();
+        }
+
+        // The same hours for every day, so switching days doesn't make the board jump about.
         _firstHour = slots.Count == 0 ? 8 : slots.Min(time => time.Start.Hour);
         _lastHour = slots.Count == 0 ? 18 : slots.Max(time => time.End.Minute > 0 ? time.End.Hour + 1 : time.End.Hour);
+
+        if (_timer is null && _days.Contains(Calendar.Today))
+        {
+            _timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+            _ = TickAsync(_timer);
+        }
+    }
+
+    private void PickDay(IReadOnlyCollection<DateOnly> days)
+    {
+        if (days.Count > 0)
+        {
+            _day = days.First();
+        }
+    }
+
+    private async Task TickAsync(PeriodicTimer timer)
+    {
+        try
+        {
+            while (await timer.WaitForNextTickAsync())
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // The board left the page between two ticks.
+        }
     }
 
     private double Offset(TimeOnly time) => (time.ToTimeSpan().TotalHours - _firstHour) / Math.Max(1, _lastHour - _firstHour) * 100;
@@ -94,4 +196,6 @@
     private static string Describe(RoomDetails room, SlotDetails slot) => slot.Booking is { } booking
         ? $"{room.Name}, {slot.Time}: {booking.InvestorName} meets {booking.PresenterName} ({booking.SectorName})"
         : $"{room.Name}, {slot.Time}: free";
+
+    public void Dispose() => _timer?.Dispose();
 }

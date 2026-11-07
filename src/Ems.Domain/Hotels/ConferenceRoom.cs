@@ -34,14 +34,14 @@ public sealed class ConferenceRoom : Entity
     /// <summary>True if a slot at <paramref name="time"/> wouldn't overlap any slot the room already has.</summary>
     public bool CanHost(TimeRange time) => !_slots.Exists(slot => slot.Time.Overlaps(time));
 
-    /// <summary>Adds a one-hour slot starting at <paramref name="start"/>.</summary>
-    public RoomSlot AddSlot(TimeOnly start)
+    /// <summary>Adds a one-hour slot on <paramref name="day"/> starting at <paramref name="start"/>.</summary>
+    public RoomSlot AddSlot(DateOnly day, TimeOnly start)
     {
-        var time = TimeRange.StartingAt(start, MeetingPolicy.Duration);
+        var time = TimeRange.StartingAt(day, start, MeetingPolicy.Duration);
         var clash = _slots.Find(slot => slot.Time.Overlaps(time));
         if (clash is not null)
         {
-            throw new DomainException($"{Name} already has the slot {clash.Time}, which overlaps {time}.");
+            throw new DomainException($"{Name} already has the slot {clash.Time} on {day.ToLongDisplayString()}, which overlaps {time}.");
         }
 
         var slot = new RoomSlot(time);

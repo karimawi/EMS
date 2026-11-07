@@ -18,7 +18,7 @@ internal static class AgendaQueries
             {
                 participant.Id,
                 Windows = participant.Availability
-                    .Select(window => new { window.SectorId, window.StartTime, window.EndTime })
+                    .Select(window => new { window.SectorId, window.Date, window.StartTime, window.EndTime })
                     .ToList(),
                 Meetings = participant.Reservations
                     .Where(reservation => reservation.Status == ReservationStatus.Confirmed)
@@ -27,6 +27,7 @@ internal static class AgendaQueries
                         reservation.InvestorId,
                         reservation.PresenterId,
                         reservation.SectorId,
+                        reservation.RoomSlot.Date,
                         reservation.RoomSlot.StartTime,
                         reservation.RoomSlot.EndTime,
                     })
@@ -37,11 +38,11 @@ internal static class AgendaQueries
         return rows
             .Select(row => new ParticipantAgenda(
                 row.Id,
-                row.Windows.Select(window => new SectorWindow(window.SectorId, new TimeRange(window.StartTime, window.EndTime))),
+                row.Windows.Select(window => new SectorWindow(window.SectorId, new TimeRange(window.Date, window.StartTime, window.EndTime))),
                 row.Meetings.Select(meeting => new BookedMeeting(
                     TParticipant.CounterpartOf(meeting.InvestorId, meeting.PresenterId),
                     meeting.SectorId,
-                    new TimeRange(meeting.StartTime, meeting.EndTime)))))
+                    new TimeRange(meeting.Date, meeting.StartTime, meeting.EndTime)))))
             .ToList();
     }
 }

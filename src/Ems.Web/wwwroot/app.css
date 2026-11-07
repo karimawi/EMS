@@ -1211,7 +1211,10 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 .ems-ingestion-waiting { display: flex; flex-direction: column; border: 1px solid var(--ems-border); }
 .ems-ingestion-waiting li { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-top: 1px solid var(--ems-border); font-size: 0.85rem; }
 .ems-ingestion-waiting li:first-child { border-top: 0; }
-.ems-ingestion-waiting .mud-icon-root { color: var(--mud-palette-warning); }
+.ems-ingestion-waiting li > .mud-icon-root { color: var(--mud-palette-warning); }
+.ems-ingestion-waiting li:has(.ems-ingestion-remove) { padding-right: 4px; }
+.ems-ingestion-remove { margin: -4px 0; color: var(--mud-palette-text-secondary); }
+.ems-ingestion-remove:hover { color: var(--mud-palette-error); }
 .ems-ingestion-name { min-width: 0; overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
 .ems-ingestion-meta { margin-left: auto; flex: none; color: var(--mud-palette-text-secondary); font-size: 0.78rem; white-space: nowrap; }
 .ems-ingestion-files { display: flex; flex-direction: column; gap: 10px; }

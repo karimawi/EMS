@@ -1,0 +1,352 @@
+@using Ems.Application.Invites
+@using Ems.Application.Reservations
+@using Ems.Domain.Reservations
+@inject IReservationService Reservations
+@inject IBookingService Booking
+@inject IInviteService Invites
+@inject EventCalendar Calendar
+@inject IDialogService Dialogs
+@inject NavigationManager Navigation
+@inject Feedback Feedback
+
+@*
+    One meeting, with everything about it, from the schedule or the room board. Editing moves it to another day, time
+    or room. Who's meeting and what about stay locked: changing those means cancelling and booking a new meeting.
+*@
+<MudDialog Class="ems-meeting-dialog">
+    <DialogContent>
+        @if (!_loaded)
+        {
+            <MudProgressLinear Indeterminate="true" Color="Color.Primary" />
+        }
+        else if (_meeting is not { } meeting)
+        {
+            <EmptyState Icon="@Icons.Material.Rounded.EventBusy" Title="This meeting no longer exists" Text="Someone may have deleted one of the people in it." />
+        }
+        else
+        {
+            <div class="ems-meeting-pair">
+                <div class="ems-meeting-party">
+                    <CompanyAvatar Name="@meeting.InvestorName" IconId="@meeting.InvestorIconId" Size="Size.Medium" />
+                    <div><strong>@meeting.InvestorName</strong><small>Investor</small></div>
+                </div>
+                <MudIcon Icon="@Icons.Material.Rounded.SyncAlt" Class="ems-meeting-link" />
+                <div class="ems-meeting-party">
+                    <CompanyAvatar Name="@meeting.PresenterName" IconId="@meeting.PresenterIconId" Size="Size.Medium" />
+                    <div><strong>@meeting.PresenterName</strong><small>Presenter</small></div>
+                </div>
+            </div>
+
+            @if (!_editing)
+            {
+                <dl class="ems-meeting-facts">
+                    <dt>When</dt>
+                    <dd>@meeting.Time.Day.ToLongDisplayString()<span>@meeting.Time.ToString()</span></dd>
+                    <dt>Where</dt>
+                    <dd>@meeting.HotelName<span>@meeting.RoomName</span></dd>
+                    <dt>Sector</dt>
+                    <dd>@meeting.SectorName</dd>
+                    <dt>Status</dt>
+                    <dd>
+                        @if (meeting.Status == ReservationStatus.Cancelled)
+                        {
+                            <span class="ems-outcome"><MudIcon Icon="@Icons.Material.Rounded.Cancel" Size="Size.Small" />Cancelled</span>
+                            <span>@($"{Local(meeting.CancelledAtUtc!.Value)}{(meeting.CancellationReason is { Length: > 0 } reason ? $": {reason}" : string.Empty)}")</span>
+                        }
+                        else
+                        {
+                            <span class="@($"ems-outcome-chip is-static {OutcomeDisplay.CssClass(meeting.Outcome)}")">
+                                <MudIcon Icon="@OutcomeDisplay.Icon(meeting.Outcome)" Size="Size.Small" />@OutcomeDisplay.Label(meeting.Outcome)
+                            </span>
+                        }
+                    </dd>
+                    <dt>Investor</dt>
+                    <dd>@meeting.InvestorMobile<span>@(meeting.InvestorEmail ?? "No email on file")</span></dd>
+                    <dt>Presenter</dt>
+                    <dd>@meeting.PresenterMobile<span>@(meeting.PresenterEmail ?? "No email on file")</span></dd>
+                    @if (meeting.Notes is { Length: > 0 } notes)
+                    {
+                        <dt>Notes</dt>
+                        <dd class="is-notes">@notes</dd>
+                    }
+                    <dt>Booked</dt>
+                    <dd>@Local(meeting.CreatedAtUtc)</dd>
+                </dl>
+            }
+            else
+            {
+                <div class="ems-locked-fields">
+                    @Locked("Investor", meeting.InvestorName)
+                    @Locked("Presenter", meeting.PresenterName)
+                    @Locked("Sector", meeting.SectorName)
+                </div>
+
+                @if (_moves is null)
+                {
+                    <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="my-4" />
+                }
+                else
+                {
+                    <div class="ems-section-label">Day</div>
+                    <DayPicker Days="MoveDays" Selected="@(_day is { } day ? [day] : [])" SelectedChanged="PickDay" Label="Day of the meeting" />
+
+                    <div class="ems-section-label">Time</div>
+                    <div class="ems-options">
+                        @foreach (var option in _moves.Where(option => option.Time.Day == _day))
+                        {
+                            <button type="button" class="@Selected(option == _time)" aria-pressed="@(option == _time)" @onclick="() => PickTime(option)">
+                                <span class="ems-option-title">@option.Time.ToString()</span>
+                                <span class="ems-option-meta">@(option.IsCurrent ? "Booked now" : Format.Plural(option.Hotels.Sum(hotel => hotel.Rooms.Count), "free room"))</span>
+                            </button>
+                        }
+                    </div>
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-2">
+                        @($"Only times when {meeting.InvestorName} and {meeting.PresenterName} are both open to {meeting.SectorName}, free of other meetings, and a room is free.")
+                    </MudText>
+
+                    @if (_time is not null)
+                    {
+                        <div class="ems-section-label">Hotel</div>
+                        <div class="ems-options is-wide">
+                            @foreach (var hotel in _time.Hotels)
+                            {
+                                <button type="button" class="@Selected(hotel == _hotel)" aria-pressed="@(hotel == _hotel)" @onclick="() => PickHotel(hotel)">
+                                    <span class="ems-option-head">
+                                        <CompanyAvatar Name="@hotel.Name" IconId="@hotel.IconId" />
+                                        <span class="ems-option-title">@hotel.Name</span>
+                                    </span>
+                                    <span class="ems-option-meta">@($"{hotel.City} · {Format.Plural(hotel.Rooms.Count, "room")}")</span>
+                                </button>
+                            }
+                        </div>
+                    }
+
+                    @if (_hotel is not null)
+                    {
+                        <div class="ems-section-label">@($"Room at {_hotel.Name}")</div>
+                        <div class="ems-options">
+                            @foreach (var room in _hotel.Rooms)
+                            {
+                                <button type="button" class="@Selected(room == _room)" aria-pressed="@(room == _room)" @onclick="() => _room = room">
+                                    <span class="ems-option-title">@room.Name</span>
+                                    <span class="ems-option-meta">@(room.SlotId == _currentSlotId ? "Booked now" : $"{room.Capacity} seats")</span>
+                                </button>
+                            }
+                        </div>
+                    }
+                }
+
+                <MudTextField @bind-Value="_notes" Label="Notes (optional)" Variant="Variant.Outlined" Lines="2" Class="mt-4"
+                              MaxLength="Reservation.NotesMaxLength" Counter="Reservation.NotesMaxLength" />
+            }
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (_meeting is { } meeting && !_editing)
+        {
+            <div class="ems-dialog-actions">
+                @if (meeting.Status == ReservationStatus.Confirmed)
+                {
+                    @if (meeting.Outcome.IsHeld())
+                    {
+                        <MudTooltip Text="It has taken place. Set its outcome back to Scheduled to cancel it.">
+                            <MudButton Color="Color.Error" Disabled="true" StartIcon="@Icons.Material.Rounded.EventBusy">Cancel meeting</MudButton>
+                        </MudTooltip>
+                    }
+                    else
+                    {
+                        <MudButton Color="Color.Error" StartIcon="@Icons.Material.Rounded.EventBusy" OnClick="CancelMeetingAsync">Cancel meeting</MudButton>
+                    }
+                    <MudSpacer />
+                    <MudButton Href="@CalendarPath" download="" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.CalendarMonth">Calendar</MudButton>
+                    <MudMenu Dense="true" AnchorOrigin="Origin.TopCenter" TransformOrigin="Origin.BottomCenter" AriaLabel="Confirm the meeting by WhatsApp or email">
+                        <ActivatorContent Context="menu">
+                            <MudButton Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Send" EndIcon="@Icons.Material.Rounded.ArrowDropUp"
+                                       OnClick="args => menu.ToggleAsync(args)">Confirm</MudButton>
+                        </ActivatorContent>
+                        <ChildContent>
+                            @ConfirmItems(meeting, toInvestor: true)
+                            @ConfirmItems(meeting, toInvestor: false)
+                        </ChildContent>
+                    </MudMenu>
+                    @if (meeting.Outcome.IsHeld())
+                    {
+                        <MudTooltip Text="It has taken place, so it stays where it was. Set its outcome back to Scheduled to move it.">
+                            <MudButton Variant="Variant.Outlined" Color="Color.Primary" Disabled="true" StartIcon="@Icons.Material.Rounded.EditCalendar">Edit</MudButton>
+                        </MudTooltip>
+                    }
+                    else
+                    {
+                        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.EditCalendar" OnClick="StartEditingAsync">Edit</MudButton>
+                    }
+                }
+                else
+                {
+                    <MudSpacer />
+                }
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Close">Close</MudButton>
+            </div>
+        }
+        else if (_editing)
+        {
+            <MudButton OnClick="() => _editing = false">Back</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="@(_saving || _room is null)" OnClick="SaveAsync">Save changes</MudButton>
+        }
+        else
+        {
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="Close">Close</MudButton>
+        }
+    </DialogActions>
+</MudDialog>
+
+@code {
+    private const string LockedReason = "This can't be edited. Cancel the meeting and book a new one to change it.";
+
+    private MeetingSummary? _meeting;
+    private IReadOnlyList<MoveOption>? _moves;
+    private DateOnly? _day;
+    private MoveOption? _time;
+    private HotelOption? _hotel;
+    private RoomOption? _room;
+    private int? _currentSlotId;
+    private string? _notes;
+    private bool _loaded;
+    private bool _editing;
+    private bool _saving;
+
+    [CascadingParameter]
+    private IMudDialogInstance Dialog { get; set; } = null!;
+
+    [Parameter, EditorRequired]
+    public int ReservationId { get; set; }
+
+    /// <summary>Opens straight into editing, for the schedule's edit button.</summary>
+    [Parameter]
+    public bool Edit { get; set; }
+
+    private string CalendarPath => $"meetings/{ReservationId}/invite.ics";
+
+    private IReadOnlyList<DateOnly> MoveDays => [.. (_moves ?? []).Select(option => option.Time.Day).Distinct().Order()];
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        if (Edit && _meeting is { Status: ReservationStatus.Confirmed } meeting && !meeting.Outcome.IsHeld())
+        {
+            await StartEditingAsync();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        _meeting = (await Reservations.ListAsync(new MeetingQuery { ReservationId = ReservationId, Status = null })).SingleOrDefault();
+        _loaded = true;
+    }
+
+    private async Task StartEditingAsync()
+    {
+        _editing = true;
+        _notes = _meeting?.Notes;
+        _moves = null;
+        var moves = await Booking.FindMoveOptionsAsync(ReservationId);
+        if (!Feedback.Report(moves))
+        {
+            _editing = false;
+            return;
+        }
+
+        // Start from where the meeting is now, so changing only the room or only the notes is one click.
+        _moves = moves.Value;
+        _time = _moves.FirstOrDefault(option => option.IsCurrent);
+        _day = _time?.Time.Day ?? _moves.FirstOrDefault()?.Time.Day;
+        _hotel = _time?.Hotels.FirstOrDefault(hotel => hotel.Id == _meeting?.HotelId);
+        _room = _hotel?.Rooms.FirstOrDefault(room => room.RoomId == _meeting?.RoomId);
+        _currentSlotId = _room?.SlotId;
+    }
+
+    private void PickDay(IReadOnlyCollection<DateOnly> days)
+    {
+        if (days.Count == 0 || days.First() == _day)
+        {
+            return;
+        }
+
+        _day = days.First();
+        PickTime(null);
+    }
+
+    private void PickTime(MoveOption? option)
+    {
+        _time = option;
+        PickHotel(option?.Hotels is [var onlyHotel] ? onlyHotel : null);
+    }
+
+    private void PickHotel(HotelOption? hotel)
+    {
+        _hotel = hotel;
+        _room = hotel?.Rooms is [var onlyRoom] ? onlyRoom : null;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_meeting is not { } meeting || _room is null)
+        {
+            return;
+        }
+
+        _saving = true;
+        var moved = await Booking.MoveAsync(meeting.Id, _room.SlotId, _notes);
+        _saving = false;
+
+        var where = $"{_time!.Time.Day.ToDisplayString()} at {_time.Time.Start.ToDisplayString()}, {_hotel!.Name}, {_room.Name}";
+        if (Feedback.Report(moved, _room.SlotId == _currentSlotId ? "Meeting updated" : $"Moved to {where}"))
+        {
+            Dialog.Close(DialogResult.Ok(true));
+            return;
+        }
+
+        // Someone changed the schedule in the meantime. Show what's possible now.
+        await LoadAsync();
+        await StartEditingAsync();
+    }
+
+    private async Task CancelMeetingAsync()
+    {
+        var parameters = new DialogParameters<CancelMeetingDialog> { { dialog => dialog.Meeting, _meeting! } };
+        if (await Dialogs.OpenAsync<CancelMeetingDialog>("Cancel meeting", parameters) is not null)
+        {
+            Dialog.Close(DialogResult.Ok(true));
+        }
+    }
+
+    private void Close() => Dialog.Cancel();
+
+    // When something happened, in the event's own time zone.
+    private string Local(DateTime utc) =>
+        TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Calendar.Zone)
+            .ToString("d MMM yyyy, h:mm tt", System.Globalization.CultureInfo.InvariantCulture);
+
+    private static string Selected(bool isSelected) => isSelected ? "ems-option is-selected" : "ems-option";
+
+    private static RenderFragment Locked(string label, string value) =>
+        @<MudTooltip Text="@LockedReason" Arrow="true" Placement="Placement.Top" RootClass="ems-locked">
+            <MudTextField T="string" Value="value" Label="@label" ReadOnly="true" Variant="Variant.Outlined" Margin="Margin.Dense"
+                          Adornment="Adornment.End" AdornmentIcon="@Icons.Material.Rounded.Lock" AdornmentAriaLabel="@LockedReason"
+                          HelperText="Locked" aria-description="@LockedReason" />
+        </MudTooltip>;
+
+    private RenderFragment ConfirmItems(MeetingSummary meeting, bool toInvestor)
+    {
+        var name = toInvestor ? meeting.InvestorName : meeting.PresenterName;
+        var whatsApp = Invites.WhatsAppLink(meeting, toInvestor);
+        var email = Invites.EmailLink(meeting, toInvestor, Navigation.ToAbsoluteUri(CalendarPath));
+        return @<text>
+            <MudMenuItem Icon="@Icons.Custom.Brands.WhatsApp" Href="@whatsApp?.AbsoluteUri" Target="_blank" Disabled="@(whatsApp is null)">
+                @($"WhatsApp {name}")
+            </MudMenuItem>
+            <MudMenuItem Icon="@Icons.Material.Rounded.MailOutline" Href="@email?.AbsoluteUri" Disabled="@(email is null)">
+                @(email is null ? $"Email {name} (no email on file)" : $"Email {name}")
+            </MudMenuItem>
+        </text>;
+    }
+}

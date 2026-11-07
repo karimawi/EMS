@@ -38,7 +38,7 @@ public sealed class HotelTests
     {
         var room = new Hotel("Hilton", "Cairo").AddRoom("Conference Room 1", 20);
 
-        var slot = room.AddSlot(At(13));
+        var slot = room.AddSlot(default, At(13));
 
         Assert.Equal(Hour(13), slot.Time);
     }
@@ -47,13 +47,26 @@ public sealed class HotelTests
     public void A_room_accepts_back_to_back_slots_but_not_overlapping_ones()
     {
         var room = new Hotel("Hilton", "Cairo").AddRoom("Conference Room 1", 20);
-        room.AddSlot(At(13));
+        room.AddSlot(default, At(13));
 
-        room.AddSlot(At(14));
+        room.AddSlot(default, At(14));
 
-        Assert.Throws<DomainException>(() => room.AddSlot(At(13, 30)));
+        Assert.Throws<DomainException>(() => room.AddSlot(default, At(13, 30)));
         Assert.False(room.CanHost(Hour(14, 15)));
         Assert.True(room.CanHost(Hour(15)));
+    }
+
+    [Fact]
+    public void The_same_hour_on_another_day_is_a_different_slot()
+    {
+        var room = new Hotel("Hilton", "Cairo").AddRoom("Conference Room 1", 20);
+        var saturday = new DateOnly(2026, 11, 7);
+        room.AddSlot(saturday, At(13));
+
+        var sunday = room.AddSlot(saturday.AddDays(1), At(13));
+
+        Assert.Equal(Hour(13).On(saturday.AddDays(1)), sunday.Time);
+        Assert.Throws<DomainException>(() => room.AddSlot(saturday, At(13, 30)));
     }
 
     [Fact]
@@ -61,6 +74,6 @@ public sealed class HotelTests
     {
         var room = new Hotel("Hilton", "Cairo").AddRoom("Ballroom", 200);
 
-        Assert.Throws<DomainException>(() => room.AddSlot(At(23, 30)));
+        Assert.Throws<DomainException>(() => room.AddSlot(default, At(23, 30)));
     }
 }

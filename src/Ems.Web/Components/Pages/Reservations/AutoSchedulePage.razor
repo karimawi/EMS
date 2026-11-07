@@ -17,7 +17,7 @@
 <LiveUpdates Areas="DataArea.Reservations | DataArea.Hotels | DataArea.Participants" OnChanged="@(() => _stale = _proposal is not null)" />
 
 <ol class="ems-how mb-4" aria-label="How the auto-scheduler works">
-    <li><strong>Hour by hour.</strong> Each slot time is solved in turn, so earlier meetings constrain later ones exactly like real bookings.</li>
+    <li><strong>Day by day, hour by hour.</strong> Each day of the event, then each slot time in it, is solved in turn, so earlier meetings constrain later ones exactly like real bookings. People are only matched on a day they both gave hours for.</li>
     <li><strong>Maximum matching.</strong> Free investors and presenters who share a sector form a bipartite graph; Kuhn's augmenting paths pair as many as there are free rooms.</li>
     <li><strong>Fair by design.</strong> People with the fewest meetings are served first, and no presenter pitches to the same investor twice.</li>
     <li><strong>Checked again.</strong> Booking re-validates every proposed meeting against the live schedule.</li>
@@ -65,7 +65,7 @@
                 </MudItem>
                 <MudItem xs="12" sm="4">
                     <StatTile Label="Occupancy after booking" Value="@Format.Percent(OccupancyAfter)" Icon="@Icons.Material.Rounded.MeetingRoom"
-                              Meter="OccupancyAfter" Caption="@($"Up from {Format.Percent(OccupancyBefore)} today")" />
+                              Meter="OccupancyAfter" Caption="@($"Up from {Format.Percent(OccupancyBefore)} now, across every day")" />
                 </MudItem>
             </MudGrid>
 
@@ -84,8 +84,11 @@
                     </ToolBarContent>
                     <Columns>
                         <SelectColumn T="ProposedMeeting" />
-                        <PropertyColumn Property="meeting => meeting.Time.Start" Title="Time">
-                            <CellTemplate><span class="ems-nowrap ems-strong">@context.Item.Time.ToString()</span></CellTemplate>
+                        <PropertyColumn Property="meeting => meeting.Time" Title="When">
+                            <CellTemplate>
+                                <div class="ems-nowrap ems-strong">@context.Item.Time.ToString()</div>
+                                <div class="ems-person-meta ems-nowrap">@context.Item.Time.Day.ToLongDisplayString()</div>
+                            </CellTemplate>
                         </PropertyColumn>
                         <PropertyColumn Property="meeting => meeting.InvestorName" Title="Investor" />
                         <PropertyColumn Property="meeting => meeting.PresenterName" Title="Presenter" />

@@ -4,6 +4,7 @@ using Ems.Application.Participants;
 using Ems.Application.Reservations;
 using Ems.Application.Sectors;
 using Ems.Domain.Participants;
+using Ems.Domain.Scheduling;
 using Microsoft.EntityFrameworkCore;
 
 namespace Ems.Application.Search;
@@ -38,9 +39,9 @@ internal sealed class SearchService(
                 SearchKind.Meeting,
                 meeting.Id,
                 $"{meeting.InvestorName} meets {meeting.PresenterName}",
-                $"{meeting.Time} · {meeting.SectorName} · {meeting.HotelName}, {meeting.RoomName}",
+                $"{meeting.Time.ToDisplayStringWithDay()} · {meeting.SectorName} · {meeting.HotelName}, {meeting.RoomName}",
                 Filter: $"{meeting.InvestorName} {meeting.PresenterName}"),
-            Join(meeting.InvestorName, meeting.PresenterName, meeting.SectorName, meeting.HotelName, meeting.RoomName),
+            Join(meeting.InvestorName, meeting.PresenterName, meeting.SectorName, meeting.HotelName, meeting.RoomName, meeting.Time.Day.ToLongDisplayString()),
             meeting.Time)));
         entries.AddRange((await hotels.ListAsync(cancellationToken)).Select(hotel => new SearchIndex.Entry(
             new SearchHit(SearchKind.Hotel, hotel.Id, hotel.Name, $"Hotel · {hotel.City} · {Plural(hotel.RoomCount, "room")}", hotel.IconId),

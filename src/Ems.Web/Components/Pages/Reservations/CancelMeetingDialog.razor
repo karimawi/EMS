@@ -6,8 +6,8 @@
 <MudDialog>
     <DialogContent>
         <dl class="ems-summary-list">
-            <dt>Time</dt>
-            <dd>@Meeting.Time.ToString()</dd>
+            <dt>When</dt>
+            <dd>@Meeting.Time.ToDisplayStringWithDay()</dd>
             <dt>Meeting</dt>
             <dd>@($"{Meeting.InvestorName} with {Meeting.PresenterName} ({Meeting.SectorName})")</dd>
             <dt>Venue</dt>
@@ -16,7 +16,7 @@
         <MudTextField @bind-Value="_reason" Label="Reason (optional)" Variant="Variant.Outlined" Lines="2"
                       MaxLength="Reservation.CancellationReasonMaxLength" Counter="Reservation.CancellationReasonMaxLength" AutoFocus="true" />
         <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-2">
-            The room slot, the investor and the presenter become free for this hour. The meeting stays in the history as cancelled.
+            The room slot, the investor and the presenter become free for this hour on that day. The meeting stays in the history as cancelled.
         </MudText>
     </DialogContent>
     <DialogActions>

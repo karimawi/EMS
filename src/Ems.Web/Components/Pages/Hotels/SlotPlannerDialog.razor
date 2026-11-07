@@ -1,6 +1,8 @@
 @using Ems.Application.Hotels
+@using Ems.Application.Scheduling
 @using Ems.Domain.Common
 @inject IHotelService Hotels
+@inject IEventDayService EventDays
 @inject Feedback Feedback
 
 @{
@@ -10,6 +12,10 @@
 
 <MudDialog>
     <DialogContent>
+        <div class="ems-section-label">Days</div>
+        <DayPicker Days="_days" @bind-Selected="_chosenDays" Multiple="true" AllowOtherDays="true" Label="Days to add the slots on" />
+        <MudText Typo="Typo.caption" Class="mud-text-secondary d-block mt-1 mb-4">The same hours go on every day you pick. Pick another day from the calendar to add a day to the event.</MudText>
+
         <MudToggleGroup T="bool" @bind-Value="_rangeMode" Size="Size.Small" Outlined="true" Delimiters="true" Color="Color.Primary" Class="mb-4">
             <MudToggleItem Value="true" Text="Hourly range" />
             <MudToggleItem Value="false" Text="Individual slots" />
@@ -40,37 +46,47 @@
         <div class="ems-slots">
             @if (plan.Candidates.Count == 0)
             {
-                <MudText Typo="Typo.body2" Class="mud-text-secondary">Choose times above to preview the new slots.</MudText>
-            }
-            @foreach (var candidate in plan.Candidates)
-            {
-                if (candidate.Overlaps)
-                {
-                    <MudTooltip Text="Overlaps another slot in this room, so it will be skipped" Arrow="true">
-                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.Block" Class="is-skipped">@candidate.Time.ToString()</MudChip>
-                    </MudTooltip>
-                }
-                else if (_rangeMode)
-                {
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Icon="@Icons.Material.Rounded.Schedule">@candidate.Time.ToString()</MudChip>
-                }
-                else
-                {
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Icon="@Icons.Material.Rounded.Schedule"
-                             OnClose="() => RemoveSingle(candidate.Time.Start)">@candidate.Time.ToString()</MudChip>
-                }
+                <MudText Typo="Typo.body2" Class="mud-text-secondary">@(_chosenDays.Count == 0 ? "Pick at least one day, then times, to preview the new slots." : "Choose times above to preview the new slots.")</MudText>
             }
         </div>
+        @foreach (var day in plan.Candidates.GroupBy(candidate => candidate.Time.Day))
+        {
+            <div class="ems-day-heading">@day.Key.ToLongDisplayString()</div>
+            <div class="ems-slots">
+                @foreach (var candidate in day)
+                {
+                    if (candidate.Overlaps)
+                    {
+                        <MudTooltip Text="Overlaps another slot in this room, so it will be skipped" Arrow="true">
+                            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Icon="@Icons.Material.Rounded.Block" Class="is-skipped">@candidate.Time.ToString()</MudChip>
+                        </MudTooltip>
+                    }
+                    else if (_rangeMode)
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Icon="@Icons.Material.Rounded.Schedule">@candidate.Time.ToString()</MudChip>
+                    }
+                    else
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Icon="@Icons.Material.Rounded.Schedule"
+                                 OnClose="() => RemoveSingle(candidate.Time.Start)">@candidate.Time.ToString()</MudChip>
+                    }
+                }
+            </div>
+        }
 
         @if (Room.Slots.Count > 0)
         {
             <div class="ems-section-label">Already in @Room.Name</div>
-            <div class="ems-slots">
-                @foreach (var slot in Room.Slots)
-                {
-                    <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@(slot.IsOccupied ? Icons.Material.Rounded.Lock : Icons.Material.Rounded.Schedule)">@slot.Time.ToString()</MudChip>
-                }
-            </div>
+            @foreach (var day in Room.Slots.GroupBy(slot => slot.Time.Day))
+            {
+                <div class="ems-day-heading">@day.Key.ToLongDisplayString()</div>
+                <div class="ems-slots">
+                    @foreach (var slot in day)
+                    {
+                        <MudChip T="string" Size="Size.Small" Variant="Variant.Text" Icon="@(slot.IsOccupied ? Icons.Material.Rounded.Lock : Icons.Material.Rounded.Schedule)">@slot.Time.ToString()</MudChip>
+                    }
+                </div>
+            }
         }
     </DialogContent>
     <DialogActions>
@@ -83,6 +99,8 @@
 
 @code {
     private readonly SortedSet<TimeOnly> _picked = [];
+    private IReadOnlyList<DateOnly> _days = [];
+    private IReadOnlyCollection<DateOnly> _chosenDays = [];
     private bool _rangeMode = true;
     private TimeOnly? _from;
     private TimeOnly? _to;
@@ -94,6 +112,13 @@
 
     [Parameter, EditorRequired]
     public RoomDetails Room { get; set; } = null!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        // Rooms usually offer the same hours every day, so all the event's days start out picked.
+        _days = await EventDays.ListAsync();
+        _chosenDays = _days;
+    }
 
     private void AddSingle()
     {
@@ -109,7 +134,9 @@
     private async Task SaveAsync()
     {
         _saving = true;
-        var outcome = await Hotels.AddSlotsAsync(Room.Id, [.. BuildPlan().Accepted.Select(time => time.Start)]);
+        var accepted = BuildPlan().Accepted;
+        var outcome = await Hotels.AddSlotsAsync(
+            Room.Id, [.. accepted.Select(time => time.Day).Distinct()], [.. accepted.Select(time => time.Start).Distinct()]);
         _saving = false;
 
         if (Feedback.Report(outcome))
@@ -127,7 +154,8 @@
     {
         try
         {
-            var requested = _rangeMode ? RangeSlots() : _picked.Select(start => TimeRange.StartingAt(start, MeetingPolicy.Duration));
+            var hours = _rangeMode ? RangeSlots() : _picked.Select(start => TimeRange.StartingAt(start, MeetingPolicy.Duration));
+            var requested = _chosenDays.Order().SelectMany(day => hours.Select(time => time.On(day))).ToList();
             var accepted = new List<TimeRange>();
             var candidates = new List<Candidate>();
             foreach (var time in requested)

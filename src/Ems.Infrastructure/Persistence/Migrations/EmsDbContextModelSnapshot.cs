@@ -129,6 +129,9 @@ namespace Ems.Infrastructure.Persistence.Migrations
                     b.Property<int>("ConferenceRoomId")
                         .HasColumnType("int");
 
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("date");
+
                     b.Property<TimeOnly>("EndTime")
                         .HasPrecision(0)
                         .HasColumnType("time(0)");
@@ -139,7 +142,9 @@ namespace Ems.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ConferenceRoomId", "StartTime")
+                    b.HasIndex("Date", "StartTime");
+
+                    b.HasIndex("ConferenceRoomId", "Date", "StartTime")
                         .IsUnique();
 
                     b.ToTable("RoomSlots", null, t =>
@@ -567,6 +572,9 @@ namespace Ems.Infrastructure.Persistence.Migrations
 
                             SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
 
+                            b1.Property<DateOnly>("Date")
+                                .HasColumnType("date");
+
                             b1.Property<TimeOnly>("EndTime")
                                 .HasPrecision(0)
                                 .HasColumnType("time(0)");
@@ -626,6 +634,9 @@ namespace Ems.Infrastructure.Persistence.Migrations
                                 .HasColumnType("int");
 
                             SqlServerPropertyBuilderExtensions.UseIdentityColumn(b1.Property<int>("Id"));
+
+                            b1.Property<DateOnly>("Date")
+                                .HasColumnType("date");
 
                             b1.Property<TimeOnly>("EndTime")
                                 .HasPrecision(0)

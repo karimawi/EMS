@@ -8,7 +8,10 @@ public sealed class EventOptions
     /// <summary>What calendar invites call the event.</summary>
     public string Name { get; init; } = "EFG Holding investor meetings";
 
-    /// <summary>The day of the event. Leave it out and invites are for today.</summary>
+    /// <summary>
+    /// The first day of the event. Leave it out and it starts today. New room slots and participant hours start out on
+    /// it, and the sample data is laid out from it.
+    /// </summary>
     public DateOnly? Date { get; init; }
 
     /// <summary>The IANA time zone the meeting times are in.</summary>

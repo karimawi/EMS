@@ -5,24 +5,34 @@ using Ems.Domain.Sectors;
 
 namespace Ems.Application.Participants;
 
-/// <summary>One person's day on a single page, to print or send: who they are, then each meeting in order.</summary>
+/// <summary>One person's days at the event on a single page, to print or send: who they are, then each day's meetings in order.</summary>
 public sealed record ScheduleSheet(
     ParticipantSummary Person,
     bool IsInvestor,
-    DateOnly Day,
     IReadOnlyList<SheetSector> Sectors,
-    IReadOnlyList<SheetMeeting> Meetings)
+    IReadOnlyList<SheetDay> Days)
 {
+    public IEnumerable<SheetMeeting> Meetings => Days.SelectMany(day => day.Meetings);
+
+    public int MeetingCount => Days.Sum(day => day.Meetings.Count);
+
     public int HotelCount => Meetings.Select(entry => entry.Meeting.HotelId).Distinct().Count();
 
     /// <summary>
-    /// Lays out the day for an investor or a presenter. Meetings go in time order, each with a note on what comes
-    /// between it and the one before: free time, or a move to another hotel.
+    /// The days the sheet covers: the ones with meetings, or before anything is booked, the days the person gave hours
+    /// for.
+    /// </summary>
+    public IReadOnlyList<DateOnly> Dates => Days.Count > 0
+        ? [.. Days.Select(day => day.Date)]
+        : [.. Person.Availability.Select(window => window.Time.Day).Distinct().Order()];
+
+    /// <summary>
+    /// Lays out the days for an investor or a presenter. Meetings go by day and time, each with a note on what comes
+    /// between it and the one before on the same day: free time, or a move to another hotel.
     /// </summary>
     public static ScheduleSheet Build(
         ParticipantSummary person,
         bool isInvestor,
-        DateOnly day,
         IEnumerable<MeetingSummary> meetings,
         IReadOnlyDictionary<int, Guid?> counterpartIcons,
         IReadOnlyDictionary<int, SectorIcon> sectorIcons)
@@ -32,30 +42,48 @@ public sealed record ScheduleSheet(
         ArgumentNullException.ThrowIfNull(counterpartIcons);
         ArgumentNullException.ThrowIfNull(sectorIcons);
 
-        var entries = new List<SheetMeeting>();
-        MeetingSummary? previous = null;
-        foreach (var meeting in meetings.Where(meeting => meeting.Status == ReservationStatus.Confirmed).OrderBy(meeting => meeting.Time.Start))
-        {
-            var (withId, withName) = isInvestor ? (meeting.PresenterId, meeting.PresenterName) : (meeting.InvestorId, meeting.InvestorName);
-            entries.Add(new SheetMeeting(
-                meeting,
-                withName,
-                counterpartIcons.GetValueOrDefault(withId),
-                sectorIcons.GetValueOrDefault(meeting.SectorId),
-                SheetGap.Between(previous, meeting)));
-            previous = meeting;
-        }
+        var days = meetings
+            .Where(meeting => meeting.Status == ReservationStatus.Confirmed)
+            .GroupBy(meeting => meeting.Time.Day)
+            .OrderBy(day => day.Key)
+            .Select(day =>
+            {
+                var entries = new List<SheetMeeting>();
+                MeetingSummary? previous = null;
+                foreach (var meeting in day.OrderBy(meeting => meeting.Time))
+                {
+                    var (withId, withName) = isInvestor ? (meeting.PresenterId, meeting.PresenterName) : (meeting.InvestorId, meeting.InvestorName);
+                    entries.Add(new SheetMeeting(
+                        meeting,
+                        withName,
+                        counterpartIcons.GetValueOrDefault(withId),
+                        sectorIcons.GetValueOrDefault(meeting.SectorId),
+                        SheetGap.Between(previous, meeting)));
+                    previous = meeting;
+                }
+
+                return new SheetDay(day.Key, entries);
+            })
+            .ToList();
 
         var sectors = person.Availability
             .GroupBy(window => (window.SectorName, window.SectorIcon))
-            .Select(sector => new SheetSector(sector.Key.SectorName, sector.Key.SectorIcon, [.. sector.Select(window => window.Time).OrderBy(time => time.Start)]))
+            .Select(sector => new SheetSector(sector.Key.SectorName, sector.Key.SectorIcon, [.. sector.Select(window => window.Time).Order()]))
             .ToList();
 
-        return new ScheduleSheet(person, isInvestor, day, sectors, entries);
+        return new ScheduleSheet(person, isInvestor, sectors, days);
     }
 }
 
-/// <summary>A sector someone meets about, and the hours they gave for it.</summary>
+/// <summary>One day of someone's schedule.</summary>
+public sealed record SheetDay(DateOnly Date, IReadOnlyList<SheetMeeting> Meetings)
+{
+    public TimeOnly Starts => Meetings[0].Meeting.Time.Start;
+
+    public TimeOnly Ends => Meetings[^1].Meeting.Time.End;
+}
+
+/// <summary>A sector someone meets about, and the hours they gave for it, by day.</summary>
 public sealed record SheetSector(string Name, SectorIcon Icon, IReadOnlyList<TimeRange> Hours);
 
 /// <summary>A meeting from one side: who it's with, and what comes before it.</summary>
@@ -63,7 +91,7 @@ public sealed record SheetMeeting(MeetingSummary Meeting, string With, Guid? Wit
 
 public enum SheetGapKind
 {
-    /// <summary>The first meeting of the day, or straight on in the same hotel.</summary>
+    /// <summary>The first meeting of a day, or straight on in the same hotel.</summary>
     None,
 
     /// <summary>Free time, staying in the same hotel.</summary>
@@ -84,7 +112,7 @@ public sealed record SheetGap(SheetGapKind Kind, TimeSpan Length, string? Hotel)
     public static SheetGap Between(MeetingSummary? previous, MeetingSummary next)
     {
         ArgumentNullException.ThrowIfNull(next);
-        if (previous is null)
+        if (previous is null || previous.Time.Day != next.Time.Day)
         {
             return None;
         }

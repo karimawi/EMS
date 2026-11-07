@@ -1,7 +1,13 @@
 @page "/"
 @using Ems.Application.Dashboard
+@using Ems.Application.Invites
+@using Ems.Application.Reservations
 @using Ems.Domain.Reservations
+@implements IDisposable
 @inject IDashboardService DashboardService
+@inject IReservationService Reservations
+@inject EventCalendar Calendar
+@inject Feedback Feedback
 
 <PageHeader Title="Event overview" Eyebrow="Dashboard" Subtitle="Capacity, demand and the gaps still to close, live.">
     <Actions>
@@ -57,6 +63,50 @@ else
                       Caption="@WithoutMeetings(_snapshot.PresentersWithoutMeetings.Count)" />
         </MudItem>
 
+        @if (OnNow(confirmed) is { Count: > 0 } onNow)
+        {
+            <MudItem xs="12">
+                <MudPaper Elevation="0" Class="ems-card ems-on-now">
+                    <div class="ems-card-header">
+                        <div>
+                            <MudText Typo="Typo.h6">On now and just finished</MudText>
+                            <MudText Typo="Typo.body2" Class="mud-text-secondary">@($"Record how each meeting went in one click. Meetings stay here for {JustEndedMinutes} minutes after they end.")</MudText>
+                        </div>
+                        <span class="ems-live" title="Updates as meetings start and end"><span class="ems-live-dot" aria-hidden="true"></span>@Calendar.Now.ToDisplayString()</span>
+                    </div>
+                    <ul class="ems-quick-list">
+                        @foreach (var meeting in onNow)
+                        {
+                            var running = meeting.Time.Start <= Calendar.Now;
+                            var ended = Calendar.Now >= meeting.Time.End;
+                            <li @key="meeting.Id">
+                                <div class="ems-quick-when">
+                                    <strong>@meeting.Time.ToString()</strong>
+                                    <span class="@(ended ? "is-ended" : "is-running")">@(ended ? $"Ended {Minutes(Calendar.Now - meeting.Time.End)} ago" : running ? $"On now, {Minutes(meeting.Time.End - Calendar.Now)} left" : "Starting")</span>
+                                </div>
+                                <div class="ems-quick-who">
+                                    <div class="ems-agenda-title">@meeting.InvestorName <span class="ems-agenda-with">meets</span> @meeting.PresenterName</div>
+                                    <div class="ems-agenda-meta">@meeting.SectorName · @meeting.HotelName, @meeting.RoomName</div>
+                                </div>
+                                <div class="ems-quick-outcomes" role="group" aria-label="@($"How {meeting.InvestorName} and {meeting.PresenterName} went")">
+                                    @foreach (var outcome in QuickOutcomes)
+                                    {
+                                        var current = meeting.Outcome == outcome;
+                                        <button type="button" class="@($"ems-outcome-chip ems-quick-outcome {(current ? OutcomeDisplay.CssClass(outcome) : string.Empty)}")"
+                                                aria-pressed="@(current ? "true" : "false")" title="@(current ? $"{OutcomeDisplay.Label(outcome)}. Click again to set it back to Scheduled" : OutcomeDisplay.Label(outcome))"
+                                                disabled="@_recording" @onclick="() => RecordAsync(meeting, current ? MeetingOutcome.Scheduled : outcome)">
+                                            <MudIcon Icon="@OutcomeDisplay.Icon(outcome)" Size="Size.Small" />
+                                            <span>@ShortLabel(outcome)</span>
+                                        </button>
+                                    }
+                                </div>
+                            </li>
+                        }
+                    </ul>
+                </MudPaper>
+            </MudItem>
+        }
+
         <MudItem xs="12">
             @{ var outcomes = _snapshot.Outcomes; }
             <MudPaper Elevation="0" Class="ems-card">
@@ -99,7 +149,7 @@ else
                     <MudIcon Icon="@Icons.Material.Rounded.AutoAwesome" Class="ems-callout-icon" />
                     <div class="ems-callout-text">
                         <MudText Typo="Typo.subtitle1">@($"{_snapshot.SchedulableMeetings} more meeting{(_snapshot.SchedulableMeetings == 1 ? " fits" : "s fit")} the current rooms and availability")</MudText>
-                        <MudText Typo="Typo.body2" Class="mud-text-secondary">The auto-scheduler pairs investors and presenters hour by hour with a maximum matching, favouring whoever has the fewest meetings. You review the proposal before anything is booked.</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">The auto-scheduler pairs investors and presenters day by day and hour by hour with a maximum matching, favouring whoever has the fewest meetings. You review the proposal before anything is booked.</MudText>
                     </div>
                     <MudButton Href="reservations/auto" Variant="Variant.Filled" Color="Color.Primary">Review proposal</MudButton>
                 </MudPaper>
@@ -178,7 +228,7 @@ else
                 <div class="ems-card-header">
                     <div>
                         <MudText Typo="Typo.h6">Up next</MudText>
-                        <MudText Typo="Typo.body2" Class="mud-text-secondary">The first confirmed meetings of the day.</MudText>
+                        <MudText Typo="Typo.body2" Class="mud-text-secondary">The next confirmed meetings, from now on.</MudText>
                     </div>
                     <MudButton Href="reservations" Variant="Variant.Text" Color="Color.Primary" Size="Size.Small">Full schedule</MudButton>
                 </div>
@@ -188,13 +238,20 @@ else
                         <MudButton Href="reservations/new" Variant="Variant.Outlined" Color="Color.Primary">Book the first meeting</MudButton>
                     </EmptyState>
                 }
+                else if (UpNext(confirmed) is { Count: 0 })
+                {
+                    <EmptyState Icon="@Icons.Material.Rounded.EventAvailable" Title="Every meeting has taken place" Text="See how they went in the outcomes above." />
+                }
                 else
                 {
                     <ul class="ems-agenda is-columns">
-                        @foreach (var meeting in confirmed.Take(UpNextCount))
+                        @foreach (var meeting in UpNext(confirmed))
                         {
                             <li>
-                                <span class="ems-agenda-time">@meeting.Time.Start.ToDisplayString()</span>
+                                <span class="ems-agenda-time">
+                                    @meeting.Time.Start.ToDisplayString()
+                                    <small>@(meeting.Time.Day == Calendar.Today ? "Today" : meeting.Time.Day.ToDisplayString())</small>
+                                </span>
                                 <div>
                                     <div class="ems-agenda-title">@meeting.InvestorName <span class="ems-agenda-with">meets</span> @meeting.PresenterName</div>
                                     <div class="ems-agenda-meta">@meeting.SectorName · @meeting.HotelName, @meeting.RoomName</div>
@@ -212,13 +269,96 @@ else
     private const int UpNextCount = 6;
     private static readonly System.Globalization.CultureInfo Culture = System.Globalization.CultureInfo.InvariantCulture;
 
+    /// <summary>How long a finished meeting stays in "On now", so its outcome can be recorded as people come out.</summary>
+    private const int JustEndedMinutes = 60;
+
+    private static readonly MeetingOutcome[] QuickOutcomes =
+        [MeetingOutcome.CheckedIn, MeetingOutcome.DealInterest, MeetingOutcome.FollowUp, MeetingOutcome.NoMatch];
+
     private DashboardSnapshot? _snapshot;
+    private PeriodicTimer? _timer;
+    private bool _recording;
 
     private bool IsEmpty => _snapshot is { Hotels.Count: 0, InvestorCount: 0, PresenterCount: 0 };
 
-    protected override Task OnInitializedAsync() => LoadAsync();
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+
+        // Meetings start and end while the page is open, so "On now" and "Up next" have to move on by themselves.
+        _timer = new PeriodicTimer(TimeSpan.FromMinutes(1));
+        _ = TickAsync(_timer);
+    }
 
     private async Task LoadAsync() => _snapshot = await DashboardService.GetAsync();
+
+    private async Task TickAsync(PeriodicTimer timer)
+    {
+        try
+        {
+            while (await timer.WaitForNextTickAsync())
+            {
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (ObjectDisposedException)
+        {
+            // The page closed between two ticks.
+        }
+    }
+
+    // Today's meetings that are on now, about to start in the next few minutes, or ended within the hour.
+    private List<MeetingSummary> OnNow(IEnumerable<MeetingSummary> confirmed)
+    {
+        var now = Calendar.Now;
+        return
+        [
+            .. confirmed
+                .Where(meeting => meeting.Time.Day == Calendar.Today
+                    && meeting.Time.Start <= now.AddMinutes(5)
+                    && (meeting.Time.End > now || now - meeting.Time.End <= TimeSpan.FromMinutes(JustEndedMinutes)))
+                .OrderBy(meeting => meeting.Time.End <= now)
+                .ThenBy(meeting => meeting.Time)
+                .ThenBy(meeting => meeting.HotelName),
+        ];
+    }
+
+    private List<MeetingSummary> UpNext(IEnumerable<MeetingSummary> confirmed) =>
+    [
+        .. confirmed
+            .Where(meeting => meeting.Time.Day > Calendar.Today || (meeting.Time.Day == Calendar.Today && meeting.Time.Start > Calendar.Now))
+            .OrderBy(meeting => meeting.Time)
+            .Take(UpNextCount),
+    ];
+
+    private async Task RecordAsync(MeetingSummary meeting, MeetingOutcome outcome)
+    {
+        _recording = true;
+        try
+        {
+            var recorded = await Reservations.RecordOutcomeAsync(meeting.Id, outcome);
+            Feedback.Report(recorded, $"{meeting.InvestorName} and {meeting.PresenterName}: {OutcomeDisplay.Label(outcome)}");
+        }
+        finally
+        {
+            _recording = false;
+        }
+    }
+
+    private static string ShortLabel(MeetingOutcome outcome) => outcome switch
+    {
+        MeetingOutcome.FollowUp => "Follow-up",
+        _ => OutcomeDisplay.Label(outcome),
+    };
+
+    // "45 min", or "1 h 5 min".
+    private static string Minutes(TimeSpan span)
+    {
+        var minutes = Math.Max(0, (int)Math.Round(span.TotalMinutes));
+        return minutes < 60 ? $"{minutes} min" : $"{minutes / 60} h {minutes % 60} min";
+    }
+
+    public void Dispose() => _timer?.Dispose();
 
     private static string Hours(double hours) => hours.ToString("0.#", Culture);
 

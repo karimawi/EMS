@@ -14,6 +14,7 @@ public sealed class SectorAvailability : Entity
     internal SectorAvailability(SectorWindow window)
     {
         SectorId = window.SectorId;
+        Date = window.Time.Day;
         StartTime = window.Time.Start;
         EndTime = window.Time.End;
     }
@@ -22,9 +23,12 @@ public sealed class SectorAvailability : Entity
 
     public Sector Sector { get; private set; } = null!;
 
+    /// <summary>The day of the event the window is on.</summary>
+    public DateOnly Date { get; private set; }
+
     public TimeOnly StartTime { get; private set; }
 
     public TimeOnly EndTime { get; private set; }
 
-    public SectorWindow Window => new(SectorId, new TimeRange(StartTime, EndTime));
+    public SectorWindow Window => new(SectorId, new TimeRange(Date, StartTime, EndTime));
 }

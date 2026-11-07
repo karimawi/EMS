@@ -1333,9 +1333,9 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
   position: relative;
   display: flex;
   flex-direction: column;
-  gap: 2.4em;
+  gap: 1.5em;
   min-height: 100dvh;
-  padding: 2.4em 3em 1.6em;
+  padding: 1.8em 3em 1.3em;
   overflow: hidden;
   background:
     radial-gradient(ellipse at 15% -10%, rgba(26, 92, 67, 0.55), transparent 55%),
@@ -1379,7 +1379,7 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
   display: flex;
   align-items: center;
   gap: 0.7em;
-  margin: 0 0 1em;
+  margin: 0 0 0.7em;
   color: #cfe3da;
   font-size: 1.05em;
   font-weight: 700;
@@ -1403,8 +1403,8 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 .ems-lobby-card {
   display: flex;
   flex-direction: column;
-  gap: 1.1em;
-  padding: 1.4em 1.6em;
+  gap: 0.7em;
+  padding: 1em 1.4em;
   border: 1px solid rgba(255, 255, 255, 0.09);
   background: rgba(255, 255, 255, 0.045);
   color: inherit;
@@ -1442,21 +1442,78 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 .ems-lobby-progress { height: 6px; overflow: hidden; background: rgba(255, 255, 255, 0.08); }
 .ems-lobby-progress span { display: block; height: 100%; background: linear-gradient(90deg, #1b5741, #34d399); transition: width 1s linear; }
 
-.ems-lobby-board { display: flex; flex-direction: column; border-top: 1px solid rgba(255, 255, 255, 0.1); }
+/* The rest of the day, a page at a time. The section takes the height the others leave, and lobby.js works out how
+   many rows fit in it, so a TV never scrolls. Rows stay one line high, cutting long names short, so the count holds. */
+.ems-lobby-later { display: flex; flex-direction: column; flex: 1 1 0; min-height: 10em; }
+.ems-lobby-later-body { position: relative; display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.ems-lobby-viewport { position: relative; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.ems-lobby-viewport::before { content: ""; position: absolute; z-index: 1; top: 0; right: 0; left: 0; height: 1px; background: rgba(255, 255, 255, 0.1); }
+.ems-lobby-probe { position: absolute; top: 0; right: 0; left: 0; visibility: hidden; pointer-events: none; }
+.ems-lobby-page { display: flex; flex-direction: column; }
+
+/* A turn of the page: the old rows lift away together, the new ones drop in one after another, like a station board. */
+.ems-lobby-page.is-leaving { position: absolute; top: 0; right: 0; left: 0; pointer-events: none; animation: ems-lobby-leave 0.3s cubic-bezier(0.4, 0, 1, 1) forwards; }
+.ems-lobby-page:not(.is-leaving) .ems-lobby-row { animation: ems-lobby-enter 0.55s cubic-bezier(0.22, 0.9, 0.24, 1) both; animation-delay: calc(var(--row, 0) * 60ms + 280ms); }
+
+@keyframes ems-lobby-leave { to { opacity: 0; transform: translateY(-0.8em); } }
+@keyframes ems-lobby-enter { from { opacity: 0; transform: translateY(1em); } }
+
+/* The time line under the pages: the later meetings' hours, a square for each start time, and a window over the
+   ones on screen. The window glides along as the pages turn and fills up as the next turn comes. */
+.ems-lobby-timeline { flex: none; display: flex; flex-direction: column; justify-content: flex-end; height: 2.6em; margin-top: 0.7em; padding: 0 1.4em; }
+.ems-lobby-timeline.is-idle { position: absolute; right: 0; bottom: 0; left: 0; visibility: hidden; }
+.ems-lobby-scale { position: relative; height: 1.3em; color: #7d9a8d; font-size: 0.8em; font-weight: 600; letter-spacing: 0.06em; font-variant-numeric: tabular-nums; }
+.ems-lobby-hour { position: absolute; bottom: 0; transform: translateX(-50%); white-space: nowrap; }
+.ems-lobby-hour::after { content: ""; position: absolute; top: calc(100% + 0.35em); left: 50%; width: 1px; height: 1.1em; background: rgba(255, 255, 255, 0.16); }
+.ems-lobby-hour.is-minor::after { top: calc(100% + 0.55em); height: 0.7em; }
+.ems-lobby-track { position: relative; height: 0.36em; margin: 0.6em 0 0.6em; background: rgba(255, 255, 255, 0.08); }
+.ems-lobby-window {
+  position: absolute;
+  top: -0.5em;
+  bottom: -0.5em;
+  overflow: hidden;
+  border: 1px solid rgba(52, 211, 153, 0.55);
+  background: rgba(52, 211, 153, 0.1);
+  box-shadow: 0 0 1.4em rgba(52, 211, 153, 0.18);
+  transition: left 0.9s cubic-bezier(0.22, 0.9, 0.24, 1), width 0.9s cubic-bezier(0.22, 0.9, 0.24, 1);
+}
+.ems-lobby-window-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+  background: linear-gradient(90deg, rgba(52, 211, 153, 0.04), rgba(52, 211, 153, 0.34));
+  animation-name: ems-lobby-fill;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+.ems-lobby-tick { position: absolute; top: 50%; width: 0.55em; height: 0.55em; background: #3c5a4d; transform: translate(-50%, -50%); transition: background 0.6s ease, box-shadow 0.6s ease; }
+.ems-lobby-tick.is-lit { background: #34d399; box-shadow: 0 0 0.7em rgba(52, 211, 153, 0.75); }
+.ems-lobby-dots { display: inline-flex; align-items: center; gap: 0.45em; margin-left: auto; }
+.ems-lobby-dots span { width: 0.55em; height: 0.55em; background: rgba(255, 255, 255, 0.2); transition: width 0.5s ease, background 0.5s ease; }
+.ems-lobby-dots span.is-current { width: 1.8em; background: #34d399; }
+.ems-lobby-pages { margin-left: auto; color: #9fb8ad; letter-spacing: 0.04em; text-transform: none; font-variant-numeric: tabular-nums; }
+.ems-lobby-dots + .ems-lobby-countdown, .ems-lobby-pages + .ems-lobby-countdown { margin-left: 0.6em; }
+
+@keyframes ems-lobby-fill { to { width: 100%; } }
 
 .ems-lobby-row {
   display: grid;
   grid-template-columns: 8em 13em minmax(0, 1fr) 13em 8em;
   align-items: center;
   gap: 1em;
-  padding: 0.9em 0.4em;
+  padding: 0.6em 0.4em;
   border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   font-size: 1.1em;
 }
 
-.ems-lobby-row-time { color: #7cc4a3; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ems-lobby-row-room { color: #9fb8ad; }
+.ems-lobby-row > span { min-width: 0; }
+.ems-lobby-row-time { color: #7cc4a3; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ems-lobby-row-room { overflow: hidden; color: #9fb8ad; text-overflow: ellipsis; white-space: nowrap; }
 .ems-lobby-row-pair { display: flex; align-items: center; gap: 0.6em; min-width: 0; font-weight: 600; }
+.ems-lobby-row-pair > span, .ems-lobby-row .ems-lobby-sector > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ems-lobby-row-pair .mud-icon-root, .ems-lobby-row .ems-lobby-sector .mud-icon-root { flex: none; }
 .ems-lobby-row-pair .mud-icon-root { color: #7cc4a3; }
 .ems-lobby-status { justify-self: end; padding: 0.15em 0.6em; border: 1px solid rgba(255, 255, 255, 0.18); color: #cfe3da; font-size: 0.75em; letter-spacing: 0.08em; text-transform: uppercase; }
 
@@ -1491,6 +1548,9 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
   .ems-lobby-row { grid-template-columns: 5.5em minmax(0, 1fr); row-gap: 0.3em; }
   .ems-lobby-row-room, .ems-lobby-status { display: none; }
   .ems-lobby-row .ems-lobby-sector { grid-column: 2; }
+  .ems-lobby-timeline { padding: 0 1em; }
+  /* A phone scrolls anyway, so the board keeps a few rows however much the cards above take. */
+  .ems-lobby-later { min-height: 24em; }
 }
 
 /* A phone held upright: the two names go one above the other, with the arrow turned to match. */
@@ -1506,8 +1566,9 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ems-lobby::before, .ems-lobby-pulse, .ems-lobby-colon { animation: none; }
-  .ems-lobby-progress span { transition: none; }
+  .ems-lobby::before, .ems-lobby-pulse, .ems-lobby-colon, .ems-lobby-page:not(.is-leaving) .ems-lobby-row, .ems-lobby-window-fill { animation: none; }
+  .ems-lobby-page.is-leaving { display: none; }
+  .ems-lobby-progress span, .ems-lobby-window, .ems-lobby-tick, .ems-lobby-dots span { transition: none; }
 }
 
 /* 14. Schedule sheets -----------------------------------------------------------------------------------------------
@@ -1825,3 +1886,12 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 .ems-ingestion-rows li > .ems-ingestion-row-text { display: flex; flex: 1; flex-direction: column; white-space: normal; }
 .ems-ingestion-row-text > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .ems-ingestion-row-text small { color: var(--mud-palette-text-secondary); font-size: 0.75rem; line-height: 1.3; }
+
+/* A phone number: the country, searchable by name or dialling code, then the number as it's written there. */
+.ems-phone { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 12px; align-items: start; }
+.ems-phone .mud-input-control { margin-top: 0; }
+.ems-phone-option { display: flex; justify-content: space-between; gap: 16px; width: 100%; }
+.ems-phone-dial { color: var(--mud-palette-text-secondary); font-variant-numeric: tabular-nums; }
+@media (max-width: 599.98px) {
+  .ems-phone { grid-template-columns: 1fr; gap: 0; }
+}

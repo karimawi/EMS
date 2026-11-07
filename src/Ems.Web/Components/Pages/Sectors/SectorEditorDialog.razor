@@ -7,7 +7,7 @@
 <MudDialog>
     <DialogContent>
         <MudForm @ref="_form" Model="_input" Validation="@Validator.ForMudForm()" ValidationDelay="0">
-            <MudTextField @bind-Value="_input.Name" For="@(() => _input.Name)" Label="Sector name" Placeholder="Healthcare"
+            <MudTextField @bind-Value="_input.Name" For="@(() => _input.Name)" OnlyValidateIfDirty="true" Label="Sector name" Placeholder="Healthcare"
                           Variant="Variant.Outlined" AutoFocus="true" Immediate="true" />
         </MudForm>
 

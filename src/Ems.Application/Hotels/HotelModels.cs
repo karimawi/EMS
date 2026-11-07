@@ -1,8 +1,10 @@
 using Ems.Application.Common;
+using Ems.Application.Invites;
 using Ems.Application.Organizations;
 using Ems.Domain.Hotels;
 using Ems.Domain.Scheduling;
 using FluentValidation;
+using Microsoft.Extensions.Options;
 
 namespace Ems.Application.Hotels;
 
@@ -87,13 +89,22 @@ public sealed class RoomInput
 
 public sealed class HotelInputValidator : AbstractValidator<HotelInput>
 {
-    public HotelInputValidator()
+    public HotelInputValidator(IOptions<EventOptions> options)
     {
-        RuleFor(input => input.Name).NotEmpty().MaximumLength(Hotel.NameMaxLength);
-        RuleFor(input => input.City).NotEmpty().MaximumLength(Hotel.CityMaxLength);
+        ArgumentNullException.ThrowIfNull(options);
+        var region = PhoneRules.RegionForDialCode(options.Value.CountryCode);
+
+        RuleFor(input => input.Name).NotEmpty().WithMessage("Enter the hotel's name.").MaximumLength(Hotel.NameMaxLength);
+        RuleFor(input => input.City).NotEmpty().WithMessage("Enter the city.").MaximumLength(Hotel.CityMaxLength);
         RuleFor(input => input.Address).MaximumLength(Hotel.AddressMaxLength);
         RuleFor(input => input.Phone)
-            .Must(ContactRules.IsValidPhone).WithMessage(ContactRules.PhoneHint)
+            .Custom((phone, context) =>
+            {
+                if (PhoneRules.Check(phone, region, mobile: false).Problem is { } problem)
+                {
+                    context.AddFailure(problem);
+                }
+            })
             .When(input => !string.IsNullOrWhiteSpace(input.Phone));
         RuleFor(input => input.Email)
             .EmailAddress().MaximumLength(Hotel.EmailMaxLength)
@@ -109,7 +120,7 @@ public sealed class RoomInputValidator : AbstractValidator<RoomInput>
 {
     public RoomInputValidator()
     {
-        RuleFor(input => input.Name).NotEmpty().MaximumLength(ConferenceRoom.NameMaxLength);
+        RuleFor(input => input.Name).NotEmpty().WithMessage("Enter the room's name.").MaximumLength(ConferenceRoom.NameMaxLength);
         RuleFor(input => input.Capacity).InclusiveBetween(ConferenceRoom.MinCapacity, ConferenceRoom.MaxCapacity);
     }
 }

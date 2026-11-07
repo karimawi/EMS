@@ -16,7 +16,7 @@ on a phone as well as on a desktop.
 | Brief | Where | What you get |
 |---|---|---|
 | 1. Hotel information | **Hotels & rooms** (`/hotels`) | Hotels with their conference rooms and each room's one-hour slots, day by day. Slots come from an analog clock picker, singly or as an hourly range ("1 PM to 4 PM" gives 1–2, 2–3 and 3–4), on one or several days at once, with an overlap preview. Free and occupied slots are told apart at a glance, and each hotel's icon comes from its website. |
-| 2. Investor information | **Investors** (`/investors`) | Name, mobile, e-mail and website, then the sectors to meet about, picked from a grid of tiles with an icon each, and the day and hours for each one, such as Finance 10 AM–1 PM and Retail 4 PM–8 PM. A live timeline shows the result. The company's icon is pulled from its website automatically. Investors can also come in bulk through SSIS. |
+| 2. Investor information | **Investors** (`/investors`) | Name, mobile (a country, then the number as it's written there, checked against that country's numbering plan), e-mail and website, then the sectors to meet about, picked from a grid of tiles with an icon each, and the day and hours for each one, such as Finance 10 AM–1 PM and Retail 4 PM–8 PM. A live timeline shows the result. The company's icon is pulled from its website automatically. Investors can also come in bulk through SSIS. |
 | 3. Presenter information | **Presenters** (`/presenters`) | The same form and directory, for presenting companies. |
 | 4. Reservation | **Book a meeting** (`/reservations/new`) | Look up the investor, pick one of their sectors, and see only the hours, day by day, that have a free room and at least one matching presenter. Pick the presenter, then a hotel, then only the rooms free at that hour, and confirm. Presenters in the sector who can't make any hour are listed with the reason. A booked meeting opens in a pop-up where its day, time and room can change. |
 | 5. Report (SSRS) | **Meeting report** (`/report`) + [`bi/Ems.Reports`](bi/README.md) | Every reserved slot with investor, presenter, hotel, conference room and outcome, grouped by day, hotel and room. The SSRS version (`MeetingSchedule.rdl`) opens with a KPI ribbon (room utilization, check-ins, deals, follow-ups, the interest rate) and the high-interest sectors, and embeds on the same page once deployed. In the app the report can be printed or exported to CSV. |
@@ -26,7 +26,7 @@ The brief's own example is the seed data: Hilton's two conference rooms (1–2, 
 (Finance, IT, Restaurants and Real Estate from 1 PM to 4 PM) and Oltob (Restaurants, 8 AM to 4 PM), who meet at 1 PM.
 The sample event runs over two days, starting on `Event:Date` (or the day the database is created).
 
-**Manual test cases.** [`docs/EMS-Manual-Test-Cases.pdf`](docs/EMS-Manual-Test-Cases.pdf) holds 111 step-by-step
+**Manual test cases.** [`docs/EMS-Manual-Test-Cases.pdf`](docs/EMS-Manual-Test-Cases.pdf) holds 113 step-by-step
 cases traced to every requirement of the brief and every feature around it, with the result each must produce:
 boundaries, wrong input, and two people booking at once. Its source is
 [`docs/manual-tests/manual-test-cases.html`](docs/manual-tests/manual-test-cases.html).
@@ -107,7 +107,10 @@ boundaries, wrong input, and two people booking at once. Its source is
   filtered to that pair.
 * **Lobby TV** (`/lobby`). A dark departures board for the screen in each hotel's lobby: what's on in every room now
   with a live progress bar, what's up next with a countdown, and the rest of the day. It updates the moment a meeting
-  is booked or cancelled, and once today's meetings are over it moves on to the next day of the event. `?at=10:20`
+  is booked or cancelled, and once today's meetings are over it moves on to the next day of the event. The rest of the
+  day shows only as many rows as the screen has room for: if two fit, it shows two, and pages through the others
+  every ten seconds. A time line pinned under the rows marks the hours on screen with a window that glides along as
+  the pages turn and fills up as the next turn comes, with a square for each page next to the heading. `?at=10:20`
   previews it at another time of day, and `?day=2026-11-08` on another day.
 * **Printable schedules.** Each investor and presenter has a branded A4 page with their logo, mobile, sectors and
   hours, and every meeting in order with who it's with and where. Between meetings it notes free time and hotel
@@ -152,6 +155,13 @@ boundaries, wrong input, and two people booking at once. Its source is
   every redirect and every connection checked (so internal or cloud-metadata addresses can't be reached), capped
   downloads, a size limit on decoded pictures, a time limit, and the image type taken from the bytes rather than the
   name.
+* **Phone numbers checked country by country.** The mobile and phone fields pair a country, searchable by name or
+  calling code and starting on the event's own, with the number as people there write it. Google's libphonenumber
+  data (what Android uses) checks that the number can really be dialled, and a mobile can't be a landline. Each
+  mistake says what's wrong and shows an example from that country. Typing a number that starts with + picks its
+  country by itself. Numbers are kept with their country code (+201001234567) and shown the international way
+  (+20 10 01234567) everywhere: the directory, the schedule, the report, invites and the printable schedules.
+  Searching for "0100 555" or "100555" finds +201005550101.
 * **Live updates.** A booking in one browser immediately updates every other open screen; the booking page keeps
   every choice that is still possible.
 * **Schedule and room board** (`/reservations`). All meetings, with search, outcomes, cancellation with a reason,
@@ -165,7 +175,9 @@ boundaries, wrong input, and two people booking at once. Its source is
 * **Works on a phone.** Every page and dialog was checked at 360 and 390 px wide, in landscape and on a tablet: grids
   turn into cards, the report into labelled blocks, the room board keeps room names pinned while the hours scroll, and
   dialogs use the whole screen.
-* **Polish.** A light theme by default and a dark one that each device remembers, a splash screen in EFG green while the app starts, keyboard-reachable controls, and status
+* **Polish.** A light theme by default and a dark one that each device remembers, a splash screen in EFG green while
+  the app starts, forms that wait for you to fill a field in before judging it (and check everything on save),
+  keyboard-reachable controls, and status
   shown with an icon and a label, never by colour alone. Chart colours come from a colour-blind-safe palette
   validated for both themes.
 * **Operations.** `/health` endpoint, automatic migrations, an idempotent SQL deployment script
@@ -229,7 +241,7 @@ dotnet run --project src/Ems.Web --launch-profile http --ConnectionStrings:Ems="
 | `Reporting:ReportServerUrl` | empty | e.g. `http://localhost/ReportServer`; embeds the deployed SSRS report on the Meeting report page |
 | `Event:Date` | today | The event's first day, e.g. `2026-11-19`. New slots and hours start out on it, and the sample event is laid out from it |
 | `Event:TimeZone` | `Africa/Cairo` | The time zone the meeting times are in |
-| `Event:CountryCode` | `20` | Added to local mobile numbers (a single leading 0) in WhatsApp links |
+| `Event:CountryCode` | `20` | The calling code of the country numbers written without a + belong to: the phone fields start on it, and WhatsApp links add it to local numbers |
 | `Event:Name` | EFG Holding investor meetings | What calendar invites call the event |
 | `Icons:LogoDevToken` | empty | A logo.dev publishable key (`pk_…`). With one, logos come from logo.dev first; without, from the websites and public favicon services |
 | `Ssis:WatchFolder` | `C:\EMS\Import\Hotels` on Windows, off elsewhere | The hotel package's SourceFolder as this server reaches it; the Hotels page drops CSV files there |
@@ -252,8 +264,10 @@ docker compose up -d
 
 Then open <http://localhost:8080>. Compose starts SQL Server 2022 Express, the app, and Caddy in front of it. The
 database starts with the sample event, and the data stays in Docker volumes until `docker compose down -v`. The
-settings are in [`.env.example`](.env.example). Hotel files dropped for SSIS go to a volume; set `EMS_SSIS_INBOX` to
-a folder on the server that the SSIS machine can reach (see [`bi/README.md`](bi/README.md)).
+settings are in [`.env.example`](.env.example). Files dropped for SSIS go to two volumes, one for hotels and one for
+investors and presenters; set `EMS_SSIS_INBOX` and `EMS_SSIS_PARTICIPANT_INBOX` to folders on the server that the
+SSIS machine can reach (see [`bi/README.md`](bi/README.md)). Either folder must be writable by the app's user,
+`app` (UID 1654) in the image.
 
 ### Hosting it on a server
 
@@ -302,7 +316,7 @@ dotnet test
   why presenters miss out (every presenter is either offered or explained), the auto-scheduler (including an
   augmenting-path case, room capacity and fairness), the travel check between hotels, ranges on different days, plus website addresses, image
   type detection, the icon rules and sector icons.
-* **`Ems.Application.Tests`** (141 tests) run the real services against a database: the brief's Hilton/CIB/Oltob
+* **`Ems.Application.Tests`** (176 tests) run the real services against a database: the brief's Hilton/CIB/Oltob
   flow, double-booking attempts, a racing booking that loses on the concurrency stamp, the filtered unique index
   refusing a second booking, stale-form conflicts, case-insensitive unique names, deletes, CSV import, the
   dashboard, the whole icon life cycle (detect, upload, reset, replace, clean up), sector icon suggestions, the
@@ -310,7 +324,9 @@ dotnet test
   local and international numbers), hotel recommendations and travel warnings, the command palette's search, the
   lobby board, schedule sheets, meeting outcomes and the KPIs (on SQL Server, the SSRS procedures are checked against
   the dashboard), the SSIS dropzones and ingestion histories, several event days (matching, booking, the
-  auto-scheduler, travel warnings, invites dated by the meeting's day), moving meetings, email confirmations, and on
+  auto-scheduler, travel warnings, invites dated by the meeting's day), moving meetings, email confirmations, phone
+  numbers (valid and invalid numbers in several countries, landlines refused as mobiles, international storage and
+  display, searching by any part of a number), and on
   SQL Server the participant import procedure (merges, skips, every rejection reason, reruns) and the day filters of
   the report procedures.
 * **`Ems.Infrastructure.Tests`** (54 tests) cover how icon links are found and ranked, which addresses count as

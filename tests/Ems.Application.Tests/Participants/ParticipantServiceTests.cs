@@ -66,8 +66,36 @@ public sealed class ParticipantServiceTests : IAsyncLifetime
         var outcome = await Investors.CreateAsync(input);
 
         Assert.Equal(ErrorKind.Validation, outcome.Error?.Kind);
-        Assert.Contains(ContactRules.PhoneHint, outcome.Error!.Message, StringComparison.Ordinal);
+        Assert.Contains("That isn't a phone number. Write it like 010 01234567.", outcome.Error!.Message, StringComparison.Ordinal);
         Assert.Contains("end time must be after the start time", outcome.Error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Keeps_the_mobile_with_its_country_code_however_it_was_typed()
+    {
+        var local = Person("Beltone", Window(_brief.Finance, 13, 14));
+        local.Mobile = "0100 555 0199";
+        var abroad = Person("Gulf Capital", Window(_brief.Finance, 13, 14));
+        abroad.Mobile = "+971 50 123 4567";
+
+        var beltone = await Investors.CreateAsync(local);
+        var gulf = await Investors.CreateAsync(abroad);
+
+        var investors = await Investors.ListAsync();
+        Assert.Equal("+201005550199", investors.Single(investor => investor.Id == beltone.Value).Mobile);
+        Assert.Equal("+971501234567", investors.Single(investor => investor.Id == gulf.Value).Mobile);
+    }
+
+    [Fact]
+    public async Task A_landline_is_not_a_mobile()
+    {
+        var input = Person("Beltone", Window(_brief.Finance, 13, 14));
+        input.Mobile = "02 2555 0101";
+
+        var outcome = await Investors.CreateAsync(input);
+
+        Assert.Equal(ErrorKind.Validation, outcome.Error?.Kind);
+        Assert.Contains("That's a landline.", outcome.Error!.Message, StringComparison.Ordinal);
     }
 
     [Fact]

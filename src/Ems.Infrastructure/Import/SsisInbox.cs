@@ -23,6 +23,7 @@ internal sealed class SsisInbox(IOptions<SsisOptions> options, TimeProvider cloc
             .. new DirectoryInfo(location)
                 .EnumerateFiles("*.csv", SearchOption.TopDirectoryOnly)
                 .OrderBy(file => file.LastWriteTimeUtc)
+                .ThenBy(file => file.Name, StringComparer.OrdinalIgnoreCase) // files saved in the same instant
                 .Select(file => new InboxFile(file.Name, file.Length, file.LastWriteTimeUtc)),
         ];
     }

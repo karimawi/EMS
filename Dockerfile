@@ -20,7 +20,9 @@ RUN apt-get update \
     && apt-get install --yes --no-install-recommends curl \
     && rm -rf /var/lib/apt/lists/* \
     && mkdir -p /home/app/.aspnet/DataProtection-Keys /data/ssis-inbox /data/ssis-participants \
-    && chown -R app:app /home/app/.aspnet /data/ssis-inbox /data/ssis-participants
+    && chown -R app:app /home/app/.aspnet /data/ssis-inbox /data/ssis-participants \
+    && printf '#!/bin/sh\nexec dotnet /app/Ems.Web.dll demo "$@"\n' > /usr/local/bin/ems-demo \
+    && chmod 755 /usr/local/bin/ems-demo
 WORKDIR /app
 COPY --from=build /app .
 USER app

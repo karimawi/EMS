@@ -26,7 +26,8 @@ public static partial class DatabaseInitializer
             LogMigrated(logger);
         }
 
-        if (options.SeedSampleData)
+        // Someone emptied it for the real event with ems-demo clear: leave it empty.
+        if (options.SeedSampleData && !await DemoData.WasEmptiedAsync(db, cancellationToken))
         {
             var nowUtc = services.GetRequiredService<TimeProvider>().GetUtcNow().UtcDateTime;
             var firstDay = services.GetRequiredService<EventCalendar>().FirstDay;

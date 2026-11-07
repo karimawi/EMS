@@ -1,0 +1,25 @@
+@using Ems.Application.Reservations
+
+@* What a hotel means for where the two people are just before and after the hour. Nothing, when it doesn't matter. *@
+@if (Note.Fit == TravelFit.SameHotel)
+{
+    <span class="@($"ems-travel is-recommended {Class}")">
+        <MudIcon Icon="@Icons.Material.Rounded.Star" />
+        <span><strong>Recommended.</strong> @Note.Message</span>
+    </span>
+}
+else if (Note.Fit == TravelFit.HotelChange)
+{
+    <span class="@($"ems-travel is-warning {Class}")">
+        <MudIcon Icon="@Icons.Material.Rounded.WarningAmber" />
+        <span><strong>Back-to-back hotel change.</strong> @Note.Message</span>
+    </span>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public TravelNote Note { get; set; } = TravelNote.None;
+
+    [Parameter]
+    public string? Class { get; set; }
+}

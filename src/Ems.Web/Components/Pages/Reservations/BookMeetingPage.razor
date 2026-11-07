@@ -63,7 +63,7 @@
                     <div class="ems-options">
                         @foreach (var option in _options)
                         {
-                            <button type="button" class="@Selected(option == _time)" aria-pressed="@(option == _time)" @onclick="() => SelectTime(option)">
+                            <button type="button" class="@Selected(option == _time)" aria-pressed="@(option == _time)" @onclick="() => SelectTimeAsync(option)">
                                 <span class="ems-option-title">@option.Time.ToString()</span>
                                 <span class="ems-option-meta">@($"{Format.Plural(option.Presenters.Count, "presenter")} · {Format.Plural(option.RoomCount, "room")}")</span>
                             </button>
@@ -96,7 +96,7 @@
                 <div class="ems-options is-wide">
                     @foreach (var presenter in _time?.Presenters ?? [])
                     {
-                        <button type="button" class="@Selected(presenter == _presenter)" aria-pressed="@(presenter == _presenter)" @onclick="() => SelectPresenter(presenter)">
+                        <button type="button" class="@Selected(presenter == _presenter)" aria-pressed="@(presenter == _presenter)" @onclick="() => SelectPresenterAsync(presenter)">
                             <span class="ems-option-head">
                                 <CompanyAvatar Name="@presenter.Name" IconId="@presenter.IconId" />
                                 <span class="ems-option-title">@presenter.Name</span>
@@ -111,21 +111,27 @@
             </BookingStep>
 
             <BookingStep Number="4" Title="Hotel and room" Disabled="@(_presenter is null)" Done="@(_room is not null)"
-                         Hint="Only rooms that are free at this hour are offered.">
-                @if (_time is not null)
+                         Hint="Only rooms that are free at this hour are offered. Hotels the two are already in come first.">
+                @if (_time is not null && _presenter is not null)
                 {
-                    <MudSelect T="HotelOption" Value="_hotel" ValueChanged="SelectHotel" Label="Hotel" Variant="Variant.Outlined"
-                               ToStringFunc="@(hotel => hotel is null ? string.Empty : $"{hotel.Name}, {hotel.City}")" Class="mb-3">
-                        @foreach (var hotel in _time.Hotels)
+                    <div class="ems-options is-wide">
+                        @foreach (var hotel in RankedHotels)
                         {
-                            <MudSelectItem T="HotelOption" Value="hotel">
-                                <span class="ems-select-option">
+                            var note = TravelNoteFor(hotel.Id);
+                            <button type="button" class="@Selected(hotel == _hotel)" aria-pressed="@(hotel == _hotel)" @onclick="() => SelectHotel(hotel)">
+                                <span class="ems-option-head">
                                     <CompanyAvatar Name="@hotel.Name" IconId="@hotel.IconId" />
-                                    @($"{hotel.Name}, {hotel.City} · {Format.Plural(hotel.Rooms.Count, "free room")}")
+                                    <span class="ems-option-title">@hotel.Name</span>
                                 </span>
-                            </MudSelectItem>
+                                <span class="ems-option-meta">@($"{hotel.City} · {Format.Plural(hotel.Rooms.Count, "free room")}")</span>
+                                <TravelBadge Note="note" />
+                            </button>
                         }
-                    </MudSelect>
+                    </div>
+                    @if (_hotel is not null)
+                    {
+                        <div class="ems-section-label">@($"Rooms at {_hotel.Name}")</div>
+                    }
                     <div class="ems-options">
                         @foreach (var room in _hotel?.Rooms ?? [])
                         {
@@ -155,6 +161,10 @@
                 <dt>Venue</dt>
                 <dd>@(_room is null ? "—" : $"{_hotel!.Name}, {_room.Name}")</dd>
             </dl>
+            @if (_hotel is not null && TravelNoteFor(_hotel.Id) is { Fit: TravelFit.HotelChange } warning)
+            {
+                <TravelBadge Note="warning" Class="mb-3" />
+            }
             <MudTextField @bind-Value="_notes" Label="Notes (optional)" Variant="Variant.Outlined" Lines="3" MaxLength="500" Counter="500"
                           Disabled="@(_room is null)" />
             <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large" Class="mt-3"
@@ -175,6 +185,7 @@
     private int? _sectorId;
     private IReadOnlyList<TimeOption>? _options;
     private IReadOnlyList<MissedPresenter> _misses = [];
+    private IReadOnlyDictionary<int, TravelNote> _travelNotes = new Dictionary<int, TravelNote>();
     private TimeOption? _time;
     private PresenterOption? _presenter;
     private HotelOption? _hotel;
@@ -246,14 +257,37 @@
         await LoadOptionsAsync();
     }
 
-    private void SelectTime(TimeOption option)
+    private async Task SelectTimeAsync(TimeOption option)
     {
         _time = option;
         _presenter = option.Presenters is [var onlyPresenter] ? onlyPresenter : null;
         SelectHotel(option.Hotels is [var onlyHotel] ? onlyHotel : null);
+        await LoadTravelNotesAsync();
     }
 
-    private void SelectPresenter(PresenterOption presenter) => _presenter = presenter;
+    private async Task SelectPresenterAsync(PresenterOption presenter)
+    {
+        _presenter = presenter;
+        await LoadTravelNotesAsync();
+    }
+
+    // Where the two of them are just before and just after this hour decides which hotels to recommend or warn about.
+    private async Task LoadTravelNotesAsync() =>
+        _travelNotes = _investor is not null && _presenter is not null && _time is not null
+            ? await Booking.CheckTravelAsync(_investor.Id, _presenter.Id, _time.Time)
+            : new Dictionary<int, TravelNote>();
+
+    private TravelNote TravelNoteFor(int hotelId) => _travelNotes.GetValueOrDefault(hotelId) ?? TravelNote.None;
+
+    // Hotels they're already in first, ones that need a rushed change last.
+    private IEnumerable<HotelOption> RankedHotels => (_time?.Hotels ?? [])
+        .OrderBy(hotel => TravelNoteFor(hotel.Id).Fit switch
+        {
+            TravelFit.SameHotel => 0,
+            TravelFit.HotelChange => 2,
+            _ => 1,
+        })
+        .ThenBy(hotel => hotel.Name);
 
     private void SelectHotel(HotelOption? hotel)
     {
@@ -321,6 +355,7 @@
         _presenter = _time?.Presenters.FirstOrDefault(presenter => presenter.Id == presenterId);
         _hotel = _time?.Hotels.FirstOrDefault(hotel => hotel.Id == hotelId);
         _room = _hotel?.Rooms.FirstOrDefault(room => room.SlotId == slotId);
+        await LoadTravelNotesAsync();
     }
 
     private async Task LoadOptionsAsync()
@@ -346,6 +381,7 @@
 
         _options = null;
         _misses = [];
+        _travelNotes = new Dictionary<int, TravelNote>();
         _time = null;
         _presenter = null;
         _hotel = null;

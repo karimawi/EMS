@@ -36,6 +36,8 @@
   --ems-shadow: 0 1px 2px rgba(18, 33, 27, 0.04), 0 4px 16px rgba(18, 33, 27, 0.04);
   --ems-highlight: #dcf1e7;
   --ems-highlight-text: #124734;
+  --ems-caution: #fdf1de;
+  --ems-caution-text: #8a3a04;
 }
 
 .ems-dark {
@@ -51,6 +53,8 @@
   --ems-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
   --ems-highlight: #0e3426;
   --ems-highlight-text: #a0cdb8;
+  --ems-caution: #3a2a0c;
+  --ems-caution-text: #fbbf24;
 }
 
 html, body {
@@ -686,6 +690,23 @@ img.ems-avatar { padding: 3px; background: #ffffff; object-fit: contain; }
 .ems-attention-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 
 /* 8. Booking ----------------------------------------------------------------- */
+
+/* Where the two people are just before and after the hour: a hotel they're already in, or a rushed change. */
+.ems-travel {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 6px 8px;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.ems-travel .mud-icon-root { flex: none; margin-top: 1px; font-size: 1.05rem; }
+.ems-travel strong { font-weight: 650; }
+.ems-travel.is-recommended { background: var(--ems-highlight); color: var(--ems-highlight-text); }
+.ems-travel.is-warning { background: var(--ems-caution); color: var(--ems-caution-text); }
 
 /* Why the other presenters in a sector can't meet the investor. */
 .ems-misses { margin-top: 16px; border: 1px solid var(--ems-border); background: var(--ems-surface-sunken); }

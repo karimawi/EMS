@@ -3,6 +3,7 @@ using Ems.Application.Participants;
 using Ems.Application.Reservations;
 using Ems.Application.Tests.Support;
 using Ems.Domain.Reservations;
+using Ems.Domain.Scheduling;
 using Microsoft.EntityFrameworkCore;
 using static Ems.Application.Tests.Support.Arrange;
 
@@ -62,6 +63,20 @@ public sealed class BookingServiceTests : IAsyncLifetime
                 "Sakara Cafe: Both are available 1:30 PM – 2:45 PM, but no room has a slot open then.",
             ],
             misses.Select(miss => $"{miss.Name}: {miss.Why}"));
+    }
+
+    [Fact]
+    public async Task Recommends_the_hotel_people_are_already_in_and_warns_about_back_to_back_hotel_changes()
+    {
+        var marriott = await _db.HotelAsync("Marriott Zamalek");
+        await _db.RoomAsync(marriott, "Salon A", 14);
+        var zooba = await _db.PresenterAsync("Zooba", Window(_brief.Restaurants, 13, 16));
+        await Booking.BookAsync(new BookingRequest(_brief.CibId, _brief.OltobId, _brief.Restaurants, await _db.SlotIdAsync(_brief.Room1Id, 13)));
+
+        var notes = await Booking.CheckTravelAsync(_brief.CibId, zooba, new TimeRange(At(14), At(15)));
+
+        Assert.Equal(new TravelNote(TravelFit.SameHotel, "CIB is already here from 1:00 PM to 2:00 PM."), notes[_brief.HiltonId]);
+        Assert.Equal(new TravelNote(TravelFit.HotelChange, "CIB is at Hilton until 2:00 PM, with no time in between."), notes[marriott]);
     }
 
     [Fact]

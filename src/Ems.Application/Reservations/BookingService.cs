@@ -26,6 +26,14 @@ public interface IBookingService
     /// </summary>
     Task<Result<IReadOnlyList<MissedPresenter>>> ExplainMissesAsync(int investorId, int sectorId, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// How each hotel fits with where the investor and the presenter are just before and just after <paramref name="time"/>,
+    /// by hotel id. A hotel either of them is already in is recommended; one that makes them change hotels back to back
+    /// gets a warning. Hotels with nothing to say are left out.
+    /// </summary>
+    Task<IReadOnlyDictionary<int, TravelNote>> CheckTravelAsync(
+        int investorId, int presenterId, TimeRange time, CancellationToken cancellationToken = default);
+
     /// <summary>Checks every rule again against the latest data, then confirms the meeting.</summary>
     Task<Result<int>> BookAsync(BookingRequest request, CancellationToken cancellationToken = default);
 
@@ -123,6 +131,47 @@ internal sealed class BookingService(
                 .OrderBy(presenter => presenter.Name),
         ];
         return Result.Success(explained);
+    }
+
+    public async Task<IReadOnlyDictionary<int, TravelNote>> CheckTravelAsync(
+        int investorId, int presenterId, TimeRange time, CancellationToken cancellationToken = default)
+    {
+        await using var db = await dbFactory.CreateAsync(cancellationToken);
+        var meetings = await db.Reservations
+            .Where(reservation => reservation.Status == ReservationStatus.Confirmed
+                && (reservation.InvestorId == investorId || reservation.PresenterId == presenterId))
+            .Select(reservation => new
+            {
+                reservation.InvestorId,
+                reservation.PresenterId,
+                reservation.RoomSlot.StartTime,
+                reservation.RoomSlot.EndTime,
+                reservation.RoomSlot.ConferenceRoom.HotelId,
+            })
+            .ToListAsync(cancellationToken);
+        var hotelNames = await db.Hotels.ToDictionaryAsync(hotel => hotel.Id, hotel => hotel.Name, cancellationToken);
+        var investorName = await db.Investors.Where(investor => investor.Id == investorId).Select(investor => investor.Name).SingleOrDefaultAsync(cancellationToken);
+        var presenterName = await db.Presenters.Where(presenter => presenter.Id == presenterId).Select(presenter => presenter.Name).SingleOrDefaultAsync(cancellationToken);
+
+        List<Whereabouts> WhereaboutsOf(Func<int, int, bool> isTheirs) =>
+        [
+            .. meetings
+                .Where(meeting => isTheirs(meeting.InvestorId, meeting.PresenterId))
+                .Select(meeting => new Whereabouts(new TimeRange(meeting.StartTime, meeting.EndTime), meeting.HotelId)),
+        ];
+
+        var investorWhereabouts = WhereaboutsOf((investor, _) => investor == investorId);
+        var presenterWhereabouts = WhereaboutsOf((_, presenter) => presenter == presenterId);
+        return hotelNames.Keys
+            .Select(hotelId => (HotelId: hotelId, Note: TravelNotes.Describe(
+                [
+                    (investorName ?? "The investor", TravelCheck.Check(investorWhereabouts, time, hotelId)),
+                    (presenterName ?? "The presenter", TravelCheck.Check(presenterWhereabouts, time, hotelId)),
+                ],
+                time,
+                hotelNames)))
+            .Where(hotel => hotel.Note.Fit != TravelFit.Unaffected)
+            .ToDictionary(hotel => hotel.HotelId, hotel => hotel.Note);
     }
 
     /// <summary>The investor, the presenters who offer the sector, and the open room slots inside the investor's hours for it.</summary>

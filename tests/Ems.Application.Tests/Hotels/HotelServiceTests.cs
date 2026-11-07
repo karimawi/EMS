@@ -66,6 +66,17 @@ public sealed class HotelServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_hotel_phone_can_be_a_landline_and_is_kept_with_its_country_code()
+    {
+        var id = (await Hotels.CreateAsync(new HotelInput { Name = "Four Seasons Nile Plaza", City = "Cairo", Phone = "02 2555 0101" })).Value;
+        var wrong = await Hotels.CreateAsync(new HotelInput { Name = "Kempinski", City = "Cairo", Phone = "0100 555" });
+
+        Assert.Equal("+20225550101", (await Hotels.GetAsync(id))!.Phone);
+        Assert.Equal(ErrorKind.Validation, wrong.Error?.Kind);
+        Assert.Contains("That isn't a valid number in Egypt.", wrong.Error!.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_hotel_website_brings_its_icon_and_deleting_the_hotel_deletes_it()
     {
         _db.Icons.Offer("https://fourseasons.com/", Images.Png(3));

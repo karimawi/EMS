@@ -1,9 +1,11 @@
 using Ems.Application.Common;
+using Ems.Application.Invites;
 using Ems.Application.Organizations;
 using Ems.Domain.Participants;
 using Ems.Domain.Scheduling;
 using Ems.Domain.Sectors;
 using FluentValidation;
+using Microsoft.Extensions.Options;
 
 namespace Ems.Application.Participants;
 
@@ -60,12 +62,19 @@ public sealed class AvailabilityInput
 
 public sealed class ParticipantInputValidator : AbstractValidator<ParticipantInput>
 {
-    public ParticipantInputValidator()
+    public ParticipantInputValidator(IOptions<EventOptions> options)
     {
-        RuleFor(input => input.Name).NotEmpty().MaximumLength(Participant.NameMaxLength);
-        RuleFor(input => input.Mobile)
-            .NotEmpty()
-            .Must(ContactRules.IsValidPhone).WithMessage(ContactRules.PhoneHint);
+        ArgumentNullException.ThrowIfNull(options);
+        var region = PhoneRules.RegionForDialCode(options.Value.CountryCode);
+
+        RuleFor(input => input.Name).NotEmpty().WithMessage("Enter the name.").MaximumLength(Participant.NameMaxLength);
+        RuleFor(input => input.Mobile).Custom((mobile, context) =>
+        {
+            if (PhoneRules.Check(mobile, region, mobile: true).Problem is { } problem)
+            {
+                context.AddFailure(problem);
+            }
+        });
         RuleFor(input => input.Email)
             .EmailAddress().MaximumLength(Participant.EmailMaxLength)
             .When(input => !string.IsNullOrWhiteSpace(input.Email));

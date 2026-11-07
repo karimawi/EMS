@@ -33,7 +33,7 @@ internal static class CalendarWriter
                 $"DTEND:{Stamp(calendar.ToUtc(meeting.Time.Day, meeting.Time.End))}",
                 $"SUMMARY:{Escape($"{meeting.InvestorName} meets {meeting.PresenterName}")}",
                 $"LOCATION:{Escape($"{meeting.RoomName}, {meeting.HotelName}")}",
-                $"DESCRIPTION:{Escape(Describe(meeting, calendar.Options.Name))}",
+                $"DESCRIPTION:{Escape(Describe(meeting, calendar))}",
                 "STATUS:CONFIRMED",
                 "END:VEVENT",
             ]);
@@ -50,11 +50,11 @@ internal static class CalendarWriter
         return text.ToString();
     }
 
-    private static string Describe(MeetingSummary meeting, string eventName) => string.Join('\n',
+    private static string Describe(MeetingSummary meeting, EventCalendar calendar) => string.Join('\n',
     [
-        $"{meeting.SectorName} meeting at {eventName}.",
-        $"Investor: {meeting.InvestorName}, {meeting.InvestorMobile}",
-        $"Presenter: {meeting.PresenterName}, {meeting.PresenterMobile}",
+        $"{meeting.SectorName} meeting at {calendar.Options.Name}.",
+        $"Investor: {meeting.InvestorName}, {calendar.Phone(meeting.InvestorMobile)}",
+        $"Presenter: {meeting.PresenterName}, {calendar.Phone(meeting.PresenterMobile)}",
         .. meeting.Notes is { Length: > 0 } notes ? [$"Notes: {notes}"] : Array.Empty<string>(),
     ]);
 

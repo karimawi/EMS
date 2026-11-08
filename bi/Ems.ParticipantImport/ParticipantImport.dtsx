@@ -23,10 +23,8 @@
       DTS:CreationName="OLEDB"
       DTS:DTSID="{6F4BCD2E-EC4A-5309-ACB2-B56C537B39DD}"
       DTS:ObjectName="EMS">
-      <DTS:PropertyExpressions>
-        <DTS:PropertyExpression
-          DTS:Name="ConnectionString">@[$Package::EmsConnectionString]</DTS:PropertyExpression>
-      </DTS:PropertyExpressions>
+      <DTS:PropertyExpression
+        DTS:Name="ConnectionString">@[$Package::EmsConnectionString]</DTS:PropertyExpression>
       <DTS:ObjectData>
         <DTS:ConnectionManager
           DTS:ConnectRetryCount="1"
@@ -40,10 +38,8 @@
       DTS:DelayValidation="True"
       DTS:DTSID="{C554113D-0917-5A20-A5AE-CFFF7E4D4DD3}"
       DTS:ObjectName="ParticipantCsv">
-      <DTS:PropertyExpressions>
-        <DTS:PropertyExpression
-          DTS:Name="ConnectionString">@[User::CurrentFile]</DTS:PropertyExpression>
-      </DTS:PropertyExpressions>
+      <DTS:PropertyExpression
+        DTS:Name="ConnectionString">@[User::CurrentFile]</DTS:PropertyExpression>
       <DTS:ObjectData>
         <DTS:ConnectionManager
           DTS:Format="Delimited"
@@ -241,12 +237,10 @@
         DTS:CreationName="Microsoft.ForEachFileEnumerator"
         DTS:DTSID="{4319F4F3-1B1A-5BA0-8214-45B157EA0945}"
         DTS:ObjectName="{EC5EBA9F-6288-5CE4-A8DD-C10369AB654B}">
-        <DTS:PropertyExpressions>
-          <DTS:PropertyExpression
-            DTS:Name="Directory">@[$Package::SourceFolder]</DTS:PropertyExpression>
-          <DTS:PropertyExpression
-            DTS:Name="FileSpec">@[$Package::FileSpec]</DTS:PropertyExpression>
-        </DTS:PropertyExpressions>
+        <DTS:PropertyExpression
+          DTS:Name="Directory">@[$Package::SourceFolder]</DTS:PropertyExpression>
+        <DTS:PropertyExpression
+          DTS:Name="FileSpec">@[$Package::FileSpec]</DTS:PropertyExpression>
         <DTS:ObjectData>
           <ForEachFileEnumeratorProperties>
             <FEFEProperty

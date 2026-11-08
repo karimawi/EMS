@@ -470,7 +470,7 @@ where [refTable].[NameKey] = ?</property>
                   </input>
                 </inputs>
                 <outputs>
-                  <output refId="Package\Each hotel file\Load hotel file\Skip existing hotels.Outputs[Lookup Match Output]" description="Lookup Match Output" errorOrTruncationOperation="Lookup" errorRowDisposition="FailComponent" truncationRowDisposition="FailComponent" exclusionGroup="1" name="Lookup Match Output" synchronousInputId="Package\Each hotel file\Load hotel file\Skip existing hotels.Inputs[Lookup Input]">
+                  <output refId="Package\Each hotel file\Load hotel file\Skip existing hotels.Outputs[Lookup Match Output]" description="Lookup Match Output" errorOrTruncationOperation="Lookup" exclusionGroup="1" name="Lookup Match Output" synchronousInputId="Package\Each hotel file\Load hotel file\Skip existing hotels.Inputs[Lookup Input]">
                     <externalMetadataColumns />
                   </output>
                   <output refId="Package\Each hotel file\Load hotel file\Skip existing hotels.Outputs[Lookup No Match Output]" description="Lookup No Match Output" exclusionGroup="1" name="Lookup No Match Output" synchronousInputId="Package\Each hotel file\Load hotel file\Skip existing hotels.Inputs[Lookup Input]">

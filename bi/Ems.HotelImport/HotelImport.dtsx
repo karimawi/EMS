@@ -407,7 +407,7 @@
                   </input>
                 </inputs>
                 <outputs>
-                  <output refId="Package\Each hotel file\Load hotel file\Drop incomplete rows.Outputs[Incomplete]" description="Rows that lack a name or a city" exclusionGroup="1" name="Incomplete" synchronousInputId="Package\Each hotel file\Load hotel file\Drop incomplete rows.Inputs[Conditional Split Input]">
+                  <output refId="Package\Each hotel file\Load hotel file\Drop incomplete rows.Outputs[Incomplete]" description="Rows that lack a name or a city" errorOrTruncationOperation="Computation" errorRowDisposition="FailComponent" truncationRowDisposition="FailComponent" exclusionGroup="1" name="Incomplete" synchronousInputId="Package\Each hotel file\Load hotel file\Drop incomplete rows.Inputs[Conditional Split Input]">
                     <properties>
                       <property dataType="System.Int32" description="Specifies the position of the condition in the list of conditions that the transformation evaluates. The evaluation order is from the lowest to the highest value." name="EvaluationOrder">0</property>
                       <property containsID="true" dataType="System.String" description="Specifies the expression. This expression should evaluate to True or False." name="Expression">ISNULL(#{Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output].Columns[HotelName]}) || #{Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output].Columns[HotelName]} == "" || ISNULL(#{Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output].Columns[City]}) || #{Package\Each hotel file\Load hotel file\Normalize values.Outputs[Derived Column Output].Columns[City]} == ""</property>
@@ -470,7 +470,7 @@ where [refTable].[NameKey] = ?</property>
                   </input>
                 </inputs>
                 <outputs>
-                  <output refId="Package\Each hotel file\Load hotel file\Skip existing hotels.Outputs[Lookup Match Output]" description="Lookup Match Output" exclusionGroup="1" name="Lookup Match Output" synchronousInputId="Package\Each hotel file\Load hotel file\Skip existing hotels.Inputs[Lookup Input]">
+                  <output refId="Package\Each hotel file\Load hotel file\Skip existing hotels.Outputs[Lookup Match Output]" description="Lookup Match Output" errorOrTruncationOperation="Lookup" errorRowDisposition="FailComponent" truncationRowDisposition="FailComponent" exclusionGroup="1" name="Lookup Match Output" synchronousInputId="Package\Each hotel file\Load hotel file\Skip existing hotels.Inputs[Lookup Input]">
                     <externalMetadataColumns />
                   </output>
                   <output refId="Package\Each hotel file\Load hotel file\Skip existing hotels.Outputs[Lookup No Match Output]" description="Lookup No Match Output" exclusionGroup="1" name="Lookup No Match Output" synchronousInputId="Package\Each hotel file\Load hotel file\Skip existing hotels.Inputs[Lookup Input]">

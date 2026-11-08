@@ -23,10 +23,8 @@
       DTS:CreationName="OLEDB"
       DTS:DTSID="{37CDE3D1-9412-58E5-BEFD-D2D972D56EDA}"
       DTS:ObjectName="EMS">
-      <DTS:PropertyExpressions>
-        <DTS:PropertyExpression
-          DTS:Name="ConnectionString">@[$Package::EmsConnectionString]</DTS:PropertyExpression>
-      </DTS:PropertyExpressions>
+      <DTS:PropertyExpression
+        DTS:Name="ConnectionString">@[$Package::EmsConnectionString]</DTS:PropertyExpression>
       <DTS:ObjectData>
         <DTS:ConnectionManager
           DTS:ConnectRetryCount="1"
@@ -40,10 +38,8 @@
       DTS:DelayValidation="True"
       DTS:DTSID="{F1B88BBF-81B3-54E5-884F-795D738F54B4}"
       DTS:ObjectName="HotelCsv">
-      <DTS:PropertyExpressions>
-        <DTS:PropertyExpression
-          DTS:Name="ConnectionString">@[User::CurrentFile]</DTS:PropertyExpression>
-      </DTS:PropertyExpressions>
+      <DTS:PropertyExpression
+        DTS:Name="ConnectionString">@[User::CurrentFile]</DTS:PropertyExpression>
       <DTS:ObjectData>
         <DTS:ConnectionManager
           DTS:Format="Delimited"
@@ -202,12 +198,10 @@
         DTS:CreationName="Microsoft.ForEachFileEnumerator"
         DTS:DTSID="{35FCB3FC-72F3-5AEA-B9AA-FDCD2BBEF883}"
         DTS:ObjectName="{9DDCF34B-6FF4-551E-8853-CDFABC7C2F18}">
-        <DTS:PropertyExpressions>
-          <DTS:PropertyExpression
-            DTS:Name="Directory">@[$Package::SourceFolder]</DTS:PropertyExpression>
-          <DTS:PropertyExpression
-            DTS:Name="FileSpec">@[$Package::FileSpec]</DTS:PropertyExpression>
-        </DTS:PropertyExpressions>
+        <DTS:PropertyExpression
+          DTS:Name="Directory">@[$Package::SourceFolder]</DTS:PropertyExpression>
+        <DTS:PropertyExpression
+          DTS:Name="FileSpec">@[$Package::FileSpec]</DTS:PropertyExpression>
         <DTS:ObjectData>
           <ForEachFileEnumeratorProperties>
             <FEFEProperty

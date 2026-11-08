@@ -14,9 +14,9 @@
     <TargetReportPartFolder>EMS/Report Parts</TargetReportPartFolder>
     <TargetServerURL>http://localhost/ReportServer</TargetServerURL>
   </PropertyGroup>
-  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
-    <FullPath>Debug</FullPath>
-    <OutputPath>bin\Debug</OutputPath>
+  <PropertyGroup Condition=" '$(Configuration)' == 'DebugLocal' ">
+    <FullPath>DebugLocal</FullPath>
+    <OutputPath>bin\DebugLocal</OutputPath>
     <ErrorLevel>2</ErrorLevel>
     <OverwriteDatasets>False</OverwriteDatasets>
     <OverwriteDataSources>False</OverwriteDataSources>

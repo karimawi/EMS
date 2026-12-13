@@ -108,7 +108,7 @@
             var found = await CompanyIcons.DetectAsync(website, token);
             if (!token.IsCancellationRequested)
             {
-                _detectedUrl = found?.Image.ToDataUrl();
+                _detectedUrl = found is null ? null : IconUrls.PreviewOf(found);
                 _detecting = false;
             }
         }

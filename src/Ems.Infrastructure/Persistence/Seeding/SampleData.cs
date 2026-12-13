@@ -8,14 +8,13 @@ using Microsoft.EntityFrameworkCore;
 namespace Ems.Infrastructure.Persistence.Seeding;
 
 /// <summary>
-/// Seeds a realistic three-day Egyptian investment conference (08/11/2026 – 10/11/2026) across Cairo and Alexandria
-/// hotels, institutional investors, and presenters. Pre-books nine confirmed meetings while leaving open capacity
-/// for manual matchmaking and Kuhn's auto-scheduling engine.
+/// Seeds a realistic three-day Egyptian investment conference across Cairo and Alexandria hotels, institutional
+/// investors, and presenters. Pre-books nine confirmed meetings while leaving open capacity for manual matchmaking and
+/// Kuhn's auto-scheduling engine. It starts on the event's first day (<c>Event:Date</c>, or today), so the dashboard,
+/// the lobby screens and the "now" line always have something to show.
 /// </summary>
 internal static class SampleData
 {
-    private static readonly DateOnly DefaultStartDay = new(2026, 11, 8);
-
     private static readonly HotelSeed[] Hotels =
     [
         new(
@@ -349,24 +348,25 @@ internal static class SampleData
 
     private static readonly MeetingSeed[] Meetings =
     [
-        // Day 0 — Sunday 08/11/2026 (Cairo)
+        // Day 0 (Cairo)
         new("Commercial International Bank (CIB)", "Talabat (Otlob)", "Restaurants", "Hilton Cairo Grand Nile", "Nile Ballroom 1", 13, Day: 0),
         new("EFG Hermes (EFG Holding)", "Fawry", "Finance", "Four Seasons Hotel Cairo at Nile Plaza", "Plaza Executive Suite A", 9, Day: 0),
         new("Algebra Ventures", "Instabug", "IT", "The Nile Ritz-Carlton, Cairo", "Qasr El Nil Hall 1", 10, Day: 0),
 
-        // Day 1 — Monday 09/11/2026 (Cairo)
+        // Day 1 (Cairo)
         new("Banque Misr", "B.TECH", "Retail", "Novotel Cairo El Borg", "Zamalek Meeting Room 1", 10, Day: 1),
         new("Commercial International Bank (CIB)", "SODIC", "Real Estate", "Four Seasons Hotel Cairo at Nile Plaza", "Gardenia Room B", 13, Day: 1),
         new("EFG Hermes (EFG Holding)", "Vezeeta", "Healthcare", "The Nile Ritz-Carlton, Cairo", "Al Qahira Room 2", 14, Day: 1),
 
-        // Day 2 — Tuesday 10/11/2026 (Alexandria)
+        // Day 2 (Alexandria)
         new("Lorax Capital Partners", "Palm Hills Developments", "Real Estate", "Hilton Alexandria Corniche", "Pharos Conference Room 1", 10, Day: 2),
         new("B Investments Holding", "Breadfast", "Retail", "Four Seasons Hotel Alexandria at San Stefano", "Mediterranean Salon 1", 11, Day: 2),
         new("EFG Hermes (EFG Holding)", "Instabug", "IT", "Steigenberger Cecil Hotel Alexandria", "Saad Zaghloul Suite", 14, Day: 2),
     ];
 
     /// <summary>
-    /// Seeds the three-day conference starting on 08/11/2026 unless the database already contains hotels or participants.
+    /// Seeds the three-day conference starting on <paramref name="firstDay"/>, unless the database already contains
+    /// hotels or participants.
     /// </summary>
     /// <returns><see langword="true"/> if sample data was inserted.</returns>
     public static async Task<bool> SeedAsync(EmsDbContext db, DateOnly firstDay, DateTime nowUtc, CancellationToken cancellationToken)
@@ -378,8 +378,7 @@ internal static class SampleData
             return false;
         }
 
-        // Anchor the 3-day conference to 08/11/2026, 09/11/2026, and 10/11/2026.
-        var eventStartDay = DefaultStartDay;
+        var eventStartDay = firstDay;
 
         var sectorIds = await db.Sectors.ToDictionaryAsync(sector => sector.Name, sector => sector.Id, cancellationToken);
 

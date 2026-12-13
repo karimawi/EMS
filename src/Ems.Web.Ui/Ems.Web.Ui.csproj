@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <PropertyGroup>
+    <Description>The EFG Events user interface (pages, layouts, shared components and their assets), used by the server app and by the browser demo.</Description>
+    <!-- The files moved here from Ems.Web, so they keep its namespaces. -->
+    <RootNamespace>Ems.Web</RootNamespace>
+    <!-- Serve app.css, js/, brand/ and the rest at the site root, as before, rather than under _content/. -->
+    <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The browser demo runs these components in WebAssembly, so flag APIs the browser doesn't have. -->
+    <SupportedPlatform Include="browser" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Ems.Application\Ems.Application.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
+    <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
+    <PackageReference Include="MudBlazor" />
+  </ItemGroup>
+
+</Project>

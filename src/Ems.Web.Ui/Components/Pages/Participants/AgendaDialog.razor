@@ -1,6 +1,7 @@
 @using Ems.Application.Participants
 @using Ems.Application.Reservations
 @inject IReservationService Reservations
+@inject CalendarFiles CalendarFiles
 
 <MudDialog>
     <DialogContent>
@@ -37,7 +38,7 @@
                    StartIcon="@Icons.Material.Rounded.PictureAsPdf">Schedule as PDF or image</MudButton>
         @if (_meetings is { Count: > 0 })
         {
-            <MudButton Href="@($"{(Role.IsInvestor ? "investors" : "presenters")}/{Participant.Id}/agenda.ics")" download="" Variant="Variant.Text"
+            <MudButton Href="@CalendarFiles.AgendaLink(Role.IsInvestor, Participant.Id)" download="" OnClick="@(() => CalendarFiles.SaveAgendaAsync(Role.IsInvestor, Participant.Id))" Variant="Variant.Text"
                        Color="Color.Primary" StartIcon="@Icons.Material.Rounded.CalendarMonth">Add to calendar</MudButton>
         }
         @if (Role.IsInvestor)

@@ -13,6 +13,7 @@
 @inject BrowserFiles Files
 @inject NavigationManager Navigation
 @inject Feedback Feedback
+@inject CalendarFiles CalendarFiles
 
 <PageHeader Title="Schedule" Eyebrow="Scheduling" Subtitle="Every meeting by day, time and venue. Open one to see everything about it or move it. On the day, record how each went: checked in, then a deal, a follow-up or no match.">
     <Actions>
@@ -137,8 +138,8 @@
                                         </MudTooltip>
                                     }
                                     <MudTooltip Text="Add to calendar">
-                                        <MudIconButton Icon="@Icons.Material.Rounded.EventAvailable" Size="Size.Small" Href="@($"meetings/{context.Item.Id}/invite.ics")"
-                                                       download="" aria-label="@($"Calendar invite for {context.Item.InvestorName} and {context.Item.PresenterName}")" />
+                                        <MudIconButton Icon="@Icons.Material.Rounded.EventAvailable" Size="Size.Small" Href="@CalendarFiles.MeetingLink(context.Item.Id)"
+                                                       download="" OnClick="@(() => CalendarFiles.SaveMeetingAsync(context.Item.Id))" aria-label="@($"Calendar invite for {context.Item.InvestorName} and {context.Item.PresenterName}")" />
                                     </MudTooltip>
                                     <MudMenu Icon="@Icons.Custom.Brands.WhatsApp" Size="Size.Small" Dense="true" AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight"
                                              AriaLabel="@($"Confirm on WhatsApp with {context.Item.InvestorName} or {context.Item.PresenterName}")">
@@ -260,7 +261,7 @@
     private RenderFragment EmailItem(MeetingSummary meeting, bool toInvestor)
     {
         var name = toInvestor ? meeting.InvestorName : meeting.PresenterName;
-        var email = Invites.EmailLink(meeting, toInvestor, Navigation.ToAbsoluteUri($"meetings/{meeting.Id}/invite.ics"));
+        var email = Invites.EmailLink(meeting, toInvestor, CalendarFiles.MeetingLink(meeting.Id) is { } calendar ? Navigation.ToAbsoluteUri(calendar) : null);
         return @<MudMenuItem Href="@email?.AbsoluteUri" Disabled="@(email is null)">@(email is null ? $"{name} has no email on file" : $"Email {name}")</MudMenuItem>;
     }
 

@@ -1,6 +1,7 @@
-﻿@inherits LayoutComponentBase
+@inherits LayoutComponentBase
 @using Ems.Web.Theming
 @inject IJSRuntime JS
+@inject HostInfo Host
 
 <MudThemeProvider Theme="EmsTheme.Instance" IsDarkMode="_isDarkMode" />
 
@@ -35,6 +36,10 @@
             </MudDrawer>
 
             <MudMainContent Class="ems-main">
+                @if (Host.Banner is { } banner)
+                {
+                    <DynamicComponent Type="banner" />
+                }
                 <MudContainer MaxWidth="MaxWidth.ExtraLarge" Class="ems-page">
                     <ErrorBoundary @ref="_errorBoundary">
                         <ChildContent>@Body</ChildContent>

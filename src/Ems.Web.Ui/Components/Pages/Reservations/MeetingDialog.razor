@@ -8,6 +8,7 @@
 @inject IDialogService Dialogs
 @inject NavigationManager Navigation
 @inject Feedback Feedback
+@inject CalendarFiles CalendarFiles
 
 @*
     One meeting, with everything about it, from the schedule or the room board. Editing moves it to another day, time
@@ -158,7 +159,7 @@
                         <MudButton Color="Color.Error" StartIcon="@Icons.Material.Rounded.EventBusy" OnClick="CancelMeetingAsync">Cancel meeting</MudButton>
                     }
                     <MudSpacer />
-                    <MudButton Href="@CalendarPath" download="" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.CalendarMonth">Calendar</MudButton>
+                    <MudButton Href="@CalendarFiles.MeetingLink(ReservationId)" download="" OnClick="@(() => CalendarFiles.SaveMeetingAsync(ReservationId))" Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.CalendarMonth">Calendar</MudButton>
                     <MudMenu Dense="true" AnchorOrigin="Origin.TopCenter" TransformOrigin="Origin.BottomCenter" AriaLabel="Confirm the meeting by WhatsApp or email">
                         <ActivatorContent Context="menu">
                             <MudButton Variant="Variant.Text" Color="Color.Primary" StartIcon="@Icons.Material.Rounded.Send" EndIcon="@Icons.Material.Rounded.ArrowDropUp"
@@ -223,8 +224,6 @@
     /// <summary>Opens straight into editing, for the schedule's edit button.</summary>
     [Parameter]
     public bool Edit { get; set; }
-
-    private string CalendarPath => $"meetings/{ReservationId}/invite.ics";
 
     private IReadOnlyList<DateOnly> MoveDays => [.. (_moves ?? []).Select(option => option.Time.Day).Distinct().Order()];
 
@@ -340,7 +339,7 @@
         var name = toInvestor ? meeting.InvestorName : meeting.PresenterName;
         var whatsApp = Invites.WhatsAppLink(meeting, toInvestor);
         var landline = Calendar.PhoneKindOf(toInvestor ? meeting.InvestorMobile : meeting.PresenterMobile) == PhoneKind.Landline;
-        var email = Invites.EmailLink(meeting, toInvestor, Navigation.ToAbsoluteUri(CalendarPath));
+        var email = Invites.EmailLink(meeting, toInvestor, CalendarFiles.MeetingLink(meeting.Id) is { } calendar ? Navigation.ToAbsoluteUri(calendar) : null);
         return @<text>
             <MudMenuItem Icon="@Icons.Custom.Brands.WhatsApp" Href="@whatsApp?.AbsoluteUri" Target="_blank" Disabled="@(whatsApp is null)">
                 @(landline ? $"WhatsApp {name} (landline, no WhatsApp)" : $"WhatsApp {name}")

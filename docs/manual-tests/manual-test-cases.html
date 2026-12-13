@@ -135,7 +135,7 @@ html.body-only .cover { display: none; }
   <div class="meta">
     <div><strong>Kareem Almorsi</strong>Author</div>
     <div><strong>EFG Holding technical assessment</strong>Brief from Application Integration Engineering</div>
-    <div><strong>7 November 2026</strong>Version 1.0</div>
+    <div><strong>13 December 2026</strong>Version 1.1</div>
   </div>
 </section>
 
@@ -151,9 +151,9 @@ html.body-only .cover { display: none; }
          line under <em>Expected</em>. Mark Pass only if all of them hold. Anything else is a Fail; note what you saw and,
          for a defect, the case ID, the steps, the screenshot and the time (the server logs are searchable by time).
          Mark Blocked when the baseline can't be set up.</p>
-      <p>Text in quotes or after a colon is the app's own wording and should match. <span class="ph">D1</span> and
-         <span class="ph">D2</span> stand for the event's first and second days, shown the way the screen shows them
-         (for example Sat 7 Nov).</p>
+      <p>Text in quotes or after a colon is the app's own wording and should match. <span class="ph">D1</span>, <span class="ph">D2</span>
+         and <span class="ph">D3</span> stand for the event's first, second and third days, shown the way the screen shows
+         them (for example Sat 7 Nov).</p>
       <h4>Environments</h4>
       <p>The web app on any modern browser (Chrome, Edge, Firefox, Safari), desktop and phone. SQL Server 2019 or later.
          SSRS 2019 or later for the report cases, SSIS 2019 or later (Visual Studio with the Integration Services extension,
@@ -177,7 +177,7 @@ html.body-only .cover { display: none; }
 <section class="front page">
   <h2>Test data</h2>
   <p class="muted">Each case starts from one of these, named under <em>Before</em>.</p>
-  <div class="baseline"><span class="bl">BL-S</span><div><strong>Sample event</strong><p>A fresh database with sample data on (Database:SeedSampleData = true, the Docker default). Two days, D1 and D2. Hilton Cairo has Conference Room 1 (1, 2, 3 PM) and Conference Room 2 (1, 3 PM) on both days, plus Grand Nile Tower, Zamalek Pearl Hotel and Pyramids View Resort. Booked on D1: CIB–Oltob (Restaurants, Hilton CR1, 1 PM), CIB–CodeCraft Labs (IT, Hilton CR1, 2 PM), Nile Capital–PayNile (Finance, Executive Boardroom, 11 AM) and four more; on D2: CIB–PayNile (Finance, Executive Boardroom, 10 AM) and Sphinx Growth Fund–Kemet Tours (Tourism, Lotus Room, 11 AM). One D1 meeting is cancelled.</p></div></div><div class="baseline"><span class="bl">BL-E</span><div><strong>Empty event</strong><p>A fresh database with sample data off (Database:SeedSampleData = false). Only the standard sectors exist. Event:Date set to the day you test, so D1 is today.</p></div></div>
+  <div class="baseline"><span class="bl">BL-S</span><div><strong>Sample event</strong><p>A fresh database with sample data on (Database:SeedSampleData = true, the Docker default), or the live demo after Reset demo. Three days from Event:Date, or from the day the database is filled: D1 and D2 in Cairo, D3 in Alexandria. Eight hotels with 14 rooms and 101 one-hour slots; Hilton Cairo Grand Nile, for one, has Nile Ballroom 1 (9 AM, 10 AM, 1 PM, 2 PM, 3 PM) and Cleopatra Boardroom (10 AM, 11 AM, 1 PM, 2 PM, 4 PM) on D1 and D2. Eight investors and ten presenters with their own websites and switchboard numbers, all landlines. Nine confirmed meetings and none cancelled. On D1: CIB–Talabat (Restaurants, Hilton Cairo Grand Nile, Nile Ballroom 1, 1 PM), EFG Hermes–Fawry (Finance, Four Seasons Hotel Cairo at Nile Plaza, Plaza Executive Suite A, 9 AM) and Algebra Ventures–Instabug (IT, The Nile Ritz-Carlton, Cairo, Qasr El Nil Hall 1, 10 AM). On D2: Banque Misr–B.TECH (Retail, Novotel Cairo El Borg, Zamalek Meeting Room 1, 10 AM), CIB–SODIC (Real Estate, Four Seasons Cairo, Gardenia Room B, 1 PM) and EFG Hermes–Vezeeta (Healthcare, the Ritz-Carlton, Al Qahira Room 2, 2 PM). On D3, three in Alexandria. Sawari Ventures, A15, Paymob and Gourmet Egypt have none. The cases shorten Commercial International Bank (CIB) to CIB, EFG Hermes (EFG Holding) to EFG Hermes and Talabat (Otlob) to Talabat; the app shows the full names.</p></div></div><div class="baseline"><span class="bl">BL-E</span><div><strong>Empty event</strong><p>A fresh database with sample data off (Database:SeedSampleData = false). Only the standard sectors exist. Event:Date set to the day you test, so D1 is today.</p></div></div>
   <h2 style="margin-top:7mm">Requirements traceability</h2>
   <p class="muted">Every requirement of the brief (R0–R6) and every feature built around it (E1–E9), with the cases that cover it.
      A requirement passes when all of its P1 cases pass.</p>
@@ -368,8 +368,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R1</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>New hotel named hilton cairo (lower case), City Cairo, Save.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Refused: A hotel named "hilton cairo" already exists.</li><li>Only one Hilton Cairo exists afterwards.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>New hotel named hilton cairo grand nile (lower case), City Cairo, Save.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Refused: A hotel named "hilton cairo grand nile" already exists.</li><li>Only one Hilton Cairo Grand Nile exists afterwards.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -402,8 +402,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Boundary</span><span>Covers <span class="req">R1</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Open Hilton Cairo › Add room named conference room 1.</li><li>Add a room called Conference Room 1 to Grand Nile Tower.</li><li>Add rooms with capacity 1, 2, 2000 and 2001.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>The first is refused: Hilton Cairo already has a room with that name, whatever its case.</li><li>Grand Nile Tower accepts the same name: uniqueness is per hotel.</li><li>Capacities 2 and 2000 save; 1 and 2001 are refused: Room capacity must be between 2 and 2000.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Open Hilton Cairo Grand Nile › Add room named nile ballroom 1.</li><li>Add a room called Nile Ballroom 1 to Four Seasons Hotel Cairo at Nile Plaza.</li><li>Add rooms with capacity 1, 2, 2000 and 2001.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The first is refused: Hilton Cairo Grand Nile already has a room with that name, whatever its case.</li><li>Four Seasons Hotel Cairo at Nile Plaza accepts the same name: uniqueness is per hotel.</li><li>Capacities 2 and 2000 save; 1 and 2001 are refused: Room capacity must be between 2 and 2000.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -470,8 +470,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R1</span> <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>On Hilton Cairo, hover the locked 1:00 PM – 2:00 PM chip of Conference Room 1 on D1.</li><li>Delete a free slot with its ×.</li><li>Delete Conference Room 1 from its menu.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>The booked chip has a lock, no ×, and the tooltip Occupied: CIB meets Oltob about Restaurants.</li><li>The free slot disappears.</li><li>Deleting the room is refused because it still hosts confirmed meetings. Cancel them first, and it can be deleted.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>On Hilton Cairo Grand Nile, hover the locked 1:00 PM – 2:00 PM chip of Nile Ballroom 1 on D1.</li><li>Delete a free slot with its ×.</li><li>Delete Nile Ballroom 1 from its menu.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The booked chip has a lock, no ×, and the tooltip Occupied: Commercial International Bank (CIB) meets Talabat (Otlob) about Restaurants.</li><li>The free slot disappears.</li><li>Deleting the room is refused because it still hosts confirmed meetings. Cancel them first, and it can be deleted.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -487,8 +487,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R1</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Delete Hilton Cairo.</li><li>Delete Pyramids View Resort (no meetings).</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Hilton Cairo is refused while it hosts confirmed meetings.</li><li>Pyramids View Resort is deleted with its room and slots after confirming.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Delete Hilton Cairo Grand Nile.</li><li>Delete Windsor Palace Hotel Alexandria (no meetings).</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Hilton Cairo Grand Nile is refused while it hosts confirmed meetings: Hilton Cairo Grand Nile still hosts 1 confirmed meeting(s). Cancel them first.</li><li>Windsor Palace Hotel Alexandria is deleted with its room and slots after confirming.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -504,8 +504,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R1</span> <span class="req">R6</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S. bi/sample-data/hotels.</dd>
-    <dt>Steps</dt><dd><ol><li>Make a fifth file, bad.csv, with the header row and Desert Rose,Luxor,,,,four.</li><li>Hotels &amp; rooms › Import CSV, choose all five files at once.</li><li>Read the preview.</li><li>Import the ready rows.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Garden City Palace, Nile Corniche Grand Hotel and Pyramids Gate Resort are Ready.</li><li>Hilton Cairo is Duplicate: "Hilton Cairo" already exists or appears earlier in this import.</li><li>Desert Rose is Invalid: Star rating "four" is not a whole number.</li><li>Only the three Ready hotels are added.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Make a fifth file, bad.csv, with the header row, then Desert Rose,Luxor,,,,four and Hilton Cairo Grand Nile,Cairo,,,,5.</li><li>Hotels &amp; rooms › Import CSV, choose all five files at once.</li><li>Read the preview.</li><li>Import the ready rows.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Garden City Palace, Hilton Cairo, Nile Corniche Grand Hotel and Pyramids Gate Resort are Ready: the sample event's Hilton is Hilton Cairo Grand Nile, a different name.</li><li>Hilton Cairo Grand Nile shows Exists, with the tooltip "Hilton Cairo Grand Nile" already exists or appears earlier in this import.</li><li>Desert Rose is invalid: Star rating "four" is not a whole number.</li><li>The chips read 4 ready, 1 already exist and 1 invalid. Import 4 hotels adds only the Ready ones.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -521,7 +521,7 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R1</span> <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S, two browser windows.</dd>
-    <dt>Steps</dt><dd><ol><li>Window A: Hotels &amp; rooms on Hilton Cairo. Window B: book a meeting in Hilton Cairo.</li><li>Cancel it in window B.</li></ol></dd>
+    <dt>Steps</dt><dd><ol><li>Window A: Hotels &amp; rooms on Hilton Cairo Grand Nile. Window B: book a meeting in Hilton Cairo Grand Nile.</li><li>Cancel it in window B.</li></ol></dd>
     <dt>Expected</dt><dd><ul class="expected"><li>Window A updates without a refresh: the slot gets a lock, the room's "x of y slots booked" and the hotel's occupancy bar move.</li><li>After the cancel, both go back.</li></ul></dd>
   </dl>
   <footer class="result">
@@ -599,8 +599,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R2</span> <span class="req">R3</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Register investor cib.</li><li>Register presenter CIB.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>The investor is refused: Investor "cib" is already registered.</li><li>The presenter is accepted: investors and presenters are separate lists.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Register presenter fawry.</li><li>Register investor Fawry.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The presenter is refused: Presenter "fawry" is already registered.</li><li>The investor is accepted: investors and presenters are separate lists.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -651,7 +651,7 @@ html.body-only .cover { display: none; }
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
     <dt>Steps</dt><dd><ol><li>New investor: Finance D1 1–4 PM, More hours (the day moves to D2 on its own), Finance D2 1–4 PM.</li><li>Register.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Both windows are kept, one per day; the directory shows Sat and Sun tags and two mini timeline rows.</li></ul></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Both windows are kept, one per day; the directory shows a tag for each day (D1's and D2's weekdays) and two mini timeline rows.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -667,7 +667,7 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R2</span> <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Edit CIB: change Restaurants on D1 to 3:00 PM–4:00 PM (CIB meets Oltob at 1 PM).</li><li>Save.</li></ol></dd>
+    <dt>Steps</dt><dd><ol><li>Edit CIB: change Restaurants on D1 to 3:00 PM–4:00 PM (CIB meets Talabat at 1 PM).</li><li>Save.</li></ol></dd>
     <dt>Expected</dt><dd><ul class="expected"><li>Refused: The confirmed meeting on <span class="ph">D1</span>, 1:00 PM – 2:00 PM would no longer fit the availability for its sector. Cancel it first.</li><li>CIB's hours are unchanged.</li></ul></dd>
   </dl>
   <footer class="result">
@@ -701,8 +701,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R2</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Delete CIB.</li><li>Delete Alexandria Family Office (no meetings).</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>CIB is refused: CIB has 3 confirmed meeting(s). Cancel them before deleting.</li><li>Alexandria Family Office is deleted after confirming.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Delete CIB.</li><li>Delete A15 (no meetings).</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>CIB is refused: Commercial International Bank (CIB) has 2 confirmed meeting(s). Cancel them before deleting.</li><li>A15 is deleted after confirming.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -718,8 +718,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R2</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Search 0102, then 0100 555 0102, then nilecapital, then cib.example.</li><li>Filter sectors Energy + Tourism.</li><li>Turn on Without meetings only.</li><li>Clear the filters and pick the D2 tile above the list, then All.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Each search finds the matching investor: by any part of the mobile however it's written, or by website or email (it also searches names).</li><li>There's a tile per event day saying how many investors are free that day. D2 keeps only the investors with hours on D2, each showing only those hours, and the Meetings column says it counts all days. All brings everyone back.</li><li>The sector filter keeps investors with either sector.</li><li>The switch keeps only investors with no confirmed meeting (Alexandria Family Office, Cairo Tech Ventures).</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Search 4007, then 02 2736 4007, then sawariventures, then cibeg.com.</li><li>Filter sectors Healthcare + Real Estate.</li><li>Turn on Without meetings only.</li><li>Clear the filters and pick the D3 tile above the list, then All.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The first three find Sawari Ventures and the last finds CIB: by any part of the number however it's written, or by website or email (it also searches names).</li><li>There's a tile per event day saying how many investors are free that day. D3 keeps only the investors with hours on D3 (all eight in the sample), each showing only those hours, and the Meetings column says it counts all days. All brings everyone back.</li><li>The sector filter keeps investors with either sector.</li><li>The switch keeps only investors with no confirmed meeting (A15, Sawari Ventures).</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -736,7 +736,7 @@ html.body-only .cover { display: none; }
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
     <dt>Steps</dt><dd><ol><li>On CIB, open Agenda.</li><li>Add to calendar.</li><li>Book a meeting.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>The agenda draws a timeline per day and lists 3 meetings, each with its day.</li><li>CIB agenda.ics downloads with three events.</li><li>Book a meeting opens with CIB already chosen.</li></ul></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The agenda draws a timeline per day and lists 2 meetings, each with its day.</li><li>Commercial International Bank (CIB) agenda.ics downloads with two events.</li><li>Book a meeting opens with CIB already chosen.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -813,8 +813,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R3</span> <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Book Alexandria Family Office › Logistics › 11:00 AM on D1.</li><li>Look at the presenter order and badges.</li><li>Repeat for an hour where a presenter who already has meetings fits too.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Fasla Logistics and Tadweer Recycling both carry a highlighted No meetings yet badge, in name order.</li><li>Presenters with fewer meetings always come before those with more.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Book Sawari Ventures › Finance › 10:00 AM on D1.</li><li>Look at the presenter order and badges.</li><li>Repeat for an hour where presenters with the same number of meetings fit, such as B Investments Holding › Real Estate › 1:00 PM on D1.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Paymob carries a highlighted No meetings yet badge and comes before Fawry (1 meeting), although Fawry comes first in name order.</li><li>Presenters with fewer meetings always come before those with more; those with as many come in name order (Palm Hills Developments, then SODIC).</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -840,8 +840,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Open Book a meeting.</li><li>Search inv by sector name, e.g. Tourism.</li><li>Choose Sphinx Growth Fund.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Searching by sector finds the investors interested in it.</li><li>Only Sphinx Growth Fund's sectors appear as tiles, each showing its hours with their days.</li><li>Steps 2 to 4 stay disabled until the step before them is done.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Open Book a meeting.</li><li>Search investors by sector name: Healthcare.</li><li>Choose Sawari Ventures.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Searching by sector finds the investors interested in it: B Investments Holding, EFG Hermes and Sawari Ventures.</li><li>Only Sawari Ventures' sectors appear as tiles (Finance, Healthcare, IT and Restaurants), each showing its hours with their days.</li><li>Steps 2 to 4 stay disabled until the step before them is done.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -857,8 +857,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R4</span> <span class="req">R0</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Choose Delta Angels Network › Education.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Hours are grouped by day. Each sits inside Delta Angels' Education hours that day, with at least one presenter and one free room, and shows how many of each.</li><li>Madrasa Online (Education D1 1–5 PM, D2 10 AM–1 PM) is offered on both days.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Choose Algebra Ventures › IT.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Hours are grouped by day. Each sits inside Algebra Ventures' IT hours that day, with at least one presenter and one free room, and shows how many of each.</li><li>Paymob (IT D1 9 AM–12 PM, D3 10 AM–1 PM) is offered on both days: 11 AM on D1 (at 10 AM Algebra Ventures meets Instabug), then 10 AM, 11 AM and 12 PM on D3.</li><li>Instabug, which already meets Algebra Ventures, and Fawry and Vezeeta, whose IT hours are on D2, are explained instead.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -874,8 +874,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Book CIB › Real Estate › D1 3:00 PM › Bayt Realty.</li><li>Look at the hotels and rooms offered.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Only rooms with a free 3 PM slot on D1 are listed (Hilton's two rooms, Nile Ballroom, Lotus Room); Executive Boardroom, which has no 3 PM slot, isn't.</li><li>A hotel with no free room at that hour isn't listed at all.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Book EFG Hermes › Real Estate › D1 3:00 PM › SODIC.</li><li>Look at the hotels and rooms offered.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Only rooms with a free 3 PM slot on D1 are listed: Nile Ballroom 1, Plaza Executive Suite A, Zamalek Meeting Room 1, and the Ritz-Carlton's Qasr El Nil Hall 1 and Al Qahira Room 2. Cleopatra Boardroom and Gardenia Room B, which have no 3 PM slot, aren't.</li><li>A hotel with no free room at that hour isn't listed at all, like the Alexandria hotels, which have no slots on D1.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -891,8 +891,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Book CIB › Real Estate › D1 3:00 PM › Bayt Realty › Hilton Cairo › Conference Room 1.</li><li>Confirm reservation.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Toast: Booked: CIB meets Bayt Realty on <span class="ph">D1</span> at 3:00 PM in Hilton Cairo, Conference Room 1.</li><li>The 3 PM slot of Conference Room 1 is locked on Hotels &amp; rooms and shown on the schedule and room board.</li><li>CIB and Bayt Realty now have that hour taken (see TC-405 to TC-407).</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Book EFG Hermes › Real Estate › D1 3:00 PM › SODIC › The Nile Ritz-Carlton, Cairo › Qasr El Nil Hall 1.</li><li>Confirm reservation.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Toast: Booked: EFG Hermes (EFG Holding) meets SODIC on <span class="ph">D1</span> at 3:00 PM in The Nile Ritz-Carlton, Cairo, Qasr El Nil Hall 1.</li><li>The 3 PM slot of Qasr El Nil Hall 1 is locked on Hotels &amp; rooms and shown on the schedule and room board.</li><li>EFG Hermes and SODIC now have that hour taken (see TC-405 to TC-407).</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -908,8 +908,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>TC-404 done.</dd>
-    <dt>Steps</dt><dd><ol><li>Book any other pair who could meet at 3 PM on D1 and look at Hilton Cairo's rooms.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Conference Room 1 is no longer offered at 3 PM; Conference Room 2 still is.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Book any other pair who could meet at 3 PM on D1 and look at The Nile Ritz-Carlton's rooms.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Qasr El Nil Hall 1 is no longer offered at 3 PM; Al Qahira Room 2 still is.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -924,9 +924,9 @@ html.body-only .cover { display: none; }
   </header>
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R4</span> <span class="req">R0</span></span></div>
   <dl>
-    <dt>Before</dt><dd>BL-S (CIB meets Oltob at 1 PM and CodeCraft Labs at 2 PM on D1).</dd>
+    <dt>Before</dt><dd>BL-S (CIB meets SODIC at 1 PM on D2).</dd>
     <dt>Steps</dt><dd><ol><li>Book CIB › Real Estate.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Only 3 PM on D1 is offered. 1 PM and 2 PM are not, although Bayt Realty and free rooms exist then: CIB is busy.</li></ul></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Only 2 PM and 3 PM on D2 are offered, with Palm Hills Developments. 1 PM isn't, although Palm Hills Developments and free rooms exist then: CIB is busy.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -941,9 +941,9 @@ html.body-only .cover { display: none; }
   </header>
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R4</span> <span class="req">R0</span></span></div>
   <dl>
-    <dt>Before</dt><dd>BL-S, TC-404 done (Bayt Realty at 3 PM D1).</dd>
-    <dt>Steps</dt><dd><ol><li>Book Sphinx Growth Fund › Real Estate.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>2 PM and 4 PM on D1 list Bayt Realty; 3 PM isn't offered, because Bayt Realty is busy then (and 1 PM isn't, because Sphinx is).</li></ul></dd>
+    <dt>Before</dt><dd>BL-S, TC-404 done (SODIC at 3 PM on D1).</dd>
+    <dt>Steps</dt><dd><ol><li>Book B Investments Holding › Real Estate.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>1 PM and 2 PM on D1 list Palm Hills Developments and SODIC; 3 PM lists only Palm Hills Developments, because SODIC is busy then.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -960,7 +960,7 @@ html.body-only .cover { display: none; }
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
     <dt>Steps</dt><dd><ol><li>Book CIB › Restaurants.</li><li>Open Why ... can't meet CIB.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Oltob isn't offered at any hour on any day.</li><li>Its reason: Already meeting CIB at 1:00 PM on <span class="ph">D1</span>. A company pitches to each investor only once.</li></ul></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Talabat isn't offered at any hour on any day.</li><li>Its reason: Already meeting Commercial International Bank (CIB) at 1:00 PM on <span class="ph">D1</span>. A company pitches to each investor only once.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -976,8 +976,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Concurrency</span><span>Covers <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S, two browsers on Book a meeting.</dd>
-    <dt>Steps</dt><dd><ol><li>In both, prepare a booking for the same room and hour (e.g. Sphinx Growth Fund–Bayt Realty and CIB–Bayt Realty, Hilton CR2, D1 3 PM).</li><li>Confirm in A, then immediately in B.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>A succeeds. B is refused with the reason, e.g. Conference Room 2 is already booked on <span class="ph">D1</span>, 3:00 PM – 4:00 PM.</li><li>B's choices refresh to what's still possible. The database never holds two confirmed meetings in one slot (a unique index guarantees it even if both clicks land together).</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>In both, prepare a booking for the same room and hour (e.g. EFG Hermes–SODIC and B Investments Holding–Palm Hills Developments, both in the Ritz-Carlton's Qasr El Nil Hall 1, D1 3 PM).</li><li>Confirm in A, then immediately in B.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>A succeeds. B is refused with the reason, e.g. Qasr El Nil Hall 1 is already booked on <span class="ph">D1</span>, 3:00 PM – 4:00 PM.</li><li>B's choices refresh to what's still possible. The database never holds two confirmed meetings in one slot (a unique index guarantees it even if both clicks land together).</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -993,7 +993,7 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Concurrency</span><span>Covers <span class="req">R4</span> <span class="req">E9</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S, two browsers.</dd>
-    <dt>Steps</dt><dd><ol><li>B: choose CIB › Real Estate › D1 3 PM and a presenter.</li><li>A: book exactly that slot.</li></ol></dd>
+    <dt>Steps</dt><dd><ol><li>B: choose CIB › Real Estate › D2 3 PM and a presenter.</li><li>A: book exactly that slot.</li></ol></dd>
     <dt>Expected</dt><dd><ul class="expected"><li>B shows: The schedule just changed elsewhere, so some of your choices were cleared. The 3 PM option updates or disappears.</li></ul></dd>
   </dl>
   <footer class="result">
@@ -1027,8 +1027,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Book CIB › Real Estate › D1 3:00 PM › Bayt Realty.</li><li>Compare the hotel cards.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Hilton Cairo comes first, marked as where CIB already is from 2:00 PM to 3:00 PM.</li><li>Other hotels warn: CIB is at Hilton Cairo until 3:00 PM, with no time in between. The summary repeats the warning when one is chosen.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Book CIB › Real Estate › D2 2:00 PM › Palm Hills Developments.</li><li>Compare the hotel cards.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Four Seasons Hotel Cairo at Nile Plaza comes first, Recommended: Commercial International Bank (CIB) is already here from 1:00 PM to 2:00 PM.</li><li>Hilton Cairo Grand Nile warns: Back-to-back hotel change. Commercial International Bank (CIB) is at Four Seasons Hotel Cairo at Nile Plaza until 2:00 PM, with no time in between. The summary repeats the warning when it's chosen.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1044,7 +1044,7 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Book Alexandria Family Office › Agriculture.</li></ol></dd>
+    <dt>Steps</dt><dd><ol><li>Edit A15 and give it Education hours on D1, 1:00 PM to 4:00 PM.</li><li>Book A15 › Education.</li></ol></dd>
     <dt>Expected</dt><dd><ul class="expected"><li>No bookable hour for this sector. Nobody presents in this sector yet, with links to add room slots and register presenters.</li></ul></dd>
   </dl>
   <footer class="result">
@@ -1078,8 +1078,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Schedule › cancel CIB–Oltob with reason Rescheduled.</li><li>Book CIB › Restaurants.</li><li>Set Status to Cancelled on the schedule.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Toast: Cancelled CIB with Oltob. 1 PM D1 is offered again, with Oltob and Conference Room 1.</li><li>The cancelled meeting stays listed under Cancelled, with its reason on hover.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Schedule › cancel CIB–Talabat with reason Rescheduled.</li><li>Book CIB › Restaurants.</li><li>Set Status to Cancelled on the schedule.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Toast: Cancelled Commercial International Bank (CIB) with Talabat (Otlob). 1 PM D1 is offered again, with Talabat and Nile Ballroom 1.</li><li>The cancelled meeting stays listed under Cancelled, with its reason on hover.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1095,7 +1095,7 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">R4</span> <span class="req">E3</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Set CIB–Oltob's outcome to Checked in.</li><li>Look for the cancel button on the schedule and in the meeting pop-up.</li><li>Set the outcome back to Scheduled.</li></ol></dd>
+    <dt>Steps</dt><dd><ol><li>Set CIB–Talabat's outcome to Checked in.</li><li>Look for the cancel button on the schedule and in the meeting pop-up.</li><li>Set the outcome back to Scheduled.</li></ol></dd>
     <dt>Expected</dt><dd><ul class="expected"><li>The schedule has no cancel button for it; the pop-up's Cancel meeting is disabled with: It has taken place. Set its outcome back to Scheduled to cancel it.</li><li>Back on Scheduled, it can be cancelled again.</li></ul></dd>
   </dl>
   <footer class="result">
@@ -1122,8 +1122,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E2</span> <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Open Schedule.</li><li>Pick the D2 tile above the list.</li><li>Search D2's weekday (e.g. sunday), then Hilton, then Oltob CIB.</li><li>Export CSV.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Rows run by day, then time, then venue; When shows the time with the day under it. Both companies' icons sit next to their names, and each number has a phone or handset icon.</li><li>Each day tile says how many meetings it has. D2 shows CIB–PayNile and Sphinx–Kemet Tours.</li><li>Each search narrows to matching rows; every word must match.</li><li>ems-schedule.csv starts with a Date column (yyyy-mm-dd) and holds only the rows on screen.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Open Schedule.</li><li>Pick the D2 tile above the list, then All.</li><li>Search D2's weekday (e.g. monday), then hilton, then talabat cib.</li><li>Export CSV.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Rows run by day, then time, then venue; When shows the time with the day under it. Both companies' icons sit next to their names, and each number has a phone or handset icon.</li><li>Each day tile says how many meetings it has (three each in the sample). D2 shows Banque Misr–B.TECH, CIB–SODIC and EFG Hermes–Vezeeta.</li><li>Each search narrows to matching rows; every word must match.</li><li>ems-schedule.csv starts with a Date column (yyyy-mm-dd) and holds only the rows on screen.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1139,8 +1139,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E2</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Click the time of CIB–Oltob.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Both parties with their icons; When (full day and hours), Where, Sector, Status (outcome chip), both numbers with a mobile or landline icon, both emails, Notes if any, and when it was booked in Cairo time.</li><li>Actions: Cancel meeting, Calendar, Confirm (WhatsApp and email to each side), Edit and Close. For a landline the WhatsApp item is greyed out and says (landline, no WhatsApp).</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Click the time of CIB–Talabat.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Both parties with their icons; When (full day and hours), Where, Sector, Status (outcome chip), both numbers with a mobile or landline icon, both emails, Notes if any, and when it was booked in Cairo time.</li><li>Actions: Cancel meeting, Calendar, Confirm (WhatsApp and email to each side), Edit and Close. The sample's numbers are switchboards, so both WhatsApp items are greyed out and say (landline, no WhatsApp).</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1156,7 +1156,7 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">E2</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Open CIB–Oltob › Edit.</li><li>Hover Investor, Presenter and Sector; try to type in them.</li></ol></dd>
+    <dt>Steps</dt><dd><ol><li>Open CIB–Talabat › Edit.</li><li>Hover Investor, Presenter and Sector; try to type in them.</li></ol></dd>
     <dt>Expected</dt><dd><ul class="expected"><li>Each shows a lock and the tooltip: This can't be edited. Cancel the meeting and book a new one to change it.</li><li>They are read-only.</li></ul></dd>
   </dl>
   <footer class="result">
@@ -1173,8 +1173,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E2</span> <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Open Sphinx Growth Fund–Kemet Tours (D2 11 AM) › Edit.</li><li>Pick D2, then 12:00 PM, a hotel and a room.</li><li>Save changes.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Only times when both are open to Tourism on that day, free of other meetings, and with a free room, are offered; the current one says Booked now.</li><li>Toast: Moved to <span class="ph">D2</span> at 12:00 PM, <span class="ph">hotel</span>, <span class="ph">room</span>. The schedule, board, reports and invites show the new time; the 11 AM slot is free again.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Open Banque Misr–B.TECH (D2 10 AM) › Edit.</li><li>Pick D2, then 12:00 PM, The Nile Ritz-Carlton, Cairo and Al Qahira Room 2.</li><li>Save changes.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Only times when both are open to Retail on that day, free of other meetings, and with a free room, are offered (11 AM, 12 PM and 1 PM); the current one says Booked now.</li><li>Toast: Moved to <span class="ph">D2</span> at 12:00 PM, The Nile Ritz-Carlton, Cairo, Al Qahira Room 2. The schedule, board, reports and invites show the new time; the 10 AM slot of Zamalek Meeting Room 1 is free again.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1207,7 +1207,7 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">E2</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Check in a meeting, open it.</li><li>Open a cancelled meeting.</li></ol></dd>
+    <dt>Steps</dt><dd><ol><li>Check in a meeting, open it.</li><li>Cancel another meeting, then open it.</li></ol></dd>
     <dt>Expected</dt><dd><ul class="expected"><li>Edit is disabled with: It has taken place, so it stays where it was. Set its outcome back to Scheduled to move it.</li><li>A cancelled meeting has no Edit at all.</li></ul></dd>
   </dl>
   <footer class="result">
@@ -1242,7 +1242,7 @@ html.body-only .cover { display: none; }
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
     <dt>Steps</dt><dd><ol><li>Schedule › Room board.</li><li>Switch between the day tiles.</li><li>Click a booked tile.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Each day shows every hotel's rooms on one time axis, with D1's summary (x of 30 slots booked).</li><li>Booked tiles show investor · presenter and open the same pop-up as the schedule, including Edit.</li><li>On today's board a red line and a time label mark now; other days have none.</li></ul></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Each day shows the rooms with slots that day on one time axis (the Cairo hotels' on D1 and D2, the Alexandria ones' on D3), with the day's summary, such as D1's 3 of 34 slots booked.</li><li>Booked tiles show investor · presenter and open the same pop-up as the schedule, including Edit.</li><li>On today's board a red line and a time label mark now; other days have none.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1269,7 +1269,7 @@ html.body-only .cover { display: none; }
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
     <dt>Steps</dt><dd><ol><li>Open Meeting report › Report.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Every confirmed meeting appears once, grouped by day, then hotel, then conference room, with time, investor and mobile, presenter and mobile, sector and outcome.</li><li>The cancelled meeting doesn't appear. Counts read 8 meetings · 2 days · 3 hotels.</li></ul></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Every confirmed meeting appears once, grouped by day, then hotel, then conference room, with time, investor and mobile, presenter and mobile, sector and outcome.</li><li>The counts read 9 meetings · 3 days · 7 hotels · 6 investors · 8 presenters. A cancelled meeting never appears: cancel one and it drops out.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1285,8 +1285,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">R5</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Day D1, Hotel Hilton Cairo, Sector IT.</li><li>Clear each filter in turn.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Only CIB–CodeCraft Labs remains; the summary reads <span class="ph">D1</span> · Hilton Cairo · IT.</li><li>Clearing a filter widens the list accordingly.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Day D1, Hotel The Nile Ritz-Carlton, Cairo, Sector IT.</li><li>Clear each filter in turn.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Only Algebra Ventures–Instabug remains; the summary reads <span class="ph">D1 in full</span> · The Nile Ritz-Carlton, Cairo · IT.</li><li>Clearing a filter widens the list accordingly.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1398,7 +1398,7 @@ html.body-only .cover { display: none; }
   <dl>
     <dt>Before</dt><dd>BL-S on SQL Server; SSIS 2019+; the four files from bi/sample-data/hotels in C:\EMS\Import\Hotels.</dd>
     <dt>Steps</dt><dd><ol><li>Run HotelImport.dtsx (Execute Package, or from SSISDB).</li><li>Query dbo.Hotels and dbo.ETL_ImportLogs.</li><li>Look in the folder.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Garden City Palace, Nile Corniche Grand and Pyramids Gate Resort are inserted; Hilton Cairo is Skipped, as it already exists.</li><li>ETL_ImportLogs has one row per file row with FileName, HotelNameInserted, ProcessedAt (UTC) and Status; RecordType is Hotel.</li><li>All four files have moved to Archive.</li></ul></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Garden City Palace, Hilton Cairo, Nile Corniche Grand Hotel and Pyramids Gate Resort are all inserted: the sample event's Hilton is Hilton Cairo Grand Nile, a different name. TC-702 covers hotels that already exist.</li><li>ETL_ImportLogs has one row per file row with FileName, HotelNameInserted, ProcessedAt (UTC) and Status; RecordType is Hotel.</li><li>All four files have moved to Archive.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1544,7 +1544,7 @@ html.body-only .cover { display: none; }
   <dl>
     <dt>Before</dt><dd>BL-S on SQL Server with Event:Date 2026-11-07 (the sample files' first day); new-investors.csv and new-presenters.csv in C:\EMS\Import\Participants.</dd>
     <dt>Steps</dt><dd><ol><li>Run ParticipantImport.dtsx.</li><li>Open Investors and Presenters.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>EFG Hermes Private Equity, Algebra Ventures, Khazna, Vezeeta and Orcas are registered with their sectors, days and hours.</li><li>Algebra Ventures' Healthcare 1–3 PM and 2:30–4 PM rows are merged into one window 1–4 PM.</li><li>Each file row is logged as Inserted with a detail like New, with Healthcare on <span class="ph">D2</span>, 1:00 PM – 3:00 PM; both files are archived.</li></ul></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>EFG Hermes Private Equity, Khazna and Orcas are registered with their sectors, days and hours. Their rows are logged as Inserted, with a detail like New, with FinTech on Sat 7 Nov, 1:00 PM – 5:00 PM.</li><li>Algebra Ventures and Vezeeta are already in the sample event, so neither is registered again. Algebra Ventures' rows are Inserted as Added Education … and Added Healthcare …, and its Healthcare 1–3 PM and 2:30–4 PM rows are merged into one window 1–4 PM on D2. Vezeeta's row is Skipped: Already has Healthcare on Sun 8 Nov, 1:00 PM – 4:00 PM.</li><li>Both files are archived.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1561,7 +1561,7 @@ html.body-only .cover { display: none; }
   <dl>
     <dt>Before</dt><dd>As TC-751, with needs-fixing.csv.</dd>
     <dt>Steps</dt><dd><ol><li>Run the package with needs-fixing.csv.</li><li>Open the ingestion history on the Investors page.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>CIB's Finance row is Skipped (Already has ...); CIB's Energy row is Inserted (Added Energy ...).</li><li>Eight rows are Rejected with: The role must be Investor or Presenter. / The name is missing. / The mobile number should have 7 to 15 digits, optionally starting with +. / There's no sector called Space Mining. / To must be later than From. / The hours are shorter than a one-hour meeting. / The day must be a date like 2026-11-08. / The website isn't a public web address, like efgholding.com.</li></ul></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The file's CIB is a new investor, since the sample event's is Commercial International Bank (CIB): its Finance and Energy rows are Inserted as New, with Finance on Sat 7 Nov, 1:00 PM – 4:00 PM and New, with Energy on Sun 8 Nov, 10:00 AM – 12:00 PM.</li><li>Eight rows are Rejected with: The role must be Investor or Presenter. / The name is missing. / The mobile number should have 7 to 15 digits, optionally starting with +. / There's no sector called Space Mining. / To must be later than From. / The hours are shorter than a one-hour meeting. / The day must be a date like 2026-11-08. / The website isn't a public web address, like efgholding.com.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1595,7 +1595,7 @@ html.body-only .cover { display: none; }
   <dl>
     <dt>Before</dt><dd>TC-751.</dd>
     <dt>Steps</dt><dd><ol><li>Book Algebra Ventures › Healthcare.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Vezeeta is offered on D2 between 1 and 4 PM wherever a room is free.</li></ul></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Vezeeta is offered on D2 at 1 PM and 3 PM wherever a room is free; 2 PM isn't, as Vezeeta meets EFG Hermes then.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1611,7 +1611,7 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Concurrency</span><span>Covers <span class="req">E8</span> <span class="req">E9</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Open Edit CIB in the browser.</li><li>Import a file adding hours to CIB.</li><li>Save the form.</li></ol></dd>
+    <dt>Steps</dt><dd><ol><li>Open Edit Sawari Ventures in the browser.</li><li>Import a file adding hours to Sawari Ventures.</li><li>Save the form.</li></ol></dd>
     <dt>Expected</dt><dd><ul class="expected"><li>Save is refused with the someone-else-changed message; the imported hours survive.</li></ul></dd>
   </dl>
   <footer class="result">
@@ -1655,7 +1655,7 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E1</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Add slots to any room for a third day with Another day in the slot planner.</li><li>Look at the schedule's Day filter, the report's Day filter, the room board's tiles and the SSRS Day list.</li></ol></dd>
+    <dt>Steps</dt><dd><ol><li>Add slots to any room for a fourth day with Another day in the slot planner.</li><li>Look at the schedule's Day filter, the report's Day filter, the room board's tiles and the SSRS Day list.</li></ol></dd>
     <dt>Expected</dt><dd><ul class="expected"><li>The new day appears everywhere the event's days are listed.</li></ul></dd>
   </dl>
   <footer class="result">
@@ -1672,8 +1672,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">E1</span> <span class="req">R0</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Register investor Beltone: Finance D1 1–4 PM. Presenter Fawry: Finance D2 1–4 PM.</li><li>Book Beltone › Finance.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>No hour is offered. Fawry's reason: Their Finance hours (1:00 PM – 4:00 PM on <span class="ph">D2</span>) never overlap Beltone's (1:00 PM – 4:00 PM on <span class="ph">D1</span>) long enough for a meeting.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Register investor Beltone: Energy D1 1–4 PM. Presenter Thndr: Energy D2 1–4 PM.</li><li>Book Beltone › Energy.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>No hour is offered. Thndr's reason: Their Energy hours (1:00 PM – 4:00 PM on <span class="ph">D2</span>) never overlap Beltone's (1:00 PM – 4:00 PM on <span class="ph">D1</span>) long enough for a meeting.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1689,7 +1689,7 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E1</span> <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Give an investor and two presenters Finance 1–2 PM on both days; book the investor with one presenter at 1 PM D1 and the other at 1 PM D2, both in Hilton Conference Room 2.</li></ol></dd>
+    <dt>Steps</dt><dd><ol><li>Give an investor and two presenters Finance 1–2 PM on both days; book the investor with one presenter at 1 PM D1 and the other at 1 PM D2, both in Hilton Cairo Grand Nile's Cleopatra Boardroom.</li></ol></dd>
     <dt>Expected</dt><dd><ul class="expected"><li>Both bookings succeed: the room and the investor are busy at 1 PM on D1 only.</li></ul></dd>
   </dl>
   <footer class="result">
@@ -1723,8 +1723,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Negative</span><span>Covers <span class="req">E1</span> <span class="req">R4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Register investor Beltone and presenters Fawry and Valu, all with Finance 9 AM–5 PM on D1 and D2.</li><li>Book Beltone–Fawry at 1 PM on D1 in Hilton Cairo, Conference Room 2.</li><li>Book Beltone › Finance › 2 PM on D1 › Valu, and read the hotel cards; then 2 PM on D2.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>On D1 the hotels other than Hilton warn: Beltone is at Hilton Cairo until 2:00 PM, with no time in between.</li><li>On D2 no hotel carries a warning: the D1 meeting doesn't count on another day.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Register investor Beltone and presenters Thndr and Valu, all with Finance 9 AM–5 PM on D1 and D2.</li><li>Book Beltone–Thndr at 1 PM on D1 in Hilton Cairo Grand Nile, Cleopatra Boardroom.</li><li>Book Beltone › Finance › 2 PM on D1 › Valu, and read the hotel cards; then 2 PM on D2.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>On D1 the hotels other than Hilton Cairo Grand Nile warn: Beltone is at Hilton Cairo Grand Nile until 2:00 PM, with no time in between.</li><li>On D2 no hotel carries a warning: the D1 meeting doesn't count on another day.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1740,8 +1740,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E1</span> <span class="req">E4</span> <span class="req">E6</span> <span class="req">E7</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Open CIB's schedule sheet.</li><li>Download CIB–PayNile's calendar invite.</li><li>Open /lobby/<span class="ph">Grand Nile Tower id</span>?day=<span class="ph">D2</span>.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>The sheet has a section per day with that day's meetings and gaps; its header spans both dates.</li><li>The invite is dated D2, in UTC (10 AM Cairo = 08:00Z in winter).</li><li>The lobby previews D2: Up next CIB and PayNile at 10:00 AM.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Open CIB's schedule sheet.</li><li>Download CIB–SODIC's calendar invite.</li><li>Open /lobby/<span class="ph">Four Seasons Cairo id</span>?day=<span class="ph">D2</span>&amp;at=08:00.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The sheet has a section per day with that day's meetings and gaps; its header spans both dates (D1 – D2).</li><li>The invite is dated D2, in UTC (1 PM Cairo = 11:00Z in winter).</li><li>The lobby previews D2 from 8 AM: Up next · 1:00 PM, CIB and SODIC.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1819,7 +1819,7 @@ html.body-only .cover { display: none; }
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
     <dt>Steps</dt><dd><ol><li>Compare the dashboard's Room utilization with the SSRS KPI ribbon.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Both read booked room-hours out of all room-hours on offer across every day (8 of 60 in the sample).</li></ul></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>Both read booked room-hours out of all room-hours on offer across every day (9 of 101 in the sample).</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1862,8 +1862,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Download CIB–Oltob's invite and open it in Outlook or Google Calendar.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>One event, CIB meets Oltob, at the right local time and day, in Conference Room 1, Hilton Cairo, with the sector and both contacts in the description.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Download CIB–Talabat's invite and open it in Outlook or Google Calendar.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>One event, Commercial International Bank (CIB) meets Talabat (Otlob), at the right local time and day, in Nile Ballroom 1, Hilton Cairo Grand Nile, with the sector and both contacts in the description.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1879,8 +1879,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>From the WhatsApp menu, message CIB.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>wa.me opens with CIB's number in international form and: Hello CIB, this confirms your Restaurants meeting with Oltob on <span class="ph">D1 in full</span>, from 1:00 PM to 2:00 PM, in Conference Room 1 at Hilton Cairo. See you there!</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>The sample's numbers are switchboards, so first edit Talabat and set its mobile to 0100 555 0201.</li><li>On CIB–Talabat, open Confirm and look at the WhatsApp items.</li><li>Message Talabat.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>CIB's item is greyed out: WhatsApp Commercial International Bank (CIB) (landline, no WhatsApp).</li><li>wa.me opens with Talabat's number in international form (201005550201) and: Hello Talabat (Otlob), this confirms your Restaurants meeting with Commercial International Bank (CIB) on <span class="ph">D1 in full</span>, from 1:00 PM to 2:00 PM, in Nile Ballroom 1 at Hilton Cairo Grand Nile. See you there!</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1896,8 +1896,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E4</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>From the email menu (or the pop-up's Confirm), email CIB.</li><li>Try a presenter registered without an email.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>The mail app opens to investments@cib.example with subject Meeting confirmation: CIB and Oltob, <span class="ph">day</span> at 1:00 PM and a formal body: Dear CIB, date, time with time zone, venue, sector, the calendar link, Kind regards.</li><li>Without an email the item is disabled and says so.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>From the email menu (or the pop-up's Confirm), email CIB.</li><li>Remove Talabat's email, then look at its email item.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>The mail app opens to investor.relations@cibeg.com with subject Meeting confirmation: Commercial International Bank (CIB) and Talabat (Otlob), <span class="ph">D1 in full</span> at 1:00 PM and a formal body: Dear Commercial International Bank (CIB), date, time with time zone, venue, sector, the calendar link, Kind regards.</li><li>Without an email the item is disabled and says so.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -1967,7 +1967,7 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E6</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Open Lobby TV, pick Hilton Cairo.</li><li>Book or cancel a Hilton meeting in another window.</li></ol></dd>
+    <dt>Steps</dt><dd><ol><li>Open Lobby TV, pick Hilton Cairo Grand Nile.</li><li>Book or cancel a Hilton meeting in another window.</li></ol></dd>
     <dt>Expected</dt><dd><ul class="expected"><li>Happening now (with progress), Up next with a countdown, and Later today; a big clock with the date.</li><li>The board changes within a second or two, without a refresh.</li></ul></dd>
   </dl>
   <footer class="result">
@@ -2018,8 +2018,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E6</span> <span class="req">E1</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>On D1, open /lobby/<span class="ph">Hilton id</span>?at=13:20.</li><li>Open Hilton at ?at=18:00, then Grand Nile Tower at ?at=18:00.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>13:20 shows CIB–Oltob happening now and CIB–CodeCraft Labs up next at 2:00 PM.</li><li>Hilton at 6 PM: No more meetings here (it has none on D2). Grand Nile Tower at 6 PM moves on: Up next · Tomorrow, 10:00 AM, CIB and PayNile.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>On D1, open /lobby/<span class="ph">Hilton Cairo Grand Nile id</span>?at=12:30, then ?at=13:20.</li><li>Open it at ?at=18:00, then Four Seasons Hotel Cairo at Nile Plaza at ?at=18:00.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>12:30 shows Up next · 1:00 PM, in 30 min: CIB and Talabat in Nile Ballroom 1. 13:20 shows them happening now, with 40 min left.</li><li>Hilton Cairo Grand Nile at 6 PM: No more meetings here (it has none on D2 or D3). Four Seasons Hotel Cairo at Nile Plaza at 6 PM moves on: Up next · Tomorrow, 1:00 PM, CIB and SODIC.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>
@@ -2113,8 +2113,8 @@ html.body-only .cover { display: none; }
   <div class="case-meta"><span>Positive</span><span>Covers <span class="req">E9</span></span></div>
   <dl>
     <dt>Before</dt><dd>BL-S.</dd>
-    <dt>Steps</dt><dd><ol><li>Press Ctrl+K and type oltob, then 1pm, then D2's weekday, then hilton.</li></ol></dd>
-    <dt>Expected</dt><dd><ul class="expected"><li>Oltob finds the presenter and its meeting; 1pm finds meetings starting at 1 PM; the weekday finds that day's meetings; hilton finds the hotel and its rooms. Enter opens the result.</li></ul></dd>
+    <dt>Steps</dt><dd><ol><li>Press Ctrl+K and type otlob, then 1pm, then D2's weekday, then hilton.</li></ol></dd>
+    <dt>Expected</dt><dd><ul class="expected"><li>otlob finds the presenter Talabat (Otlob) and its meeting; 1pm finds meetings starting at 1 PM; the weekday finds that day's meetings; hilton finds both Hilton hotels, their meetings and their rooms. Enter opens the result.</li></ul></dd>
   </dl>
   <footer class="result">
     <span><i></i>Pass</span><span><i></i>Fail</span><span><i></i>Blocked</span>

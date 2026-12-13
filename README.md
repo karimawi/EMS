@@ -61,7 +61,8 @@ The sample event is a three-day Egyptian investment conference that starts on th
 or the day the database is created): eight Cairo and Alexandria hotels, eight investors and ten presenting companies
 with their real websites and switchboard numbers, and nine made-up meetings already booked, leaving plenty of room
 for matching and the auto-scheduler. The brief's own example
-(Hilton's rooms, CIB and Oltob meeting at 1 PM) is what the automated tests and the manual test cases build on.
+(Hilton's rooms, CIB and Oltob meeting at 1 PM) is what the automated tests build on, and the manual test cases rebuild
+it on an empty event before moving on to the sample event.
 
 **Manual test cases.** [`docs/EMS-Manual-Test-Cases.pdf`](docs/EMS-Manual-Test-Cases.pdf) holds 115 step-by-step
 cases traced to every requirement of the brief and every feature around it, with the result each must produce:

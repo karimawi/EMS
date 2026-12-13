@@ -19,4 +19,7 @@ fi
 dotnet --version
 
 dotnet workload install wasm-tools
-dotnet publish src/Ems.Demo/Ems.Demo.csproj --configuration Release --output artifacts/demo
+
+# Vercel compresses what it serves by itself, so the build skips writing its own .br and .gz copies of every file.
+rm -rf artifacts/demo
+dotnet publish src/Ems.Demo/Ems.Demo.csproj --configuration Release --output artifacts/demo -p:CompressionEnabled=false

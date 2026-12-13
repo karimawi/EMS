@@ -9,7 +9,8 @@ export DOTNET_ROOT="${DOTNET_ROOT:-$HOME/.dotnet}"
 export PATH="$DOTNET_ROOT:$PATH"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 # The build machine may not have ICU, and the SDK can do without it. This doesn't change anything in the demo itself.
-export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+# Culture names still have to be accepted, or every language a package's resources come in is reported as unknown.
+export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1 DOTNET_SYSTEM_GLOBALIZATION_PREDEFINED_CULTURES_ONLY=false
 
 if ! dotnet --list-sdks 2>/dev/null | grep -q '^10\.'; then
   curl --fail --silent --show-error --location https://dot.net/v1/dotnet-install.sh --output /tmp/dotnet-install.sh

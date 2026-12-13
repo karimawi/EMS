@@ -1,17 +1,14 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <Description>EMS web front end: Blazor (interactive server) with MudBlazor.</Description>
+    <Description>EMS web app: hosts the Ems.Web.Ui pages with Blazor interactive server rendering, on SQL Server.</Description>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
     <UserSecretsId>ems-web-8f0c2a63</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Ems.Infrastructure\Ems.Infrastructure.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="MudBlazor" />
+    <ProjectReference Include="..\Ems.Web.Ui\Ems.Web.Ui.csproj" />
   </ItemGroup>
 
 </Project>

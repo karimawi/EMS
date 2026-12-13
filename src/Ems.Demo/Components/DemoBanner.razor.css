@@ -1,0 +1,63 @@
+.ems-demo-banner {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    background: var(--ems-highlight);
+    color: var(--ems-highlight-text);
+    border-bottom: 1px solid var(--ems-border);
+}
+
+.ems-demo-banner-text {
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+.ems-demo-banner-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    flex: 0 0 auto;
+}
+
+::deep .ems-demo-banner-icon {
+    flex: 0 0 auto;
+}
+
+::deep .ems-demo-banner-note {
+    display: block;
+    opacity: 0.85;
+}
+
+::deep .ems-demo-banner-actions .mud-button-root {
+    color: inherit;
+}
+
+.is-narrow {
+    display: none;
+}
+
+@media (max-width: 599.98px) {
+    .ems-demo-banner {
+        flex-wrap: wrap;
+        row-gap: 2px;
+        padding: 8px 16px 4px;
+    }
+
+    .is-wide {
+        display: none;
+    }
+
+    .is-narrow {
+        display: inline;
+    }
+
+    ::deep .ems-demo-banner-icon {
+        display: none;
+    }
+
+    .ems-demo-banner-actions {
+        width: 100%;
+        justify-content: flex-end;
+    }
+}

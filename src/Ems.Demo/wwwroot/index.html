@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#124734" />
+    <title>EFG Events · live demo</title>
+    <meta name="description" content="A live demo of EFG Events, an event management system for scheduling investor and presenter meetings across hotel conference rooms. Built for an interview task; not an official EFG Holding product." />
+    <meta property="og:title" content="EFG Events · live demo" />
+    <meta property="og:description" content="Schedule investor and presenter meetings across hotel conference rooms. Runs entirely in your browser." />
+    <meta property="og:type" content="website" />
+    <base href="/" />
+    <link rel="preload" id="webassembly" />
+    <link rel="preload" href="fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="_content/MudBlazor/MudBlazor.min.css" />
+    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="Ems.Demo.styles.css" />
+    <script type="importmap"></script>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+</head>
+
+<body>
+    <div class="app-splash" role="status" aria-live="polite">
+        <div class="app-splash-lockup">
+            <img src="brand/efg-holding.svg" alt="EFG Holding" width="252" height="40" />
+            <span class="app-splash-rule" aria-hidden="true"></span>
+            <span class="app-splash-product">Events</span>
+        </div>
+        <span class="app-splash-progress" aria-hidden="true"></span>
+        <span class="ems-visually-hidden">Loading the EFG Events demo…</span>
+    </div>
+    <div id="app"></div>
+    <div id="blazor-error-ui" role="alert" data-nosnippet>
+        <div class="ems-error-bar">
+            <span>Something went wrong and this page stopped responding.</span>
+            <a href="" class="reload">Reload</a>
+            <button type="button" class="dismiss" aria-label="Dismiss">&times;</button>
+        </div>
+    </div>
+    <noscript>The EFG Events demo runs in your browser, so it needs JavaScript.</noscript>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+    <script src="js/recovery.js"></script>
+</body>
+
+</html>

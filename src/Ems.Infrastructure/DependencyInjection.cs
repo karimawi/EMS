@@ -23,16 +23,12 @@ public static class DependencyInjection
 
         services.Configure<DatabaseOptions>(configuration.GetSection(DatabaseOptions.SectionName));
 
-        services.AddDbContextFactory<EmsDbContext>(options => options.UseSqlServer(connectionString, sql => sql
+        services.AddInfrastructureCore((_, options) => options.UseSqlServer(connectionString, sql => sql
             .EnableRetryOnFailure()
             .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery)));
 
-        services.AddSingleton<IEmsDbContextFactory, EmsDbContextFactory>();
-        services.AddSingleton<IChangeNotifier, InProcessChangeNotifier>();
-        services.AddSingleton<IHotelCsvReader, CsvHotelReader>();
         services.Configure<SsisOptions>(configuration.GetSection(SsisOptions.SectionName));
         services.AddSingleton<ISsisInbox, SsisInbox>();
-        services.AddSingleton<IParticipantCsvReader, CsvParticipantReader>();
 
         services.AddMemoryCache();
         services.Configure<IconOptions>(configuration.GetSection(IconOptions.SectionName));
@@ -54,6 +50,21 @@ public static class DependencyInjection
 
         services.AddHealthChecks().AddDbContextCheck<EmsDbContext>("database");
 
+        return services;
+    }
+
+    /// <summary>
+    /// The part every host shares, whatever database it runs on: the context factory over that database, change
+    /// notifications and the CSV readers. <see cref="AddInfrastructure"/> uses it with SQL Server; the browser demo
+    /// uses it with SQLite and brings its own icon finder, image processor and SSIS inbox.
+    /// </summary>
+    public static IServiceCollection AddInfrastructureCore(this IServiceCollection services, Action<IServiceProvider, DbContextOptionsBuilder> configureDatabase)
+    {
+        services.AddDbContextFactory<EmsDbContext>(configureDatabase);
+        services.AddSingleton<IEmsDbContextFactory, EmsDbContextFactory>();
+        services.AddSingleton<IChangeNotifier, InProcessChangeNotifier>();
+        services.AddSingleton<IHotelCsvReader, CsvHotelReader>();
+        services.AddSingleton<IParticipantCsvReader, CsvParticipantReader>();
         return services;
     }
 }

@@ -5,20 +5,12 @@ using Ems.Web;
 using Ems.Web.Components;
 using Ems.Web.Endpoints;
 using Ems.Web.Services;
-using MudBlazor;
-using MudBlazor.Services;
 
 // "demo clear" and the like run a command against the database and exit; see DemoCommand.
 var demo = DemoCommand.IsDemoCommand(args);
 var builder = WebApplication.CreateBuilder(demo ? [] : args);
 
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
-builder.Services.AddMudServices(options =>
-{
-    options.SnackbarConfiguration.PositionClass = Defaults.Classes.Position.BottomRight;
-    options.SnackbarConfiguration.PreventDuplicates = true;
-    options.SnackbarConfiguration.VisibleStateDuration = 4500;
-});
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
@@ -48,7 +40,9 @@ app.MapStaticAssets();
 app.MapHealthChecks("/health");
 app.MapCompanyIcons();
 app.MapCalendarInvites();
-app.MapRazorComponents<App>().AddInteractiveServerRenderMode();
+app.MapRazorComponents<App>()
+    .AddInteractiveServerRenderMode()
+    .AddAdditionalAssemblies(typeof(Routes).Assembly);
 
 await app.Services.InitializeDatabaseAsync();
 await app.RunAsync();

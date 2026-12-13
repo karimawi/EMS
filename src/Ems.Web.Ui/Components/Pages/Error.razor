@@ -1,4 +1,4 @@
-﻿@page "/Error"
+@page "/Error"
 @using System.Diagnostics
 
 <PageHeader Title="Something went wrong" />
@@ -13,8 +13,5 @@
 @code {
     private string? RequestId { get; set; }
 
-    [CascadingParameter]
-    private HttpContext? HttpContext { get; set; }
-
-    protected override void OnInitialized() => RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;
+    protected override void OnInitialized() => RequestId = Activity.Current?.Id;
 }

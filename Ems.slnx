@@ -4,6 +4,7 @@
     <Project Path="src/Ems.Domain/Ems.Domain.csproj" />
     <Project Path="src/Ems.Infrastructure/Ems.Infrastructure.csproj" />
     <Project Path="src/Ems.Web/Ems.Web.csproj" />
+    <Project Path="src/Ems.Web.Ui/Ems.Web.Ui.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Ems.Application.Tests/Ems.Application.Tests.csproj" />

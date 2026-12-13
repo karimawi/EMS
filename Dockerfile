@@ -7,6 +7,7 @@ COPY global.json Directory.Build.props Directory.Packages.props .editorconfig ./
 COPY src/Ems.Domain/Ems.Domain.csproj src/Ems.Domain/
 COPY src/Ems.Application/Ems.Application.csproj src/Ems.Application/
 COPY src/Ems.Infrastructure/Ems.Infrastructure.csproj src/Ems.Infrastructure/
+COPY src/Ems.Web.Ui/Ems.Web.Ui.csproj src/Ems.Web.Ui/
 COPY src/Ems.Web/Ems.Web.csproj src/Ems.Web/
 RUN dotnet restore src/Ems.Web/Ems.Web.csproj
 COPY src/ src/

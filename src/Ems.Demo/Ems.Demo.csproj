@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <PropertyGroup>
+    <Description>The browser demo: the same pages and application code compiled to WebAssembly, with the database in the visitor's browser instead of SQL Server.</Description>
+    <!-- SQLite is linked into the WebAssembly runtime, which needs the wasm-tools workload. -->
+    <WasmBuildNative>true</WasmBuildNative>
+    <!-- SQLite's two varargs functions can't be called from WebAssembly. EF Core never calls them, so the warning is noise. -->
+    <MSBuildWarningsAsMessages>$(MSBuildWarningsAsMessages);WASM0001</MSBuildWarningsAsMessages>
+    <!-- Fill in the fingerprinted names of blazor.webassembly.js and the import map in index.html. -->
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- The app is in English only, so other languages' resource files would just be downloads nobody needs. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Ems.Infrastructure\Ems.Infrastructure.csproj" />
+    <ProjectReference Include="..\Ems.Web.Ui\Ems.Web.Ui.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+  </ItemGroup>
+
+</Project>

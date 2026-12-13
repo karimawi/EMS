@@ -1,0 +1,48 @@
+@* What this copy of the app is: the demo, where changes go, and whose names and logos these are. *@
+@inject DemoDatabase Database
+@inject IDialogService Dialogs
+@inject NavigationManager Navigation
+
+<aside class="ems-demo-banner" aria-label="About this demo">
+    <MudIcon Icon="@Icons.Material.Rounded.Science" Class="ems-demo-banner-icon" aria-hidden="true" />
+    <div class="ems-demo-banner-text">
+        @* Phones get the same two points in fewer words, so the banner doesn't push the page off the screen. *@
+        <MudText Typo="Typo.body2">
+            <strong>Live demo.</strong>
+            <span class="is-wide">The whole app runs in your browser, and whatever you change is saved in this browser only.</span>
+            <span class="is-narrow">Your changes are saved in this browser only.</span>
+        </MudText>
+        <MudText Typo="Typo.caption" Class="ems-demo-banner-note">
+            <span class="is-wide">
+                Unofficial: built for an EFG Holding interview task and shared with permission, not made or endorsed by EFG Holding.
+                Company names, logos and trademarks belong to their owners.
+            </span>
+            <span class="is-narrow">Unofficial interview project, not endorsed by EFG Holding. Names and logos belong to their owners.</span>
+        </MudText>
+    </div>
+    <div class="ems-demo-banner-actions">
+        <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Material.Rounded.RestartAlt" OnClick="ResetAsync"
+                   Disabled="_resetting">Reset demo</MudButton>
+        <MudButton Variant="Variant.Text" Size="Size.Small" StartIcon="@Icons.Custom.Brands.GitHub"
+                   Href="https://github.com/karimawi/EMS" Target="_blank" rel="noopener">Source</MudButton>
+    </div>
+</aside>
+
+@code {
+    private bool _resetting;
+
+    private async Task ResetAsync()
+    {
+        if (!await Dialogs.ConfirmAsync(
+                "Reset the demo?",
+                "Everything you've changed is deleted and the demo starts again from the sample event.",
+                confirmText: "Reset"))
+        {
+            return;
+        }
+
+        _resetting = true;
+        await Database.ResetAsync();
+        Navigation.NavigateTo(Navigation.Uri, forceLoad: true);
+    }
+}

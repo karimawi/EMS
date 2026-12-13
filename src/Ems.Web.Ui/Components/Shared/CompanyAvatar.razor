@@ -1,4 +1,5 @@
 @* A company's icon when we have one, and their initials when we don't. *@
+@inject IIconUrls IconUrls
 @if (Source is { } source)
 {
     <img class="@($"ems-avatar {SizeClass}")" src="@source" alt="" loading="lazy" decoding="async" />
@@ -23,7 +24,7 @@ else
     [Parameter]
     public Size Size { get; set; } = Size.Small;
 
-    private string? Source => ImageUrl ?? (IconId is { } iconId ? $"icons/{iconId}" : null);
+    private string? Source => ImageUrl ?? (IconId is { } iconId ? IconUrls.UrlOf(iconId) : null);
 
     private string SizeClass => Size switch
     {

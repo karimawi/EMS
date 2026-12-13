@@ -9,5 +9,6 @@ bi/
 database/
 deploy/
 docs/
+src/Ems.Demo/
 tests/
 .env

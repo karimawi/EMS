@@ -40,6 +40,31 @@ jobs:
         env:
           EMS_TEST_SQLSERVER: "Server=localhost,1433;User Id=sa;Password=Ems!CiOnly2026;TrustServerCertificate=True"
 
+  demo:
+    # The browser demo Vercel serves: the same pages compiled to WebAssembly, with SQLite in the page. It needs the
+    # WebAssembly build tools, which is why it isn't in Ems.slnx.
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install the WebAssembly build tools
+        run: dotnet workload install wasm-tools
+
+      - name: Publish the demo
+        run: dotnet publish src/Ems.Demo --configuration Release --output artifacts/demo
+
+      - name: Check it starts in Chromium
+        run: |
+          npm install --no-save playwright@1.65.1
+          npx playwright install --with-deps chromium
+          python3 -m http.server 5199 --directory artifacts/demo/wwwroot &
+          node deploy/vercel/smoke-test.mjs http://localhost:5199/
+
   docker:
     # The one-command install: build the image and start the whole stack, the way a server would.
     runs-on: ubuntu-latest

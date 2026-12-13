@@ -6,6 +6,9 @@
 # dotenv files
 .env
 
+# Vercel's local project link
+.vercel/
+
 # Database backups from deploy/backup.sh
 backups/
 

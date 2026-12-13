@@ -1,15 +1,50 @@
 # EFG Events
 
+> **An interview assessment, shared with permission.** I built this event management system as the technical task in
+> my interviews with EFG Holding, and EFG Holding allowed me to publish it. It isn't an official EFG Holding product,
+> and EFG Holding hasn't reviewed or endorsed it. EFG Holding's name and logo, and the names, logos and trademarks of
+> the hotels and companies in the sample data, belong to their owners: see
+> [Names, logos and trademarks](#names-logos-and-trademarks).
+
+**[Open the live demo](https://ems.wkar.im).** It runs entirely in your browser, with nothing to sign up for, and
+whatever you change is saved in your browser only.
+
 An event management system (EMS) that schedules one-hour meetings between **presenters** (companies looking for
 investment) and **investors**, in conference rooms across several hotels. A meeting only happens when both sides
 share the sector, both are free for the whole hour, and a room is free at that time. Nothing can ever be
 double-booked.
 
 Built with **.NET 10**, **EF Core 10** on **SQL Server**, **Blazor** (interactive server) with **MudBlazor**, an
-**SSRS** report and an **SSIS** package. It's dressed in EFG Holding's green with square corners throughout, and it works
-on a phone as well as on a desktop.
+**SSRS** report and an **SSIS** package. The live demo is the same app compiled to **WebAssembly**, with **SQLite**
+running in the page. It's dressed in EFG Holding's green with square corners throughout, and it works on a phone as
+well as on a desktop.
 
 ![Dashboard](docs/screenshots/dashboard.png)
+
+## The live demo
+
+The demo at [ems.wkar.im](https://ems.wkar.im) is a static site on Vercel, with no server or database behind it that
+could go to sleep or fill up. The pages, the application services and the EF Core data layer are compiled to
+WebAssembly and run in your browser, against a SQLite database inside the page.
+
+* **Your changes stay with you.** It starts from the sample event and, after every change, saves a copy of its
+  database in your browser (IndexedDB). A reload, another tab or another visit picks up where you left off. Nobody
+  else sees your changes, and **Reset demo** in the banner starts over from the sample event.
+* **It's the same app.** Every page, rule and service is the code the full app runs. Only what a browser can't do is
+  swapped for a stand-in, all of them in [`src/Ems.Demo`](src/Ems.Demo):
+
+| | The app | The demo |
+|---|---|---|
+| Database | SQL Server, through the EF Core migrations | SQLite in the page, created from the same model, as the tests do |
+| Company logos | Fetched from each website and squared with SkiaSharp | Shown straight from Google's favicon service, the app's last resort; uploads kept as they are |
+| SSIS dropzones | Save files to the package's watch folder | Keep files in the page, listed as waiting, since there's no SSIS to load them |
+| SSRS | The deployed report, embedded on the report page | The in-app report, with printing and CSV export |
+| Calendar files | Served as links, which phones hand to their calendar | Built in the page and downloaded |
+| Live updates | Across every open browser | Within one tab |
+| Event days | The sample event starts on `Event:Date`, or the day the database is created | The sample event starts on the day you first open it |
+
+The first visit downloads about 10 MB (the .NET runtime, EF Core, SQLite and the phone numbering plans). Your browser
+keeps it, so later visits start in a few seconds.
 
 ## The brief, page by page
 
@@ -22,9 +57,10 @@ on a phone as well as on a desktop.
 | 5. Report (SSRS) | **Meeting report** (`/report`) + [`bi/Ems.Reports`](bi/README.md) | Every reserved slot with investor, presenter, hotel, conference room and outcome, grouped by day, hotel and room. The SSRS version (`MeetingSchedule.rdl`) opens with a KPI ribbon (room utilization, check-ins, deals, follow-ups, the interest rate) and the high-interest sectors, and embeds on the same page once deployed. In the app the report can be printed or exported to CSV. |
 | 6. SSIS package | [`bi/Ems.HotelImport`](bi/README.md) + **Hotels & rooms** | `HotelImport.dtsx` loads every hotel CSV in a watch folder into `dbo.Hotels`, one hotel per line, and can be rerun safely. It logs every row to `dbo.ETL_ImportLogs` (inserted, skipped or rejected) and archives each file. The Hotels page drops CSV files into that folder and shows the ingestion history live. A second package, `ParticipantImport.dtsx`, does the same for investors and presenters. |
 
-The sample event is a three-day Egyptian investment conference, 8 to 10 November 2026: eight Cairo and Alexandria
-hotels, eight investors and ten presenting companies with their real websites and switchboard numbers, and nine
-meetings already booked, leaving plenty of room for matching and the auto-scheduler. The brief's own example
+The sample event is a three-day Egyptian investment conference that starts on the event's first day (`Event:Date`,
+or the day the database is created): eight Cairo and Alexandria hotels, eight investors and ten presenting companies
+with their real websites and switchboard numbers, and nine made-up meetings already booked, leaving plenty of room
+for matching and the auto-scheduler. The brief's own example
 (Hilton's rooms, CIB and Oltob meeting at 1 PM) is what the automated tests and the manual test cases build on.
 
 **Manual test cases.** [`docs/EMS-Manual-Test-Cases.pdf`](docs/EMS-Manual-Test-Cases.pdf) holds 115 step-by-step
@@ -190,19 +226,28 @@ boundaries, wrong input, and two people booking at once. Its source is
   validated for both themes.
 * **Operations.** `/health` endpoint, automatic migrations, an idempotent SQL deployment script
   ([`database/EMS.schema.sql`](database/EMS.schema.sql)), a Docker setup with a one-command server install (HTTPS
-  included), and CI that tests on SQLite and on SQL Server 2022 and starts the Docker stack.
+  included), and CI that tests on SQLite and on SQL Server 2022, starts the Docker stack, and builds the browser demo
+  and opens it in Chromium.
 
 ## Architecture
 
 ```
- Ems.Web ───────────────► Ems.Application ───────────────► Ems.Domain
- Blazor + MudBlazor        use cases, validation,            entities, invariants, TimeRange,
- pages, dialogs, theme     Result<T>, live notifications     MeetingRules, MatchFinder, AutoScheduler
-    │                             ▲
-    └── composition root ──► Ems.Infrastructure
-                             EF Core 10 (SQL Server), migrations + rpt schema, seed data, CSV reader,
-                             website icon finder
+ Ems.Web.Ui ──────────────► Ems.Application ──────────────► Ems.Domain
+ Blazor + MudBlazor          use cases, validation,           entities, invariants, TimeRange,
+ pages, dialogs, theme       Result<T>, live notifications    MeetingRules, MatchFinder, AutoScheduler
+      ▲                             ▲
+      ├── Ems.Web ─────────────► Ems.Infrastructure
+      │   the app: Blazor           EF Core 10 context and mappings, migrations + rpt schema,
+      │   Server, SQL Server        sample event, CSV readers, website icon finder
+      │                             ▲
+      └── Ems.Demo ─────────────────┘
+          the live demo: Blazor WebAssembly, SQLite in the page
 ```
+
+* **Two hosts, one app.** The pages live in `Ems.Web.Ui`, a Razor class library. `Ems.Web` hosts them with Blazor
+  Server on SQL Server, and `Ems.Demo` hosts the very same library with Blazor WebAssembly on SQLite. The few things a
+  browser does differently go through small seams: `IIconUrls`, `CalendarFiles` and `HostInfo` in the UI, and the
+  application layer's own `ISsisInbox`, `IWebsiteIconFinder` and `IIconImageProcessor`.
 
 * **The domain is plain C#.** Entities guard their own invariants; the scheduling rules and both algorithms are pure
   functions over `ParticipantAgenda`s and are unit-tested without a database.
@@ -247,7 +292,7 @@ dotnet run --project src/Ems.Web --launch-profile http --ConnectionStrings:Ems="
 | `Database:MigrateOnStartup` | `true` | Apply pending migrations when the app starts |
 | `Database:SeedSampleData` | `true` in Development | Fill an empty database with the sample event |
 | `Reporting:ReportServerUrl` | empty | e.g. `http://localhost/ReportServer`; embeds the deployed SSRS report on the Meeting report page |
-| `Event:Date` | today | The event's first day, e.g. `2026-11-19`. New slots and hours start out on it (the sample event always runs 8–10 Nov 2026) |
+| `Event:Date` | today | The event's first day, e.g. `2026-11-19`. New slots and hours start out on it, and so does the sample event when the database is first filled |
 | `Event:TimeZone` | `Africa/Cairo` | The time zone the meeting times are in |
 | `Event:CountryCode` | `20` | The calling code of the country numbers written without a + belong to: the phone fields start on it, and WhatsApp links add it to local numbers |
 | `Event:Name` | EFG Holding investor meetings | What calendar invites call the event |
@@ -324,6 +369,29 @@ stack on every push.
 
 The app has no sign-in (the brief doesn't ask for one), so anyone who has the address can change the data.
 
+### The browser demo
+
+The demo needs .NET's WebAssembly build tools, which is why it isn't part of `Ems.slnx`. Install them once:
+
+```bash
+dotnet workload install wasm-tools
+```
+
+Then run it the way you run the app, and open <http://localhost:5190>:
+
+```bash
+dotnet run --project src/Ems.Demo
+```
+
+`dotnet publish src/Ems.Demo -c Release -o artifacts/demo` builds the static site into `artifacts/demo/wwwroot`. Any
+static host can serve it, as long as addresses that aren't files (like `/hotels`) get `index.html`.
+
+To put it on Vercel, import the repository as a new project and keep the defaults. [`vercel.json`](vercel.json)
+runs [`deploy/vercel/build.sh`](deploy/vercel/build.sh), which installs the .NET SDK and the WebAssembly tools on
+Vercel's build machine and publishes the demo. Vercel then serves the result, with `index.html` for every page address
+and long-lived caching for the fingerprinted files. Every push deploys it again. The free Hobby plan is enough, and a
+static site never sleeps.
+
 ### Where the data lives
 
 Everything the app keeps (hotels, rooms, slots, investors, presenters, meetings and the company icons) is in the
@@ -333,6 +401,8 @@ Everything the app keeps (hotels, rooms, slots, investors, presenters, meetings 
 * **With Docker**, it's in the `db-data` volume on the host's disk. Restarting, rebuilding and updating all keep it;
   only `docker compose down -v` deletes it. Two small volumes hold the keys for form tokens (`web-keys`) and Caddy's
   certificates (`caddy-data`).
+* **In the browser demo**, it's in your browser: in the page's memory while it's open, and a copy in IndexedDB between
+  visits. **Reset demo**, or clearing the site's data, starts over from the sample event.
 
 To take a backup, run `sudo ./deploy/backup.sh`. It saves `backups/EMS-<date and time>.bak`, which any SQL Server
 can restore with `RESTORE DATABASE`.
@@ -370,12 +440,16 @@ dotnet test
   names suggest.
 
 Each test gets a throwaway database of its own, SQLite in memory by default, so the suite runs anywhere in seconds
-and leaves nothing behind. That's only for the tests: the app itself always uses SQL Server. To run the same suite
-on SQL Server, through the real migrations:
+and leaves nothing behind. The app itself always uses SQL Server; only the browser demo runs on SQLite, set up the
+same way as the tests. To run the same suite on SQL Server, through the real migrations:
 
 ```bash
 EMS_TEST_SQLSERVER="Server=localhost,1433;User Id=sa;Password=Your_password1;TrustServerCertificate=True" dotnet test --project tests/Ems.Application.Tests
 ```
+
+CI also publishes the browser demo and opens it in Chromium with
+[`deploy/vercel/smoke-test.mjs`](deploy/vercel/smoke-test.mjs): the dashboard has to show the sample event without an
+error on the page, then come back from the copy saved in the browser after a reload.
 
 ## Repository layout
 
@@ -384,8 +458,10 @@ src/
   Ems.Domain/            entities, value objects, scheduling rules and algorithms
   Ems.Application/       services, DTOs, validators, Result, calendar invites
   Ems.Infrastructure/    EF Core context and mappings, migrations, seed data, CSV reader
-  Ems.Web/               Blazor pages, dialogs, shared components, theme
+  Ems.Web.Ui/            Blazor pages, dialogs, shared components, theme and static files
                          (wwwroot/lib/html-to-image: html-to-image 1.11.13, MIT, for Save as image offline)
+  Ems.Web/               the app: the Blazor Server host, icon and invite endpoints, the background icon job
+  Ems.Demo/              the live demo: the Blazor WebAssembly host, SQLite in the page, browser stand-ins
 tests/
   Ems.Domain.Tests/      pure unit tests
   Ems.Application.Tests/ service tests on SQLite or SQL Server
@@ -402,7 +478,9 @@ docs/
 database/EMS.schema.sql  idempotent deployment script generated from the migrations
 Dockerfile               the app's image
 docker-compose.yml       SQL Server, the app and Caddy together
-deploy/                  setup (bash and PowerShell), server install and backup scripts, and the Caddy configuration
+vercel.json              how Vercel builds and serves the live demo
+deploy/                  setup (bash and PowerShell), server install and backup scripts, the Caddy configuration,
+                         and the demo's Vercel build script and smoke test
 ```
 
 ## Assumptions
@@ -422,3 +500,14 @@ deploy/                  setup (bash and PowerShell), server install and backup 
 * **SSRS and SSIS were authored without Windows tooling.** [`bi/README.md`](bi/README.md) explains how each was
   verified (the report was rendered by the RDL engine against real data) and what to expect when you open them in
   Visual Studio.
+
+## Names, logos and trademarks
+
+This is a personal project: an interview assessment for EFG Holding, published with EFG Holding's permission. It
+isn't an official EFG Holding product, and EFG Holding hasn't reviewed or endorsed it.
+
+All names, logos and trademarks belong to their owners, EFG Holding's included. The hotels, banks and companies in the
+sample event (Hilton, Four Seasons, The Ritz-Carlton, CIB, Talabat and the others) are real businesses, named only so
+the sample event looks like a real one. None of them is connected with this project or endorses it, and the meetings
+booked between them are made up. The code doesn't include their logos: the app fetches them from each company's
+website, or a public favicon service, while it runs, and the screenshots show them as they were fetched.

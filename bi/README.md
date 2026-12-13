@@ -98,8 +98,9 @@ saves to a volume; set `EMS_SSIS_INBOX` in `.env` to a folder on the server that
    SQL Server Management Studio or a SQL Agent job. A job step every few minutes turns the folder into a true
    drop-and-forget inbox.
 
-Three of the sample hotels are new. `hilton-cairo.csv` already exists in the seeded database and is logged as
-skipped, which shows the rerun-safety in practice.
+All four sample hotels are new to the sample event (its Hilton is Hilton Cairo Grand Nile, not Hilton Cairo), so the
+first run inserts each of them. Copy the files in again and rerun the package: every row is logged as skipped this
+time, which shows the rerun-safety in practice.
 
 ## SSIS: investor and presenter import
 
@@ -145,8 +146,11 @@ they are, and leaves the rules to one set-based procedure, where they're easy to
 
 Run it like the hotel import: copy `sample-data\participants\*.csv` to `C:\EMS\Import\Participants` (or drop them on
 the Investors page), check **EmsConnectionString**, and execute `ParticipantImport.dtsx`. The sample dates are 7 and 8
-November 2026; change them to the days of your event. `needs-fixing.csv` adds one set of hours for CIB, skips another
-it already has, and rejects eight rows, one for each kind of mistake.
+November 2026; change them to the days of your event. Against the sample event, Algebra Ventures and Vezeeta are
+already there, so their rows add hours to them instead of registering them again, and everyone else is new.
+`needs-fixing.csv` registers an investor called CIB (the sample event's is Commercial International Bank (CIB), a
+different name) with two sets of hours, which a second run skips as already there, and rejects the other eight rows,
+one for each kind of mistake.
 
 ## How these files were verified
 
